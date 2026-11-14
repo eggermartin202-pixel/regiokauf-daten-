@@ -2,19 +2,21 @@ import PhotosUI
 import SwiftUI
 
 struct CameraScreen: View {
-    @StateObject private var model: CameraModel
-    @ObservedObject private var service: CameraService
+    @StateObject private var model = CameraModel()
+
+    var body: some View {
+        CameraView(model: model, service: model.service)
+    }
+}
+
+private struct CameraView: View {
+    @ObservedObject var model: CameraModel
+    @ObservedObject var service: CameraService
     @Environment(\.scenePhase) private var scenePhase
     @State private var showGallery = false
     @State private var showExposure = false
     @State private var importItem: PhotosPickerItem?
     @State private var pinchStart: CGFloat?
-
-    init() {
-        let m = CameraModel()
-        _model = StateObject(wrappedValue: m)
-        _service = ObservedObject(wrappedValue: m.service)
-    }
 
     var body: some View {
         ZStack {

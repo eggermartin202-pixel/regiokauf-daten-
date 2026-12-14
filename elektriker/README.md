@@ -8,9 +8,19 @@
 3. **Einfamilienhaus EG** – 7 Stromkreise, Herdanschluss 400 V, zwei FI nötig
 4. **Büroetage** – 9 Stromkreise, LED-Felder, Teeküche, Serverkreis
 5. **Haus mit Garage & PV** (Abenddämmerung) – Wallbox 11 kW mit FI Typ B, PV-Wechselrichter, Kreuzschaltung mit 3 Schaltern, Bewegungsmelder mit Außenleuchte, Außensteckdose IP44
-6. **Kundendienst – Nachtschicht** – Fehlersuche statt Neubau: FI löst aus (N/PE vertauscht), tote Steckdose (lockere Durchgangsklemme), Wechselschaltung falsch geklemmt
+6. **Zweifamilienhaus – 2 Etagen** – Erdgeschoss und Obergeschoss mit Treppe, Steigleitung, Treppenhaus-Wechselschaltung über zwei Etagen
+7. **Kundendienst – Nachtschicht** – Fehlersuche statt Neubau: FI löst aus (N/PE vertauscht), tote Steckdose (lockere Durchgangsklemme), Wechselschaltung falsch geklemmt
 
 Die Neubau-Level enden mit dem Prüfprotokoll (Isolationsmessung, Schleifenimpedanz, FI-Test).
+
+## Ablauf
+- **Werkstatt (Lobby):** Auftragstafel, Material & Upgrades, Kaffeemaschine (−20 Stress beim nächsten Auftrag), Feierabendbier, Koop-Funk, Transporter.
+- **Transporter-Fahrt (Minispiel):** Vor jedem Auftrag fährt man zur Baustelle. Man weicht Autos, Pylonen, Mülltonnen, Radfahrern und einer Oma mit Rollator aus. Jede Delle kostet Nerven, manche auch Geld. Coffee to go und Brezn liegen unterwegs.
+- **Stress:** Steigt mit der Zeit, bei Fehlern und bei Stromschlägen. Bei 100 gibt es einen Nervenzusammenbruch mit 30 s Zwangspause. Brotzeit (Wurstsemmel, Thermoskanne) senkt ihn.
+- **Bier:** Senkt den Stress, aber das Bild verschwimmt, man schwankt, die Minispiele werden schwerer und die Kundin erwischt einen vielleicht. Wer nach dem Feierabendbier losfährt, nimmt das Taxi (−30 €).
+- **Pfusch-Modus 😈:** Kabel quer über die Decke, gebrauchte Sicherungen, Lüsterklemmen statt Wago und ein ausgedachtes Prüfprotokoll sparen Geld und Zeit. Bei der Abnahme schaut Prüfer Pingelig nach. Was er findet, kostet das Dreifache der Ersparnis (mindestens 30 €).
+- **Wago oder Lüsterklemme:** Beim Anklemmen von Lampen wählbar. Wago kostet 3 €, mit dem Upgrade „Wago-Großpackung“ nichts.
+- **Koop (Echtzeit):** Über den Koop-Funk in der Werkstatt öffnet einer einen Raum und gibt den 5-stelligen Code weiter, der andere tritt bei. Der Gastgeber („Chef“) wählt den Auftrag. Beide fahren hin und arbeiten auf derselben Baustelle; Arbeitsschritte werden abgeglichen und der Kollege ist als Figur zu sehen. Die Verbindung läuft direkt zwischen den Handys (WebRTC über den öffentlichen PeerJS-Vermittlungsserver); in manchen Mobilfunk- oder Firmennetzen kommt keine Verbindung zustande.
 
 ## Regeln
 - Arbeiten unter Spannung, falscher Schutzleiter oder eine angebohrte verdeckte Leitung kosten ein Leben (3, mit Erste-Hilfe-Kasten 4).
@@ -18,12 +28,13 @@ Die Neubau-Level enden mit dem Prüfprotokoll (Isolationsmessung, Schleifenimped
 - Deckenauslässe und hohe Außengeräte erreicht man nur von der Stehleiter.
 - Fertig verlegte Stromkreise werden automatisch verputzt.
 - Sterne: geschafft · ohne Stromschlag und mit höchstens 50 € Abzug · unter der Zielzeit.
-- Werkstatt-Shop: Automatik-Abisolierzange, Profi-Bohrhammer, Kabelabroller, Erste-Hilfe-Kasten, LED-Stirnlampe Pro.
+- Werkstatt-Shop: Automatik-Abisolierzange, Profi-Bohrhammer, Kabelabroller, Erste-Hilfe-Kasten, LED-Stirnlampe Pro, Wago-Großpackung, Brotzeitbox XXL, Baustellenradio (weniger Stress), Transporter-Tuning.
+- Kabel kostet Geld pro Meter (3×1,5: 0,90 €, 5×1,5: 1,40 €, 5×2,5: 2,20 €).
 
 ## Werkzeuge
 Hand · Leiter · Leitungssucher · Bohrer · Kabel · Abisolierzange · Schraubendreher · Spannungsprüfer · Messgerät · Stirnlampe
 
 ## Technik
 - `game.js` – Spiel (three.js r128, prozedurale Gebäude und Texturen, Tageszeit)
-- `assets/props.glb` – Modelle aus Blender (Reiheneinbaugeräte, Schalterprogramm, Wallbox, Wechselrichter, Bewegungsmelder, Außengeräte, Stehleiter, Auto, Werkzeuge); `assets/props.glb.js` ist dieselbe Datei als Base64
+- `assets/props.glb` – Modelle aus Blender (Reiheneinbaugeräte, Schalterprogramm, Wallbox, Wechselrichter, Bewegungsmelder, Außengeräte, Stehleiter, Auto, Transporter, Bierkasten, Kaffeemaschine, Pylon, Funkgerät, Kollege, Werkzeuge); `assets/props.glb.js` ist dieselbe Datei als Base64
 - `blender/build_assets.py` – erzeugt das GLB neu: `pip install bpy && python3 blender/build_assets.py`

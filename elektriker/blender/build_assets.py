@@ -274,5 +274,87 @@ def car():
     o=join(p,'Auto');place(o,6.0)
 car()
 
+# ---------- v5: Werkstatt, Transporter, Koop-Kollege ----------
+VANW=mat('Transporter weiss',srgb('#eceeee'),.22,.4,coat=.8)
+GREEN=mat('Flaschengruen',srgb('#1f5a24'),.45)
+BOTTLE=mat('Braunglas',srgb('#4a2a0c'),.12)
+CAP=mat('Kronkorken',srgb('#d8c060'),.3,1)
+HIVIS=mat('Warnweste',srgb('#ff7a00'),.55)
+REFL=mat('Reflexstreifen',srgb('#d8dade'),.2,.6)
+WORK=mat('Arbeitshose',srgb('#24406e'),.8)
+SKIN=mat('Haut',srgb('#d9a383'),.6)
+BOOT=mat('Arbeitsschuh',srgb('#3a2c22'),.7)
+def transporter():
+    p=[box(2.0,3.4,2.0,(0,.75,1.25),VANW,.14,6),
+       box(1.96,1.5,1.0,(0,-1.65,.85),VANW,.16,6),
+       box(1.86,.9,.7,(0,-1.35,1.55),VANW,.2,6,rot=(-.55,0,0)),
+       box(1.7,.06,.62,(0,-1.73,1.5),CARGL,.03,rot=(-.55,0,0))]
+    for x in (-1.0,1.0):
+        p.append(box(.04,.9,.5,(x,-1.15,1.55),CARGL,.02))
+        p.append(box(.06,3.3,.06,(x,.8,.62),ANTH,.01))
+    p.append(box(1.9,.06,.22,(0,-2.41,.55),ANTH,.03))
+    p.append(box(1.1,.04,.18,(0,-2.42,.85),DARK,.02))
+    for x in (-.72,.72):
+        p.append(box(.34,.05,.14,(x,-2.4,.95),LEDW,.03))
+        p.append(box(.14,.06,.5,(x*1.28,2.47,1.0),TAIL,.02))
+        p.append(box(.62,.04,.42,(x*.5,2.465,1.78),CARGL,.02))
+        p.append(box(.04,.05,.18,(x*.1,2.47,1.3),ALU,.01))
+    p.append(box(.02,.06,1.95,(0,2.465,1.25),ANTH,0))
+    p.append(box(1.9,.06,.12,(0,2.465,2.21),ANTH,.02))
+    p.append(box(1.9,.06,.2,(0,2.46,.4),ANTH,.03))
+    p.append(box(.02,1.3,.24,(1.01,.9,1.45),YEL,0))
+    p.append(box(.02,1.3,.24,(-1.01,.9,1.45),YEL,0))
+    for y in (-1.2,1.0,1.75):
+        p.append(box(.05,.05,.03,(-.75,y,2.27),ALU,.01))
+        p.append(box(.05,.05,.03,(.75,y,2.27),ALU,.01))
+    p.append(box(1.6,.05,.03,(-0,1.0,2.3),ALU,.01));p.append(box(1.6,.05,.03,(0,-1.2,2.3),ALU,.01))
+    for k in range(-1,2): p.append(box(.03,2.3,.03,(k*.55,-.1,2.31),ALU,.005))
+    for x in (-.9,.9):
+        for y in (-1.6,1.55):
+            p.append(cyl(.36,.26,(x,y,.36),RUB,'X',bev=.05,v=48))
+            p.append(cyl(.22,.27,(x,y,.36),STEEL,'X',bev=.01,v=40))
+    o=join(p,'Transporter');place(o,8.0)
+transporter()
+def crate():
+    p=[box(.4,.3,.04,(0,0,.02),GREEN,.006)]
+    for s in (-1,1):
+        p.append(box(.4,.02,.27,(0,s*.14,.15),GREEN,.006));p.append(box(.02,.3,.27,(s*.19,0,.15),GREEN,.006))
+    p.append(box(.12,.03,.04,(0,-.15,.24),DARK,.01))
+    for i in range(4):
+        for j in range(3):
+            x,y=-.135+i*.09,-.09+j*.09
+            p.append(cyl(.03,.2,(x,y,.14),BOTTLE,'Z',v=20));p.append(cyl(.014,.06,(x,y,.26),BOTTLE,'Z',v=14,r2=.012));p.append(cyl(.015,.01,(x,y,.295),CAP,'Z',v=14))
+    o=join(p,'Bierkasten');place(o,10.0)
+crate()
+def coffee():
+    p=[box(.26,.3,.38,(0,0,.19),DARK,.02),box(.2,.12,.05,(0,-.12,.33),STEEL,.01),box(.22,.2,.02,(0,-.08,.01),STEEL,.005),
+       cyl(.04,.06,(0,-.1,.27),STEEL,'Z',v=20),cyl(.04,.09,(0,-.1,.065),WHITE,'Z',v=24),box(.08,.005,.04,(.06,-.15,.32),LCD,.002)]
+    o=join(p,'Kaffeemaschine');place(o,10.6)
+coffee()
+def pylon():
+    p=[box(.4,.4,.04,(0,0,.02),RUB,.02),cyl(.16,.52,(0,0,.3),HIVIS,'Z',v=32,r2=.03),cyl(.125,.08,(0,0,.24),REFL,'Z',v=32,r2=.105)]
+    o=join(p,'Pylon');place(o,11.1)
+pylon()
+def radio():
+    p=[box(.3,.13,.17,(0,0,.085),DARK,.012),box(.12,.01,.07,(-.06,-.066,.1),LCD,.003),cyl(.04,.02,(.08,-.066,.1),GREY,'Y',v=24),
+       cyl(.007,.42,(.11,.02,.38),DARK,'Z',v=8),box(.24,.03,.02,(0,0,.19),GREY,.005)]
+    o=join(p,'Funkgeraet');place(o,11.6)
+radio()
+def worker():
+    p=[]
+    for x in (-.1,.1):
+        p.append(box(.15,.17,.82,(x,0,.47),WORK,.04));p.append(box(.14,.27,.1,(x,-.04,.05),BOOT,.03))
+    p.append(box(.42,.24,.58,(0,0,1.15),HIVIS,.07,4))
+    p.append(box(.43,.25,.05,(0,0,1.05),REFL,.01));p.append(box(.43,.25,.05,(0,0,1.25),REFL,.01))
+    for x in (-.27,.27):
+        p.append(box(.11,.12,.56,(x,-.02,1.12),WORK,.04));p.append(cyl(.055,.1,(x,-.03,.8),SKIN,'Z',v=16))
+    p.append(cyl(.06,.08,(0,0,1.48),SKIN,'Z',v=16))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.12,location=(0,0,1.62),segments=24,ring_count=16);h=finish(bpy.context.active_object,SKIN);h.scale=(1,1.05,1.12);p.append(h)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.14,location=(0,0,1.68),segments=24,ring_count=12);hm=finish(bpy.context.active_object,YEL);hm.scale=(1,1.08,.8);p.append(hm)
+    p.append(box(.22,.12,.015,(0,-.12,1.66),YEL,.006))
+    for x in (-.045,.045): p.append(cyl(.012,.01,(x,-.115,1.64),DARK,'Y',v=10))
+    o=join(p,'Arbeiter');place(o,12.2)
+worker()
+
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_apply=True,export_yup=True,export_materials='EXPORT')
 print('OK',OUT,os.path.getsize(OUT))

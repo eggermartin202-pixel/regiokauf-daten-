@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unter Spannung – Elektriker-Simulator</title>
-<meta name="claude:search" content="3D-Elektriker-Simulator fürs Handy im Browser mit sechs Levels: Altbauzimmer, Wohnung, Einfamilienhaus, Büroetage, Haus mit Garage, Wallbox und PV-Wechselrichter in der Abenddämmerung und eine nächtliche Kundendienst-Schicht mit Fehlersuche. Man sucht verdeckte Leitungen, bestückt den Sicherungskasten mit FI Typ B, bohrt Dosen, verlegt Kabel, klemmt Kreuzschaltung und Bewegungsmelder, stellt die Leiter auf und erstellt ein Prüfprotokoll. Mit Leben, Zeitwertung, Sternen und Werkstatt-Shop. Handwerker-Simulation, Baustellen-Spiel.">
+<meta name="claude:search" content="3D-Elektriker-Simulator fürs Handy im Browser: Werkstatt als Lobby, Transporter-Fahrt als Minispiel zur Baustelle, sieben Aufträge vom Altbauzimmer über ein Zweifamilienhaus mit zwei Etagen bis zur nächtlichen Fehlersuche. Echtzeit-Koop per Raumcode, Stress und Brotzeit, Feierabendbier, Pfusch-Modus mit Abnahme durch den Prüfer, Wago-Klemmen, Upgrades und Blender-Modelle.">
 <meta name="theme-color" content="#121417">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,6 +28,17 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #job li.c{background:var(--y);color:#111;font-weight:600}
 #clock{margin-left:auto;background:var(--pan);border-radius:6px;padding:4px 10px;font-family:'Barlow Condensed',sans-serif;font-size:22px;font-variant-numeric:tabular-nums}
 #clock.over{color:#ff8a7a}
+#stressW{background:var(--pan);border-radius:6px;padding:4px 8px;width:86px;line-height:1}
+#stressW small{font-size:11px;color:#a9a59d;display:block}
+#stressW b{display:block;height:9px;background:#30353b;border-radius:5px;margin-top:4px;overflow:hidden}
+#stressW i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ddc84,#ffc400 60%,#ff4d3d);background-size:86px 100%;transition:width .4s}
+#stressW.hi{animation:pulse .6s infinite alternate}@keyframes pulse{to{box-shadow:0 0 0 2px #ff4d3d}}
+#stressW em{font-style:normal;font-size:11px;color:#ffc400;display:block;margin-top:2px}
+.tb small{position:absolute;bottom:1px;right:3px;font-size:10px;font-weight:700;color:var(--y)}
+.tb{position:relative}
+#pfusch small{position:static;display:none}
+#pfusch.on{background:rgba(255,77,61,.35)}
+body.drunk #c{filter:blur(var(--blur,1px)) saturate(1.25)}
 #lives{background:var(--pan);border-radius:6px;padding:9px 10px;display:flex;gap:5px}
 #lives i,#deadL i{width:18px;height:16px;display:inline-block;background:#ff4d3d;clip-path:path('M9 16L1.5 8.5A4.3 4.3 0 019 3a4.3 4.3 0 017.5 5.5z')}
 #lives i.x,#deadL i.x{background:#4a4d52}
@@ -37,7 +48,7 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #deadL i{width:26px;height:23px;clip-path:path('M13 23L2 12A6.2 6.2 0 0113 4.3 6.2 6.2 0 0124 12z')}
 #deadL span{width:100%;font-size:14px;color:#c9c6bf}
 #money{background:var(--pan);padding:4px 12px;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:24px;color:var(--y);font-weight:700}
-.tb{pointer-events:auto;width:44px;height:44px;border-radius:6px;border:0;background:var(--pan);display:grid;place-items:center}
+.tb{pointer-events:auto;width:44px;height:44px;border-radius:6px;border:0;background:var(--pan);display:grid;place-items:center;flex:none}
 .tb.on{background:rgba(255,196,0,.28)}
 .tb svg{width:22px;height:22px;fill:none;stroke:#f4f1ea;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;z-index:2}
@@ -120,7 +131,29 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 .tbl td.ok{color:var(--grn)}
 @media (max-height:430px){#job{max-width:46vw}#tools button{width:50px;height:50px}#use{width:76px;height:76px;bottom:calc(var(--sb) + 70px)}#joyGhost{bottom:calc(var(--sb) + 60px)}}
 @media (max-width:480px){#tools{gap:3px}#tools button{width:46px;height:50px}#tools small{font-size:9.5px}}
-body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cross,body.menu #tip{display:none!important}
+body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cross,body.menu #tip,body.menu #dhud{display:none!important}
+body.hub #tools,body.hub #clock,body.hub #lives,body.hub #stressW,body.hub #snack,body.hub #pfusch,body.hub #lampBtn{display:none!important}
+body.drive #job,body.drive #tools,body.drive #clock,body.drive #lives,body.drive #stressW,body.drive #snack,body.drive #pfusch,body.drive #lampBtn,body.drive #use,body.drive #joyGhost,body.drive #cross,body.drive #tip{display:none!important}
+#dhud{position:fixed;top:calc(var(--st) + 8px);left:50%;transform:translateX(-50%);width:min(420px,70vw);background:var(--pan);border-radius:8px;padding:6px 12px;z-index:3;display:none}
+body.drive #dhud{display:block}
+#dhud b{font-family:'Barlow Condensed',sans-serif;font-size:18px}
+#dhud .bar{height:8px;background:#30353b;border-radius:4px;margin:5px 0;overflow:hidden}
+#dhud .bar i{display:block;height:100%;width:0;background:var(--y)}
+#dhud .r{display:flex;justify-content:space-between;align-items:center;font-size:13px;gap:8px}
+#dhud button{background:#30353b;border:0;border-radius:6px;padding:6px 10px;font-size:13px;pointer-events:auto}
+#steerL,#steerR{position:fixed;bottom:calc(var(--sb) + 14px);width:84px;height:84px;border-radius:50%;background:rgba(18,20,23,.55);border:2px solid rgba(255,255,255,.25);display:none;z-index:3;font-size:34px;pointer-events:auto;touch-action:none}
+#steerL{left:calc(var(--sl) + 16px)}#steerR{right:calc(var(--sr) + 16px)}
+body.drive #steerL,body.drive #steerR{display:grid;place-items:center}
+#wClamp{display:none;gap:6px;margin:6px 0}#wClamp.show{display:flex}#wClamp button{flex:1;background:#262a30;border:2px solid #353b43;border-radius:8px;min-height:44px;font-size:13px;padding:4px}
+#wClamp button.on{border-color:var(--y);color:var(--y)}
+#board .card{width:min(820px,100%)}
+#abn{margin:8px 0 0;padding-left:0;list-style:none;font-size:14px;display:grid;gap:3px}
+#coop .card{width:min(520px,100%)}
+#coopCode{font-family:'Barlow Condensed',sans-serif;font-size:44px;letter-spacing:6px;color:var(--y);text-align:center}
+#coopIn{width:100%;font-size:24px;padding:8px;border-radius:8px;border:2px solid #353b43;background:#262a30;color:#fff;text-transform:uppercase;letter-spacing:4px;text-align:center}
+#coopSt{font-size:14px;color:#c9c6bf}
+#mate{position:fixed;top:calc(var(--st) + 62px);right:calc(var(--sr) + 8px);background:var(--pan);border-radius:6px;padding:3px 8px;font-size:12px;display:none;z-index:2}
+#mate.on{display:block}
 @media (prefers-reduced-motion:reduce){#toast,#flash{transition:none}}
 </style>
 </head>
@@ -130,8 +163,11 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
 <div id="top">
   <div id="job"><small id="lvlT">Level</small><b id="jobT">Auftrag</b><div class="now" id="jobNow">…</div><ol id="jobP"></ol></div>
   <div id="clock" aria-label="Zeit">0:00</div>
+  <div id="stressW" aria-label="Stress"><small>Stress</small><b><i id="stressB"></i></b><em id="promille"></em></div>
   <div id="lives" aria-label="Leben"></div>
   <div id="money">0 €</div>
+  <button class="tb" id="snack" aria-label="Brotzeit"><svg viewBox="0 0 24 24"><path d="M3 13c0-4 4-7 9-7s9 3 9 7H3zM3 13h18v2a3 3 0 01-3 3H6a3 3 0 01-3-3zM8 9.5h.01M12 8.5h.01M16 9.5h.01"/></svg><small>2</small></button>
+  <button class="tb" id="pfusch" aria-label="Pfusch-Modus"><svg viewBox="0 0 24 24"><path d="M5 3l3 5M19 3l-3 5M12 21a7 7 0 01-7-7c0-3.5 3-6 7-6s7 2.5 7 6a7 7 0 01-7 7zM9 13l2 1M15 13l-2 1M9.5 17.5q2.5 1.5 5 0"/></svg><small>Pfusch</small></button>
   <button class="tb on" id="lampBtn" aria-label="Stirnlampe"><svg viewBox="0 0 24 24"><path d="M4 13a8 5 0 0016 0M7 13V10a5 5 0 0110 0v3M12 5V2M18 6l1.5-1.5M6 6L4.5 4.5"/></svg></button>
   <button class="tb" id="pause" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
@@ -140,18 +176,20 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
 <button id="use" aria-disabled="true">BENUTZEN</button>
 <div id="tools"></div>
 <div id="toast"></div><div id="flash"></div>
+<div id="dhud"><div class="r"><b id="dT">Fahrt zur Baustelle</b><button id="dSkip">Überspringen</button></div><div class="bar"><i id="dBar"></i></div><div class="r"><span id="dInfo">0 Dellen</span><span id="dTime">0:00</span></div></div>
+<button id="steerL" aria-label="Links">◀</button><button id="steerR" aria-label="Rechts">▶</button>
+<div id="mate"></div>
 
 <div class="ov show" id="start"><div class="in">
   <h1>Unter <span>Spannung</span></h1>
-  <p>Elektriker-Simulator. Vom Altbauzimmer bis zum Haus mit Wallbox: Leitungen suchen, Verteiler bestücken, Dosen bohren, Kabel ziehen, Kreuzschaltungen klemmen, Prüfprotokoll erstellen – und nachts Störungen finden.</p>
-  <div id="lvls"></div>
-  <div class="srow"><button class="btn g" id="shopB">Werkstatt-Shop</button><span id="bank"></span></div>
+  <p>Elektriker-Simulator. Aus der Werkstatt mit dem Transporter zur Baustelle, Leitungen suchen, Verteiler bestücken, Kabel ziehen, Wago-Klemmen setzen – oder pfuschen und hoffen, dass der Prüfer nichts merkt. Allein oder zu zweit.</p>
+  <div class="srow"><button class="btn" id="enter">Ab in die Werkstatt</button><span id="bank"></span></div>
   <div id="load">Modelle werden geladen …</div>
 </div></div>
 
 <div class="ov" id="menu"><div class="card">
   <h2>Pause</h2>
-  <div class="row"><button class="btn" id="resume">Weiter</button><button class="btn g" id="fs">Vollbild</button><button class="btn g" id="q">Grafik: Hoch</button><button class="btn g" id="toMenu">Level-Auswahl</button></div>
+  <div class="row"><button class="btn" id="resume">Weiter</button><button class="btn g" id="fs">Vollbild</button><button class="btn g" id="q">Grafik: Hoch</button><button class="btn g" id="toMenu">Zurück in die Werkstatt</button></div>
   <p style="margin-top:14px">Linker Daumen laufen, rechter Daumen umsehen. Werkzeug wählen, dann Ziel antippen. Die Stirnlampe oben rechts hilft in fensterlosen Räumen.</p>
   <p>Farben: Braun/Schwarz/Grau = Außenleiter · Blau = Neutralleiter N · Grün-Gelb = Schutzleiter PE</p>
   <p>5 Sicherheitsregeln: Freischalten · Gegen Wiedereinschalten sichern · Spannungsfreiheit feststellen · Erden und kurzschließen · Benachbarte Teile abdecken.</p>
@@ -170,6 +208,7 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
     <h2 id="wT">Anklemmen</h2>
     <p>Ziehe jede Ader auf die passende Klemme.</p>
     <div class="leg" id="wLeg"></div>
+    <div id="wClamp"><button data-c="wago">Wago 221 · Hebel zu</button><button data-c="lust">Lüsterklemme aus der Restekiste 😈</button></div>
     <div class="row" style="margin-top:auto"><button class="btn" id="wOk" disabled>Festschrauben</button><button class="btn g" id="wX">Abbrechen</button></div>
   </div>
 </div></div>
@@ -205,6 +244,23 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
   <div class="row" style="justify-content:center"><button class="btn" id="deadB">Wieder aufstehen</button></div>
 </div></div>
 
+<div class="ov" id="board"><div class="card">
+  <h2>Auftragstafel</h2>
+  <p>Auftrag wählen – dann geht's mit dem Transporter zur Baustelle.</p>
+  <div id="lvls"></div>
+  <div class="row"><button class="btn g" id="boardX">Zurück</button></div>
+</div></div>
+
+<div class="ov" id="coop"><div class="card">
+  <h2>Koop-Funk</h2>
+  <p>Zu zweit auf einer Baustelle, jeder auf seinem Handy. Einer macht den Raum auf und nennt den Code, der andere tippt ihn ein. Der Gastgeber ist der Chef und wählt die Aufträge.</p>
+  <div id="coopCode"></div>
+  <p id="coopSt">Nicht verbunden.</p>
+  <div class="row"><button class="btn" id="coopHost">Raum aufmachen</button></div>
+  <input id="coopIn" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters">
+  <div class="row"><button class="btn g" id="coopJoin">Beitreten</button><button class="btn g" id="coopOff">Trennen</button><button class="btn g" id="coopX">Zurück</button></div>
+</div></div>
+
 <div class="ov" id="shop"><div class="card">
   <h2>Werkstatt-Shop</h2>
   <p id="shopM"></p>
@@ -215,7 +271,8 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
 <div class="ov" id="end"><div class="card">
   <h2 id="endT">Level geschafft!</h2>
   <p id="endP"></p>
-  <div class="row"><button class="btn" id="nextL">Nächstes Level</button><button class="btn g" id="endMenu">Level-Auswahl</button></div>
+  <ul id="abn"></ul>
+  <div class="row"><button class="btn" id="nextL">Nächster Auftrag</button><button class="btn g" id="endMenu">Feierabend – ab in die Werkstatt</button></div>
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unter Spannung – Elektriker-Simulator</title>
-<meta name="claude:search" content="Ein 3D-Elektriker-Simulator für das Handy im Browser: In einem Rohbauzimmer schaltest du am Verteiler die Sicherung aus, verlegst NYM-Kabel, isolierst ab, klemmst Steckdosen, Schalter und Deckenleuchte an und prüfst mit dem Spannungsprüfer. Realistische Beleuchtung mit Sonnenlicht durchs Fenster, Touch-Joystick und Werkzeugleiste. Handwerker-Simulation, Baustellen-Spiel.">
+<meta name="claude:search" content="3D-Elektriker-Simulator fürs Handy im Browser mit vier Levels, die von einem Altbauzimmer über eine Wohnung und ein Einfamilienhaus bis zur Büroetage wachsen. Man bestückt den Sicherungskasten selbst mit Hauptschalter, FI und Leitungsschutzschaltern, setzt Dosen mit dem Bohrer, verlegt Kabel, klemmt Steckdosen, Aus- und Wechselschalter, Leuchten und Herdanschluss an und erstellt am Ende ein Prüfprotokoll. Handwerker-Simulation, Baustellen-Spiel.">
 <meta name="theme-color" content="#121417">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,9 +17,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0c0d0f;color:var(--in
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
-.hd{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;letter-spacing:.01em}
 #top{position:fixed;top:calc(var(--st) + 8px);left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:2}
-#job{background:var(--pan);border-left:4px solid var(--y);padding:7px 12px 8px;border-radius:6px;max-width:min(430px,62vw)}
+#job{background:var(--pan);border-left:4px solid var(--y);padding:7px 12px 8px;border-radius:6px;max-width:min(440px,60vw)}
+#job small{display:block;color:#a9a59d;font-size:12px}
 #job b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:19px;line-height:1.1}
 #job .now{color:var(--y);font-weight:600;font-size:14px;margin-top:3px;line-height:1.25}
 #job ol{margin:6px 0 0;padding:0;list-style:none;display:flex;gap:4px;flex-wrap:wrap}
@@ -27,62 +27,88 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #job li.d{background:rgba(61,220,132,.18);color:var(--grn)}
 #job li.c{background:var(--y);color:#111;font-weight:600}
 #money{margin-left:auto;background:var(--pan);padding:4px 12px;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:24px;color:var(--y);font-weight:700}
-#pause{pointer-events:auto;width:44px;height:44px;border-radius:6px;border:0;background:var(--pan);display:grid;place-items:center}
+.tb{pointer-events:auto;width:44px;height:44px;border-radius:6px;border:0;background:var(--pan);display:grid;place-items:center}
+.tb.on{background:rgba(255,196,0,.28)}
+.tb svg{width:22px;height:22px;fill:none;stroke:#f4f1ea;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;z-index:2}
 #cross.on{width:18px;height:18px;margin:-9px 0 0 -9px;background:transparent;border:2px solid var(--y);box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #tip{position:fixed;top:calc(50% + 18px);left:50%;transform:translateX(-50%);background:var(--pan);padding:3px 10px;border-radius:4px;font-size:14px;white-space:nowrap;pointer-events:none;display:none;z-index:2}
-#tools{position:fixed;bottom:calc(var(--sb) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2}
-#tools button{width:58px;height:58px;border-radius:10px;background:var(--pan);border:2px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
+#tools{position:fixed;bottom:calc(var(--sb) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:2}
+#tools button{width:56px;height:56px;border-radius:10px;background:var(--pan);border:2px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
 #tools button.on{border-color:var(--y);background:rgba(255,196,0,.2)}
-#tools svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#tools small{font-size:11px;line-height:1}
+#tools svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tools small{font-size:10.5px;line-height:1}
 #use{position:fixed;right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 86px);width:86px;height:86px;border-radius:50%;background:var(--y);color:#111;border:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:2}
 #use[aria-disabled=true]{opacity:.35}
 #joyGhost,#joy{position:fixed;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(0,0,0,.18);pointer-events:none;z-index:2}
 #joyGhost{left:calc(var(--sl) + 26px);bottom:calc(var(--sb) + 80px);display:grid;place-items:center;font-size:12px;color:rgba(255,255,255,.6)}
 #joy{display:none;margin:-62px 0 0 -62px}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.5)}
-#toast{position:fixed;top:28%;left:50%;transform:translate(-50%,-50%);background:var(--pan);padding:10px 18px;border-radius:8px;font-size:17px;font-weight:600;text-align:center;max-width:88vw;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;border-bottom:3px solid var(--y)}
+#toast{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);background:var(--pan);padding:10px 18px;border-radius:8px;font-size:17px;font-weight:600;text-align:center;max-width:88vw;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;border-bottom:3px solid var(--y)}
 #toast.bad{border-color:var(--red)}#toast.good{border-color:var(--grn)}
 #toast.show{opacity:1}
 #flash{position:fixed;inset:0;background:#ff2a1a;opacity:0;pointer-events:none;z-index:4;transition:opacity .5s}
-.ov{position:fixed;inset:0;background:rgba(8,9,11,.72);display:none;place-items:center;padding:calc(var(--st) + 12px) calc(var(--sr) + 12px) calc(var(--sb) + 12px) calc(var(--sl) + 12px);z-index:10}
+.ov{position:fixed;inset:0;background:rgba(8,9,11,.74);display:none;place-items:center;padding:calc(var(--st) + 10px) calc(var(--sr) + 10px) calc(var(--sb) + 10px) calc(var(--sl) + 10px);z-index:10}
 .ov.show{display:grid}
-.card{background:#1b1e22;border-radius:12px;padding:16px 18px;width:min(460px,100%);border-top:4px solid var(--y);max-height:100%;overflow:auto;touch-action:pan-y}
+.card{background:#1b1e22;border-radius:12px;padding:16px 18px;width:min(480px,100%);border-top:4px solid var(--y);max-height:100%;overflow:auto;touch-action:pan-y}
 .card h2{margin:0 0 6px;font-family:'Barlow Condensed',sans-serif;font-size:26px;line-height:1.05}
 .card p{margin:6px 0;color:#c9c6bf;font-size:15px}
 .btn{background:var(--y);color:#111;border:0;border-radius:8px;padding:10px 20px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;min-height:48px}
 .btn.g{background:#2c3036;color:var(--ink)}
 .btn[disabled]{opacity:.35}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-#start{background:radial-gradient(120% 90% at 70% 30%,rgba(18,20,23,.25),rgba(10,11,13,.92));align-items:end;justify-items:start}
-#start .in{max-width:560px;padding:8px}
+#start{background:radial-gradient(120% 90% at 70% 30%,rgba(18,20,23,.3),rgba(10,11,13,.93));align-items:end;justify-items:start;overflow:auto;touch-action:pan-y}
+#start .in{max-width:780px;padding:8px;width:100%}
 #start h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(44px,9vw,84px);line-height:.95;margin:0;color:#fff}
 #start h1 span{color:var(--y)}
-#start p{color:#d8d4cc;font-size:16px;margin:10px 0;max-width:52ch}
-#start ul{margin:8px 0 0;padding-left:18px;color:#b9b5ad;font-size:14px}
-#load{font-size:14px;color:#b9b5ad}
-.wcard{width:min(760px,100%);display:flex;gap:14px}
+#start p{color:#d8d4cc;font-size:16px;margin:10px 0;max-width:56ch}
+#lvls{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:10px}
+#lvls button{text-align:left;background:#1d2126;border:2px solid #2f343b;border-radius:10px;padding:10px 12px;min-height:84px}
+#lvls button b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:20px;line-height:1.05}
+#lvls button span{display:block;font-size:13px;color:#aaa59c;margin-top:3px}
+#lvls button.cur{border-color:var(--y)}
+#lvls button[disabled]{opacity:.4}
+#load{font-size:14px;color:#b9b5ad;margin-top:8px}
+.wcard{width:min(780px,100%);display:flex;gap:14px}
 .wcard svg{flex:1.3;max-height:min(74vh,520px);background:#2a2622;border-radius:10px;touch-action:none}
 .wcard .side{flex:1;display:flex;flex-direction:column}
 .leg{display:grid;gap:4px;margin-top:6px;font-size:14px}
 .leg i{display:inline-block;width:26px;height:8px;border-radius:4px;margin-right:6px;vertical-align:middle}
-@media (orientation:portrait){.wcard{flex-direction:column}.wcard svg{max-height:46vh}}
+@media (orientation:portrait){.wcard{flex-direction:column}.wcard svg{max-height:44vh}}
 #bar{position:relative;height:46px;border-radius:8px;background:#30353b;margin:14px 0 6px;overflow:hidden}
 #zone{position:absolute;top:0;bottom:0;background:rgba(61,220,132,.55)}
 #mark{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;background:var(--y);border-radius:3px;box-shadow:0 0 10px var(--y)}
-#cablePic{height:54px;margin-top:8px}
-@media (max-height:430px){#job{max-width:46vw}#tools button{width:52px;height:52px}#use{width:76px;height:76px;bottom:calc(var(--sb) + 72px)}#joyGhost{bottom:calc(var(--sb) + 60px)}}
+.fcard{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
+@media (orientation:portrait){.fcard{grid-template-columns:1fr}}
+#fsvg{width:100%;max-height:58vh;background:#cfd1ce;border-radius:10px;touch-action:none;display:block}
+.fcard h2{font-size:22px}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:8px}
+.parts button{background:#262a30;border:2px solid #353b43;border-radius:8px;padding:6px 8px;text-align:left;min-height:50px;font-size:12.5px}
+.parts button b{display:block;font-size:15px}
+.parts button.on{border-color:var(--y);background:#3a3420}
+.modes{display:flex;gap:6px;margin-top:6px}
+.modes button{flex:1;background:#262a30;border:2px solid #353b43;border-radius:8px;min-height:44px;font-size:14px;font-weight:600}
+.modes button.on{border-color:var(--y);color:var(--y)}
+#fCirc{margin:6px 0 0;padding:0;list-style:none;font-size:13px;display:grid;gap:3px}
+#fCirc li.ok{color:var(--grn)}
+#fErr{color:#ff8a7a;font-size:14px;margin:6px 0 0;padding-left:18px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.tbl th,.tbl td{text-align:left;padding:4px 6px;border-bottom:1px solid #2f343b;white-space:nowrap}
+.tbl td.ok{color:var(--grn)}
+@media (max-height:430px){#job{max-width:46vw}#tools button{width:50px;height:50px}#use{width:76px;height:76px;bottom:calc(var(--sb) + 70px)}#joyGhost{bottom:calc(var(--sb) + 60px)}}
+@media (max-width:480px){#tools{gap:3px}#tools button{width:46px;height:50px}#tools small{font-size:9.5px}}
+body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cross,body.menu #tip{display:none!important}
 @media (prefers-reduced-motion:reduce){#toast,#flash{transition:none}}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="3D-Spielszene: Rohbauzimmer"></canvas>
+<canvas id="c" aria-label="3D-Spielszene: Baustelle"></canvas>
 
 <div id="top">
-  <div id="job"><b id="jobT">Auftrag</b><div class="now" id="jobNow">…</div><ol id="jobP"></ol></div>
+  <div id="job"><small id="lvlT">Level</small><b id="jobT">Auftrag</b><div class="now" id="jobNow">…</div><ol id="jobP"></ol></div>
   <div id="money">0 €</div>
-  <button id="pause" aria-label="Menü"><svg width="20" height="20" viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1" fill="#f4f1ea"/><rect x="12" y="3" width="4" height="14" rx="1" fill="#f4f1ea"/></svg></button>
+  <button class="tb on" id="lampBtn" aria-label="Stirnlampe"><svg viewBox="0 0 24 24"><path d="M4 13a8 5 0 0016 0M7 13V10a5 5 0 0110 0v3M12 5V2M18 6l1.5-1.5M6 6L4.5 4.5"/></svg></button>
+  <button class="tb" id="pause" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 <div id="cross"></div><div id="tip"></div>
 <div id="joyGhost">Laufen</div><div id="joy"><i></i></div>
@@ -92,33 +118,28 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 
 <div class="ov show" id="start"><div class="in">
   <h1>Unter <span>Spannung</span></h1>
-  <p>Elektriker-Simulator im Rohbau. Freischalten, Kabel verlegen, abisolieren, anklemmen, prüfen – drei Aufträge, ein Verteiler, 230 Volt.</p>
-  <ul>
-    <li>Linker Daumen: laufen · Rechter Daumen: umsehen</li>
-    <li>Werkzeug unten wählen, dann Dose oder Sicherung antippen (oder Fadenkreuz + Benutzen)</li>
-    <li>Die 5 Sicherheitsregeln gelten auch hier.</li>
-  </ul>
-  <div class="row"><button class="btn" id="go" disabled>Lädt …</button></div>
-  <div id="load">Grafik wird aufgebaut …</div>
+  <p>Elektriker-Simulator. Vom Altbauzimmer bis zur Büroetage: Verteiler bestücken, Dosen bohren, Kabel ziehen, Wechselschaltungen klemmen, Herd anschließen, Prüfprotokoll erstellen.</p>
+  <div id="lvls"></div>
+  <div id="load">Modelle werden geladen …</div>
 </div></div>
 
 <div class="ov" id="menu"><div class="card">
   <h2>Pause</h2>
-  <p>Querformat und Vollbild spielen sich am besten.</p>
-  <div class="row"><button class="btn" id="resume">Weiter</button><button class="btn g" id="fs">Vollbild</button><button class="btn g" id="q">Grafik: Hoch</button></div>
-  <p style="margin-top:14px">Farben: Braun/Schwarz = Außenleiter L · Blau = Neutralleiter N · Grün-Gelb = Schutzleiter PE</p>
+  <div class="row"><button class="btn" id="resume">Weiter</button><button class="btn g" id="fs">Vollbild</button><button class="btn g" id="q">Grafik: Hoch</button><button class="btn g" id="toMenu">Level-Auswahl</button></div>
+  <p style="margin-top:14px">Linker Daumen laufen, rechter Daumen umsehen. Werkzeug wählen, dann Ziel antippen. Die Stirnlampe oben rechts hilft in fensterlosen Räumen.</p>
+  <p>Farben: Braun/Schwarz/Grau = Außenleiter · Blau = Neutralleiter N · Grün-Gelb = Schutzleiter PE</p>
   <p>5 Sicherheitsregeln: Freischalten · Gegen Wiedereinschalten sichern · Spannungsfreiheit feststellen · Erden und kurzschließen · Benachbarte Teile abdecken.</p>
 </div></div>
 
 <div class="ov" id="strip"><div class="card">
   <h2 id="stT">Abisolieren</h2>
-  <p id="stP">Tippe „Schneiden“, wenn die Markierung im grünen Bereich ist.</p>
+  <p id="stP"></p>
   <div id="bar"><div id="zone"></div><div id="mark"></div></div>
   <div class="row"><button class="btn" id="cut">Schneiden</button><button class="btn g" id="stX">Abbrechen</button></div>
 </div></div>
 
 <div class="ov" id="wire"><div class="wcard card">
-  <svg id="wsvg" viewBox="0 0 320 340" aria-label="Klemmen: Adern auf die Klemmen ziehen"></svg>
+  <svg id="wsvg" viewBox="0 0 340 340" aria-label="Klemmen"></svg>
   <div class="side">
     <h2 id="wT">Anklemmen</h2>
     <p>Ziehe jede Ader auf die passende Klemme.</p>
@@ -127,620 +148,37 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
   </div>
 </div></div>
 
-<div class="ov" id="end"><div class="card">
-  <h2>Feierabend!</h2>
-  <p id="endP"></p>
-  <div class="row"><button class="btn" id="again">Neue Schicht</button></div>
+<div class="ov" id="fbox"><div class="card fcard">
+  <div>
+    <h2>Verteiler bestücken</h2>
+    <svg id="fsvg" viewBox="0 0 400 300" aria-label="Verteiler mit Hutschienen"></svg>
+    <ul id="fErr"></ul>
+  </div>
+  <div>
+    <div class="modes" id="fModes"><button data-m="put" class="on">Einsetzen</button><button data-m="lab">Beschriften</button><button data-m="del">Entfernen</button></div>
+    <div class="parts" id="fParts"></div>
+    <p style="font-size:13px;margin-top:10px">Stromkreise – im Modus „Beschriften“ einen LS antippen, um ihn zuzuordnen:</p>
+    <ul id="fCirc"></ul>
+    <p style="font-size:12.5px;color:#9d998f">Faustregel: 1,5 mm² → LS B16 (Steckdosen) bzw. B10/B16 (Licht). Herd 5×2,5 mm² → LS 3-polig B16. Reihenfolge: Hauptschalter → FI → LS. Höchstens 6 Stromkreise je FI.</p>
+    <div class="row"><button class="btn" id="fOk">Fertig</button><button class="btn g" id="fX">Schließen</button></div>
+  </div>
 </div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-{
-const $=s=>document.querySelector(s);
-if(!window.THREE){$('#load').textContent='3D-Bibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.';throw new Error('no three')}
-const T=THREE,V3=T.Vector3;
+<div class="ov" id="mess"><div class="card">
+  <h2 id="mT">Prüfprotokoll</h2>
+  <p id="mP"></p>
+  <div style="overflow-x:auto"><table class="tbl" id="mTbl"></table></div>
+  <div class="row"><button class="btn" id="mOk" disabled>Weiter</button></div>
+</div></div>
 
-/* ---------------- Prozedurale Texturen ---------------- */
-function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function noise2(seed){
-  const r=rng(seed),N=256,p=new Float32Array(N*N);for(let i=0;i<N*N;i++)p[i]=r();
-  const sm=t=>t*t*(3-2*t);
-  const v=(x,y,P)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=sm(xf),w=sm(yf);
-    const g=(a,b)=>p[(((b%P)+P)%P&255)*256+((((a%P)+P)%P)&255)];
-    const A=g(xi,yi),B=g(xi+1,yi),C=g(xi,yi+1),D=g(xi+1,yi+1);return A+(B-A)*u+(C-A)*w+(A-B-C+D)*u*w};
-  return (x,y,F=4,O=5)=>{let t=0,a=.5,n=0,f=F;for(let i=0;i<O;i++){t+=v(x*f,y*f,f)*a;n+=a;a*=.5;f*=2}return t/n};
-}
-function texSet(S,fn,{bump=2,rep=1}={}){
-  const col=new Uint8ClampedArray(S*S*4),h=new Float32Array(S*S),ro=new Uint8ClampedArray(S*S*4),nm=new Uint8ClampedArray(S*S*4);
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,o=fn(x/S,y/S);
-    col[i*4]=o[0];col[i*4+1]=o[1];col[i*4+2]=o[2];col[i*4+3]=255;h[i]=o[3];
-    ro[i*4]=ro[i*4+1]=ro[i*4+2]=o[4]*255;ro[i*4+3]=255}
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x;
-    const l=h[y*S+(x-1+S)%S],r=h[y*S+(x+1)%S],u=h[((y-1+S)%S)*S+x],d=h[((y+1)%S)*S+x];
-    const nx=(l-r)*bump*S/256,ny=(d-u)*bump*S/256,L=Math.hypot(nx,ny,1);
-    nm[i*4]=(nx/L*.5+.5)*255;nm[i*4+1]=(ny/L*.5+.5)*255;nm[i*4+2]=(1/L*.5+.5)*255;nm[i*4+3]=255}
-  const mk=(d,srgb)=>{const c=document.createElement('canvas');c.width=c.height=S;c.getContext('2d').putImageData(new ImageData(d,S,S),0,0);
-    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;if(srgb)t.encoding=T.sRGBEncoding;return t};
-  return {map:mk(col,1),roughnessMap:mk(ro),normalMap:mk(nm)};
-}
-const nA=noise2(7),nB=noise2(19),nC=noise2(33);
-const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
-// Estrich / Beton (Kachel = 2 m)
-const texConcrete=texSet(512,(u,v)=>{
-  const n=nA(u,v,4,6),m=nB(u,v,16,3),s=nC(u,v,2,3),pore=nC(u,v,64,2);
-  let c=118+(n-.5)*46+(m-.5)*18-(s>.62?(s-.62)*120:0);
-  const ph=pore<.22?-(.22-pore)*1.2:0;c+=ph*90;
-  return [c*1.0,c*.97,c*.92,n*.6+m*.3+ph,clamp(.78+(m-.5)*.25-(s>.62?.2:0))]},{bump:3,rep:.5});
-// Putz (Kachel = 1.5 m)
-const texPlaster=texSet(512,(u,v)=>{
-  const n=nA(u,v,8,5),f=nB(u,v,48,2),s=nC(u,v,3,3);
-  const c=206+(n-.5)*22+(f-.5)*10-(s>.62?(s-.62)*70:0);
-  return [c,c*.975,c*.935,n*.5+f*.6,clamp(.9+(f-.5)*.1)]},{bump:2.2,rep:1/1.5});
-// Holz (Werkbank)
-const texWood=texSet(256,(u,v)=>{
-  const g=nA(u*.15,v*3,6,4),ring=Math.sin((v*40+g*18))*.5+.5,k=nB(u,v,12,3);
-  const c=[170+ring*30-k*20,120+ring*22-k*18,72+ring*12-k*10];
-  return [...c,ring*.4+k*.2,.62+ring*.1]},{bump:1.2});
-// Gipskarton-Decke
-const texCeil=texSet(256,(u,v)=>{const n=nA(u,v,6,4);const c=236+(n-.5)*8;return [c,c,c*.98,n*.3,.92]},{bump:1});
-// Karton
-const texCard=texSet(256,(u,v)=>{const n=nB(u,v,8,4),fl=Math.sin(v*256*.9)*.5+.5;const c=[178+(n-.5)*25,138+(n-.5)*20,92+(n-.5)*14];return [...c,fl*.15+n*.2,.9]},{bump:1.5});
-// Gebürstetes Metall
-const texBrushed=texSet(256,(u,v)=>{const n=nA(u*.02,v*2,8,5);const c=200+(n-.5)*40;return [c,c,c,n*.2,clamp(.38+(n-.5)*.3)]},{bump:.5});
+<div class="ov" id="end"><div class="card">
+  <h2 id="endT">Level geschafft!</h2>
+  <p id="endP"></p>
+  <div class="row"><button class="btn" id="nextL">Nächstes Level</button><button class="btn g" id="endMenu">Level-Auswahl</button></div>
+</div></div>
 
-function labelTex(lines,w,h,{bg='#f3f1ea',fg='#1a1a1a',size=26,font='600 %px Barlow, sans-serif',align='center'}={}){
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
-  x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.font=font.replace('%',size);x.textAlign=align;x.textBaseline='middle';
-  lines.forEach((l,i)=>x.fillText(l,align==='center'?w/2:8,h/(lines.length+1)*(i+1)));
-  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;
-}
-
-/* ---------------- Renderer & Szene ---------------- */
-const cv=$('#c');
-const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-let PR=Math.min(devicePixelRatio||1,1.75);
-R.setPixelRatio(PR);R.setSize(innerWidth,innerHeight,false);
-R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
-R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.physicallyCorrectLights=false;
-const scene=new T.Scene();scene.background=new T.Color(0x0c0d0f);
-const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,.03,60);scene.add(cam);
-
-const W=6,D=5,H=2.7,X0=-3,X1=3,Z0=-2.5,Z1=2.5;
-const M={
-  plaster:new T.MeshStandardMaterial({...texPlaster,color:0xffffff,roughness:1,normalScale:new T.Vector2(.6,.6)}),
-  concrete:new T.MeshStandardMaterial({...texConcrete,color:0xffffff,roughness:1,normalScale:new T.Vector2(.9,.9)}),
-  ceil:new T.MeshStandardMaterial({...texCeil,color:0xffffff,roughness:1}),
-  wood:new T.MeshStandardMaterial({...texWood,roughness:1}),
-  card:new T.MeshStandardMaterial({...texCard,roughness:1}),
-  white:new T.MeshStandardMaterial({color:0xf2f0ea,roughness:.32}),
-  whiteM:new T.MeshStandardMaterial({color:0xe8e6e0,roughness:.55}),
-  grey:new T.MeshStandardMaterial({color:0xc4c6c3,roughness:.45,metalness:.35,map:texBrushed.map,roughnessMap:texBrushed.roughnessMap}),
-  steel:new T.MeshStandardMaterial({color:0xd8dadc,roughness:.3,metalness:1,roughnessMap:texBrushed.roughnessMap}),
-  alu:new T.MeshStandardMaterial({color:0xc9ccd0,roughness:.35,metalness:.9}),
-  copper:new T.MeshStandardMaterial({color:0xd98a4e,roughness:.25,metalness:1}),
-  brass:new T.MeshStandardMaterial({color:0xc9a54a,roughness:.3,metalness:1}),
-  cable:new T.MeshStandardMaterial({color:0xa3a5a6,roughness:.55}),
-  dark:new T.MeshStandardMaterial({color:0x18191b,roughness:.7}),
-  hole:new T.MeshBasicMaterial({color:0x0b0b0b}),
-  box:new T.MeshStandardMaterial({color:0xe2701d,roughness:.55}),
-  red:new T.MeshStandardMaterial({color:0xc42a20,roughness:.4}),
-  yellow:new T.MeshStandardMaterial({color:0xf2be00,roughness:.45}),
-  blue:new T.MeshStandardMaterial({color:0x2350b8,roughness:.4}),
-  black:new T.MeshStandardMaterial({color:0x151515,roughness:.5}),
-  rubber:new T.MeshStandardMaterial({color:0x222222,roughness:.85}),
-  patch:new T.MeshStandardMaterial({color:0xd9d4c9,roughness:1,map:texPlaster.map}),
-  glass:new T.MeshStandardMaterial({color:0xcfe6ff,roughness:.04,metalness:0,transparent:true,opacity:.12,depthWrite:false}),
-  hit:new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),
-};
-const wireMat={br:new T.MeshStandardMaterial({color:0x6b3b1c,roughness:.4}),bl:new T.MeshStandardMaterial({color:0x2459c9,roughness:.4}),
-  gy:new T.MeshStandardMaterial({color:0x3fa34a,roughness:.4}),sw:new T.MeshStandardMaterial({color:0x161616,roughness:.4})};
-
-function mesh(g,m,{cast=true,recv=true}={}){const o=new T.Mesh(g,m);o.castShadow=cast;o.receiveShadow=recv;return o}
-function scaleUV(g,sx,sy){const a=g.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)*sx,a.getY(i)*sy);return g}
-function boxUV(w,h,d){const g=new T.BoxGeometry(w,h,d);// UVs in Metern
-  const a=g.attributes.uv,dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;a.setXY(i,a.getX(i)*dims[f][0],a.getY(i)*dims[f][1])}return g}
-function rrShape(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
-function plate(w,h,d,r,m){const g=new T.ExtrudeGeometry(rrShape(w-.004,h-.004,r),{depth:d,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2,curveSegments:6});return mesh(g,m)}
-
-/* ---------- Raum ---------- */
-const room=new T.Group();scene.add(room);
-function wallMesh(w,h,holes,mat){const s=new T.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(w/2,h);s.lineTo(-w/2,h);s.lineTo(-w/2,0);
-  (holes||[]).forEach(([a,b,c,d])=>{const p=new T.Path();p.moveTo(a,b);p.lineTo(a,d);p.lineTo(c,d);p.lineTo(c,b);p.lineTo(a,b);s.holes.push(p)});
-  return mesh(new T.ShapeGeometry(s),mat)}
-const back=wallMesh(W,H,null,M.plaster);back.position.set(0,0,Z0);room.add(back);
-const right=wallMesh(D,H,null,M.plaster);right.position.set(X1,0,0);right.rotation.y=-Math.PI/2;room.add(right);
-const front=wallMesh(W,H,[[-.4,0,.5,2.05]],M.plaster);front.position.set(0,0,Z1);front.rotation.y=Math.PI;room.add(front);
-const WIN={z0:-1.05,z1:1.05,y0:.85,y1:2.25};
-const left=wallMesh(D,H,[[WIN.z0,WIN.y0,WIN.z1,WIN.y1]],M.plaster);left.position.set(X0,0,0);left.rotation.y=Math.PI/2;room.add(left);
-// Laibung (Wandstärke 30 cm)
-{const t=.3,ww=WIN.z1-WIN.z0,hh=WIN.y1-WIN.y0;
-  const add=(g,x,y,z,rx,ry)=>{const m=mesh(g,M.plaster);m.position.set(x,y,z);m.rotation.set(rx,ry,0);room.add(m)};
-  add(scaleUV(new T.PlaneGeometry(t,ww),t,ww),X0-t/2,WIN.y0,0,-Math.PI/2,0);
-  add(scaleUV(new T.PlaneGeometry(t,ww),t,ww),X0-t/2,WIN.y1,0,Math.PI/2,0);
-  add(scaleUV(new T.PlaneGeometry(t,hh),t,hh),X0-t/2,(WIN.y0+WIN.y1)/2,WIN.z0,0,0);
-  add(scaleUV(new T.PlaneGeometry(t,hh),t,hh),X0-t/2,(WIN.y0+WIN.y1)/2,WIN.z1,0,Math.PI);
-  // Fensterbank
-  const sill=mesh(boxUV(.36,.03,ww+.1),M.whiteM);sill.position.set(X0-.12,WIN.y0-.015,0);room.add(sill);
-  // Rahmen
-  const fx=X0-.2,fr=.07;const fm=M.white;
-  [[0,WIN.y0+fr/2,ww,fr],[0,WIN.y1-fr/2,ww,fr]].forEach(([z,y,l,s])=>{const b=mesh(new T.BoxGeometry(.08,s,l),fm);b.position.set(fx,y,z);room.add(b)});
-  [[WIN.z0+fr/2],[WIN.z1-fr/2],[0]].forEach(([z])=>{const b=mesh(new T.BoxGeometry(.08,hh,fr),fm);b.position.set(fx,(WIN.y0+WIN.y1)/2,z);room.add(b)});
-  [[-ww/4],[ww/4]].forEach(([z])=>{const g=new T.Mesh(new T.PlaneGeometry(ww/2-fr*1.5,hh-fr*2),M.glass);g.position.set(fx,(WIN.y0+WIN.y1)/2,z);g.rotation.y=Math.PI/2;room.add(g);
-    const hd=mesh(new T.BoxGeometry(.03,.12,.02),M.steel);hd.position.set(fx+.05,(WIN.y0+WIN.y1)/2,z+(z<0?ww/4-.08:-ww/4+.08));room.add(hd)});
-}
-// Boden
-const floor=mesh(scaleUV(new T.PlaneGeometry(W,D),W,D),M.concrete,{cast:false});floor.rotation.x=-Math.PI/2;room.add(floor);
-const ceil=mesh(scaleUV(new T.PlaneGeometry(W,D),W,D),M.ceil);ceil.rotation.x=Math.PI/2;ceil.position.y=H;room.add(ceil);
-// Tür-Öffnung: Flur dahinter
-{const hall=mesh(scaleUV(new T.PlaneGeometry(1.2,2.4),1.2,2.4),M.plaster);hall.position.set(.05,1.2,Z1+1);hall.rotation.y=Math.PI;room.add(hall);
- const hf=mesh(scaleUV(new T.PlaneGeometry(1.2,1),1.2,1),M.concrete);hf.rotation.x=-Math.PI/2;hf.position.set(.05,0,Z1+.5);room.add(hf);
- const hs1=mesh(new T.PlaneGeometry(1,2.4),M.plaster);hs1.position.set(-.4,1.2,Z1+.5);hs1.rotation.y=Math.PI/2;room.add(hs1);
- const hs2=hs1.clone();hs2.position.x=.5;hs2.rotation.y=-Math.PI/2;room.add(hs2);
- const ht=mesh(new T.PlaneGeometry(1,1),M.ceil);ht.rotation.x=Math.PI/2;ht.position.set(.05,2.05,Z1+.5);room.add(ht);}
-
-// Draußen: Himmel + Häuser
-{const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
- const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#7fb3e6');g.addColorStop(.6,'#cfe3f2');g.addColorStop(1,'#eef3f2');x.fillStyle=g;x.fillRect(0,0,1024,512);
- const r=rng(4);x.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<14;i++){const cx=r()*1024,cy=60+r()*140;for(let k=0;k<6;k++){x.beginPath();x.ellipse(cx+k*22,cy+Math.sin(k)*6,40+r()*30,14+r()*8,0,0,7);x.fill()}}
- for(let i=0;i<9;i++){const bx=i*120-20+r()*30,bw=90+r()*60,bh=120+r()*120;x.fillStyle=`hsl(${20+r()*20},${10+r()*12}%,${62+r()*12}%)`;x.fillRect(bx,512-bh,bw,bh);
-   x.fillStyle='#8a4a3a';x.beginPath();x.moveTo(bx-6,512-bh);x.lineTo(bx+bw/2,512-bh-50-r()*20);x.lineTo(bx+bw+6,512-bh);x.fill();
-   x.fillStyle='rgba(60,80,100,.55)';for(let wy=512-bh+20;wy<480;wy+=34)for(let wx=bx+12;wx<bx+bw-16;wx+=26)x.fillRect(wx,wy,14,20)}
- for(let i=0;i<10;i++){x.fillStyle=`hsl(${100+r()*30},35%,${30+r()*12}%)`;const tx=r()*1024;x.beginPath();x.ellipse(tx,470,40+r()*30,70+r()*30,0,0,7);x.fill()}
- // Gerüst
- x.strokeStyle='#9aa0a6';x.lineWidth=5;for(let i=0;i<6;i++){x.beginPath();x.moveTo(380+i*60,512);x.lineTo(380+i*60,150);x.stroke()}for(let j=0;j<6;j++){x.beginPath();x.moveTo(370,200+j*60);x.lineTo(700,200+j*60);x.stroke()}
- const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
- const sky=new T.Mesh(new T.PlaneGeometry(18,9),new T.MeshBasicMaterial({map:t,color:new T.Color(1.25,1.25,1.25)}));sky.position.set(-9,2.6,0);sky.rotation.y=Math.PI/2;scene.add(sky);}
-
-/* ---------- Licht ---------- */
-const hemi=new T.HemisphereLight(0xdfe9ff,0x6b5a48,.3);scene.add(hemi);
-const sun=new T.DirectionalLight(0xfff0da,3.2);sun.position.set(-8.5,6.2,2.2);sun.target.position.set(0,0,0);scene.add(sun,sun.target);
-sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:1,far:22});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.radius=3;
-const bounce=new T.PointLight(0xffe2c0,.75,7,2);bounce.position.set(-1,.35,.4);scene.add(bounce);
-const fill=new T.PointLight(0xdfe8ff,.35,9,2);fill.position.set(1.5,2.3,1);scene.add(fill);
-// Umgebungs-Reflexionen
-{const es=new T.Scene();const rm=new T.Mesh(new T.BoxGeometry(6,2.7,5),new T.MeshBasicMaterial({color:0x8a8780,side:T.BackSide}));rm.position.y=1.35;es.add(rm);
- const wl=new T.Mesh(new T.PlaneGeometry(2,1.4),new T.MeshBasicMaterial({color:new T.Color(6,6,6.4)}));wl.position.set(-2.95,1.55,0);wl.rotation.y=Math.PI/2;es.add(wl);
- const fl=new T.Mesh(new T.PlaneGeometry(2.5,1.5),new T.MeshBasicMaterial({color:new T.Color(2.2,2,1.7)}));fl.position.set(-1,.02,.3);fl.rotation.x=-Math.PI/2;es.add(fl);
- const pm=new T.PMREMGenerator(R);scene.environment=pm.fromScene(es,.03).texture;pm.dispose();}
-
-/* ---------- Requisiten ---------- */
-const obstacles=[];
-function addObs(x0,x1,z0,z1){obstacles.push({x0,x1,z0,z1})}
-// Werkbank
-{const g=new T.Group();g.position.set(1.85,0,1.75);g.rotation.y=Math.PI;scene.add(g);
- const top=mesh(boxUV(1.6,.05,.7),M.wood);top.position.y=.88;g.add(top);
- [[-.74,-.3],[.74,-.3],[-.74,.3],[.74,.3]].forEach(([x,z])=>{const l=mesh(new T.BoxGeometry(.06,.86,.06),M.wood);l.position.set(x,.43,z);g.add(l)});
- const sh=mesh(boxUV(1.5,.03,.6),M.wood);sh.position.y=.18;g.add(sh);
- // Werkzeugkoffer
- const tb=new T.Group();tb.position.set(-.45,.905,0);g.add(tb);
- const tbb=mesh(new T.BoxGeometry(.48,.2,.24),M.red);tbb.position.y=.1;tb.add(tbb);
- const tbl=mesh(new T.BoxGeometry(.49,.04,.25),M.red);tbl.position.y=.22;tb.add(tbl);
- const hdl=mesh(new T.TorusGeometry(.07,.012,8,20,Math.PI),M.black);hdl.position.y=.24;tb.add(hdl);
- [-.2,.2].forEach(x=>{const lt=mesh(new T.BoxGeometry(.04,.05,.01),M.steel);lt.position.set(x,.19,.125);tb.add(lt)});
- // Kabeltrommel
- const dr=new T.Group();dr.position.set(.35,1.07,0);dr.rotation.x=Math.PI/2;g.add(dr);
- [-.09,.09].forEach(y=>{const d=mesh(new T.CylinderGeometry(.17,.17,.018,40),M.wood);d.position.y=y;dr.add(d)});
- const coil=mesh(new T.CylinderGeometry(.13,.13,.16,40),M.cable);dr.add(coil);
- for(let i=0;i<6;i++){const ring=mesh(new T.TorusGeometry(.13,.006,6,40),M.cable);ring.rotation.x=Math.PI/2;ring.position.y=-.075+i*.03;dr.add(ring)}
- const lbl=new T.Mesh(new T.PlaneGeometry(.16,.06),new T.MeshStandardMaterial({map:labelTex(['NYM-J 3×1,5 mm²','100 m'],256,96,{size:28}),roughness:.6}));lbl.position.set(0,-.1,0);lbl.rotation.x=-Math.PI/2;dr.add(lbl);
- // Akkuschrauber
- const dl=new T.Group();dl.position.set(.0,.905,.15);dl.rotation.y=.6;g.add(dl);
- const body=mesh(new T.BoxGeometry(.2,.07,.06),M.yellow);body.position.set(0,.13,0);dl.add(body);
- const grip=mesh(new T.BoxGeometry(.045,.13,.05),M.black);grip.position.set(-.03,.06,0);grip.rotation.z=.15;dl.add(grip);
- const bat=mesh(new T.BoxGeometry(.1,.04,.07),M.black);bat.position.set(-.04,.02,0);dl.add(bat);
- const chuck=mesh(new T.CylinderGeometry(.015,.018,.05,16),M.steel);chuck.rotation.z=Math.PI/2;chuck.position.set(.12,.13,0);dl.add(chuck);
- // Lose Kabelreste & Wago-Klemmen
- for(let i=0;i<4;i++){const pts=[];for(let k=0;k<6;k++)pts.push(new V3(-.1+k*.06+Math.sin(i*3+k)*.02,.915,-.2+i*.05+Math.cos(k+i)*.03));const t=mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,.0045,6),M.cable);g.add(t)}
- for(let i=0;i<5;i++){const w=mesh(new T.BoxGeometry(.018,.014,.02),M.white);w.position.set(.15+i*.03,.913,-.22+Math.sin(i)*.02);g.add(w)}
- addObs(1.0,2.7,1.35,2.15);}
-// Leiter
-{const g=new T.Group();g.position.set(-1.6,0,Z1-.05);g.rotation.x=-.18;scene.add(g);
- [-.22,.22].forEach(x=>{const r=mesh(new T.BoxGeometry(.05,2.3,.025),M.alu);r.position.set(x,1.15,0);g.add(r)});
- for(let i=0;i<7;i++){const s=mesh(new T.CylinderGeometry(.015,.015,.44,10),M.alu);s.rotation.z=Math.PI/2;s.position.set(0,.28+i*.3,0);g.add(s)}
- addObs(-1.95,-1.25,2.0,2.5);}
-// Kartons, Eimer, Sack
-{const mkBox=(w,h,d,x,z,ry)=>{const b=mesh(boxUV(w,h,d),M.card);b.position.set(x,h/2,z);b.rotation.y=ry;scene.add(b);
-   const tape=mesh(new T.BoxGeometry(w+.002,.003,.05),new T.MeshStandardMaterial({color:0xb59055,roughness:.35}));tape.position.set(x,h+.001,z);tape.rotation.y=ry;scene.add(tape);return b};
- mkBox(.5,.36,.4,2.55,-1.9,.15);mkBox(.4,.3,.34,2.6,-1.4,-.2);mkBox(.36,.26,.3,2.52,-1.88,.5).position.y=.36+.13;
- addObs(2.2,3,-2.3,-1.1);
- const bk=mesh(new T.CylinderGeometry(.16,.14,.36,32,1,true),M.white);bk.position.set(-2.55,.18,1.9);scene.add(bk);
- const bkb=mesh(new T.CircleGeometry(.14,24),M.white);bkb.rotation.x=-Math.PI/2;bkb.position.set(-2.55,.005,1.9);scene.add(bkb);
- const bkl=new T.Mesh(new T.CylinderGeometry(.161,.151,.18,32,1,true),new T.MeshStandardMaterial({map:labelTex(['GIPS','Maschinenputz'],512,128,{bg:'#e33b2a',fg:'#fff',size:56}),roughness:.6}));bkl.position.set(-2.55,.18,1.9);scene.add(bkl);
- const sack=mesh(new T.SphereGeometry(.3,24,16),new T.MeshStandardMaterial({color:0xd8cdb2,roughness:.95,map:texCard.map}));sack.scale.set(1.2,.35,.8);sack.position.set(-2.4,.1,1.3);scene.add(sack);
- addObs(-3,-2.05,1.0,2.15);}
-// Baustrahler (Stativ)
-const work=new T.SpotLight(0xffe6c4,1.7,9,.62,.65,1.6);
-{const g=new T.Group();g.position.set(-1.7,0,1.2);scene.add(g);
- for(let i=0;i<3;i++){const a=i*2.094;const l=mesh(new T.CylinderGeometry(.012,.012,1.0,8),M.black);l.position.set(Math.sin(a)*.22,.45,Math.cos(a)*.22);l.rotation.set(Math.cos(a)*.45,0,-Math.sin(a)*.45);g.add(l)}
- const pole=mesh(new T.CylinderGeometry(.015,.015,.9,8),M.steel);pole.position.y=1.3;g.add(pole);
- const head=new T.Group();head.position.y=1.78;head.lookAt(new V3(-1.2,1.4,-2.5).sub(g.position).add(new V3(0,0,0)));g.add(head);
- const hb=mesh(new T.BoxGeometry(.28,.2,.08),M.yellow);head.add(hb);
- const led=new T.Mesh(new T.PlaneGeometry(.24,.16),new T.MeshBasicMaterial({color:new T.Color(3,2.8,2.4)}));led.position.z=.041;head.add(led);
- work.position.set(-1.7,1.78,1.2);work.target.position.set(-.6,1.0,-2.5);scene.add(work,work.target);
- addObs(-2.05,-1.35,.85,1.55);}
-// Staub im Sonnenlicht
-const dust=(()=>{const n=260,p=new Float32Array(n*3),r=rng(9);for(let i=0;i<n;i++){p[i*3]=-3+r()*3.2;p[i*3+1]=r()*2.6;p[i*3+2]=-1.4+r()*2.8}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));
- const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');const gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,32,32);
- const m=new T.PointsMaterial({size:.012,map:new T.CanvasTexture(c),transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,color:0xfff3dd});
- const pts=new T.Points(g,m);scene.add(pts);return pts})();
-
-/* ---------- Wand-Koordinaten ---------- */
-// s läuft entlang Rückwand (0..6) und rechter Wand (6..11)
-function wallP(s,y,o=.012){return s<=6?new V3(s-3,y,Z0+o):new V3(X1-o,y,Z0+(s-6))}
-function wallN(s){return s<=6?new V3(0,0,1):new V3(-1,0,0)}
-
-/* ---------- Verteiler ---------- */
-const PANEL_S=1.0,PANEL_Y=1.55;
-const breakers=[];let fiObj;
-const S={money:0,tool:'hand',job:0,fi:true,br:[true,true,true],sw:false,pen:0,bonus:0,notes:[],busy:false};
-{const g=new T.Group();const p=wallP(PANEL_S,PANEL_Y,0);g.position.copy(p);scene.add(g);
- const body=plate(.52,.74,.12,.012,M.grey);g.add(body);
- const inner=mesh(new T.PlaneGeometry(.48,.7),M.whiteM);inner.position.z=.121;g.add(inner);
- const door=new T.Group();door.position.set(-.26,0,.125);door.rotation.y=-1.95;g.add(door);
- const dp=plate(.52,.74,.012,.012,M.grey);dp.position.x=.26;door.add(dp);
- const plan=new T.Mesh(new T.PlaneGeometry(.2,.26),new T.MeshStandardMaterial({map:labelTex(['Stromkreise','FI  40A / 30mA','F1  Wohnz. Steckd.','F2  Licht Flur','F3  Küche','F4–F6 Bestand'],256,330,{size:22,align:'left'}),roughness:.8}));
- plan.position.set(.26,.05,-.002);plan.rotation.y=Math.PI;door.add(plan);
- const dh=mesh(new T.BoxGeometry(.02,.08,.02),M.dark);dh.position.set(.48,0,.02);door.add(dh);
- // Hutschienen + Abdeckung
- const rows=[.17,-.07];
- rows.forEach(y=>{const rail=mesh(new T.BoxGeometry(.44,.035,.008),M.steel);rail.position.set(0,y,.125);g.add(rail);
-   const cv1=mesh(new T.BoxGeometry(.46,.06,.01),M.whiteM);cv1.position.set(0,y+.075,.16);g.add(cv1);
-   const cv2=cv1.clone();cv2.position.y=y-.075;g.add(cv2)});
- const mkMod=(x,y,wm,label,lever,idx,type)=>{const mg=new T.Group();mg.position.set(x,y,.13);g.add(mg);
-   const w=.0175*wm-.0008;const b=mesh(new T.BoxGeometry(w,.085,.045),M.white);b.position.z=.022;mg.add(b);
-   const f=mesh(new T.BoxGeometry(w,.045,.02),M.white);f.position.z=.054;mg.add(f);
-   const ind=new T.Mesh(new T.PlaneGeometry(.006,.006),new T.MeshBasicMaterial({color:0xd02020}));ind.position.set(0,-.012,.0645);mg.add(ind);
-   const lv=new T.Group();lv.position.set(0,0,.064);mg.add(lv);
-   const lb=mesh(new T.BoxGeometry(Math.min(w*.7,.012*wm),.018,.012),lever);lb.position.set(0,.008,.004);lv.add(lb);
-   const lt=new T.Mesh(new T.PlaneGeometry(w-.002,.014),new T.MeshStandardMaterial({map:labelTex([label],128,48,{size:label.length>4?20:28}),roughness:.7}));lt.position.set(0,.052,.0451);lt.rotation.x=-.0;mg.add(lt);
-   if(type){const h=new T.Mesh(new T.BoxGeometry(Math.max(w,.03),.11,.08),M.hit);h.position.z=.04;h.userData.it={type,i:idx};mg.add(h)}
-   return {g:mg,lv,ind}};
- fiObj=mkMod(-.17,rows[0],4,'FI 40A',M.blue,0,'fi');
- const tb=mesh(new T.CylinderGeometry(.004,.004,.004,10),M.yellow);tb.rotation.x=Math.PI/2;tb.position.set(.02,-.028,.065);fiObj.g.add(tb);
- ['F1','F2','F3'].forEach((n,i)=>breakers.push(mkMod(-.11+i*.0175,rows[0],1,n,M.black,i,'br')));
- ['F4','F5','F6'].forEach((n,i)=>{const m=mkMod(-.05+i*.0175+.01,rows[0],1,n,M.black,0,null);m.lv.position.y=.0;m.ind.material=new T.MeshBasicMaterial({color:0xd02020})});
- const sp=mkMod(-.15,rows[1],3,'ÜSS',M.dark,0,null);
- const kl=mesh(new T.BoxGeometry(.2,.03,.03),M.alu);kl.position.set(.08,rows[1],.14);g.add(kl);
- for(let i=0;i<14;i++){const s=mesh(new T.CylinderGeometry(.003,.003,.004,8),M.steel);s.rotation.x=Math.PI/2;s.position.set(-.017+i*.013,rows[1],.157);g.add(s)}
- // Zuleitungen nach oben
- for(let i=0;i<3;i++){const x=-.12+i*.06;const t=mesh(new T.TubeGeometry(new T.LineCurve3(new V3(x,.37,.03),new V3(x,H-PANEL_Y,.03)),4,.008,8),M.cable);g.add(t)}
- const warn=new T.Mesh(new T.PlaneGeometry(.07,.07),new T.MeshStandardMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff0';x.fillRect(0,0,128,128);x.fillStyle='#ffc400';x.strokeStyle='#111';x.lineWidth=8;x.beginPath();x.moveTo(64,8);x.lineTo(122,118);x.lineTo(6,118);x.closePath();x.fill();x.stroke();x.fillStyle='#111';x.beginPath();x.moveTo(70,36);x.lineTo(48,80);x.lineTo(64,80);x.lineTo(56,108);x.lineTo(82,64);x.lineTo(66,64);x.closePath();x.fill();const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t})(),transparent:true,roughness:.5}));
- warn.position.set(.0,.27,.1215);g.add(warn);
-}
-function setLever(m,on){m.lv.position.y=on?.006:-.006;m.lv.rotation.x=on?-.25:.25;m.ind.material.color.set(on?0xd02020:0x20a040)}
-
-/* ---------- Dosen & Aufträge ---------- */
-const B={
-  o1:{kind:'outlet',label:'Steckdose',s:2.6,y:.3,src:'panel',job:0},
-  s1:{kind:'switch',label:'Lichtschalter',s:4.85,y:1.05,src:'panel',job:1},
-  l1:{kind:'lamp',label:'Deckenauslass',pos:new V3(1.0,H,-.7),src:'s1',job:1},
-  o2:{kind:'double',label:'Doppelsteckdose',s:8.3,y:1.1,src:'panel',job:2},
-};
-const JOBS=[
-  {t:'Auftrag 1 · Steckdose Wohnzimmer',br:0,pay:120,boxes:['o1']},
-  {t:'Auftrag 2 · Licht: Schalter + Deckenleuchte',br:1,pay:180,boxes:['s1','l1']},
-  {t:'Auftrag 3 · Doppelsteckdose Küche (1,10 m)',br:2,pay:160,boxes:['o2']},
-];
-const WIRES={br:{c:'#7a4422',n:'Braun',r:'Außenleiter L'},bl:{c:'#2a62d8',n:'Blau',r:'Neutralleiter N'},gy:{c:'url(#gy)',n:'Grün-Gelb',r:'Schutzleiter PE'},sw:{c:'#1a1a1a',n:'Schwarz',r:'geschalteter L'}};
-const DEV={
-  outlet:{w:['br','bl','gy'],t:['L','N','PE'],ok:{br:'L',bl:'N',gy:'PE'},name:'Schutzkontakt-Steckdose'},
-  double:{w:['br','bl','gy'],t:['L','N','PE'],ok:{br:'L',bl:'N',gy:'PE'},name:'2-fach Steckdose'},
-  switch:{w:['br','sw'],t:['L','1'],ok:{br:'L',sw:'1'},name:'Ausschalter'},
-  lamp:{w:['sw','bl','gy'],t:['L','N','PE'],ok:{sw:'L',bl:'N',gy:'PE'},name:'Deckenleuchte (Lüsterklemme)'},
-};
-for(const id in B){const b=B[id];b.id=id;b.stage=0;b.map=null;b.fault=false;b.verified=false;
-  const g=new T.Group();b.g=g;scene.add(g);
-  if(b.kind==='lamp'){g.position.copy(b.pos).add(new V3(0,-.001,0));g.quaternion.setFromUnitVectors(new V3(0,0,1),new V3(0,-1,0));b.n=new V3(0,-1,0)}
-  else{g.position.copy(wallP(b.s,b.y,0));b.n=wallN(b.s);g.quaternion.setFromUnitVectors(new V3(0,0,1),b.n)}
-  b.wpos=g.position.clone();
-  const pt=new T.Mesh(new T.CircleGeometry(b.kind==='double'?.11:.075,40),M.patch);pt.position.z=.0008;pt.receiveShadow=true;if(b.kind==='double')pt.scale.set(1.25,.75,1);g.add(pt);
-  const offs=b.kind==='double'?[-.0355,.0355]:[0];
-  offs.forEach(x=>{const ring=mesh(new T.TorusGeometry(.0345,.0035,8,36),M.box);ring.position.set(x,0,.0015);g.add(ring);
-    const h=new T.Mesh(new T.CircleGeometry(.033,32),M.hole);h.position.set(x,0,.0012);g.add(h)});
-  const hit=new T.Mesh(new T.BoxGeometry(b.kind==='double'?.24:.16,.16,.1),M.hit);hit.userData.it={type:'box',id};g.add(hit);
-  b.vis=new T.Group();g.add(b.vis);
-}
-const interactables=[];scene.traverse(o=>{if(o.userData.it)interactables.push(o)});
-
-function stub(b,stripped){const v=b.vis;const pts=[new V3(0,.01,-.01),new V3(0,0,.025),new V3(.01,-.035,.05)];
-  const sheath=stripped?[pts[0],new V3(0,.004,.012)]:pts;
-  v.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3(sheath.length>2?sheath:[sheath[0],sheath[0].clone().lerp(sheath[1],.5),sheath[1]]),12,.0048,8),M.cable));
-  if(stripped){const ws=DEV[b.kind].w;ws.forEach((w,i)=>{const a=(i-(ws.length-1)/2)*.6;
-    const e=new V3(Math.sin(a)*.04,-.03-Math.cos(a)*.02,.06+i*.004);
-    const c=new T.CatmullRomCurve3([new V3(0,.004,.012),new V3(Math.sin(a)*.012,-.004,.035),e]);
-    v.add(mesh(new T.TubeGeometry(c,12,.0017,6),wireMat[w]));
-    const tip=mesh(new T.CylinderGeometry(.0011,.0011,.01,6),M.copper);tip.position.copy(e).add(c.getTangent(1).multiplyScalar(.005));tip.quaternion.setFromUnitVectors(new V3(0,1,0),c.getTangent(1));v.add(tip)})}
-}
-const lampLight=new T.PointLight(0xffd7a0,0,9,2);lampLight.castShadow=false;
-let lampBulb,switchRocker;
-function device(b){const v=b.vis;
-  if(b.kind==='outlet'||b.kind==='double'){const n=b.kind==='double'?2:1,w=n===2?.153:.082;
-    v.add(plate(w,.082,.007,.012,M.white));
-    for(let i=0;i<n;i++){const x=n===2?(i-.5)*.071:0;const ins=new T.Group();ins.position.x=x;v.add(ins);
-      const pl=mesh(new T.CircleGeometry(.0245,32),M.white);pl.position.z=.003;ins.add(pl);
-      const wall=new T.Mesh(new T.CylinderGeometry(.0245,.0245,.008,32,1,true),new T.MeshStandardMaterial({color:0xe9e7e1,roughness:.4,side:T.BackSide}));wall.rotation.x=Math.PI/2;wall.position.z=.007;ins.add(wall);
-      const ri=mesh(new T.TorusGeometry(.0255,.0012,6,36),M.white);ri.position.z=.0105;ins.add(ri);
-      [-.0095,.0095].forEach(hx=>{const h=new T.Mesh(new T.CircleGeometry(.0024,14),M.hole);h.position.set(hx,0,.0032);ins.add(h)});
-      [-1,1].forEach(sy=>{const c=mesh(new T.BoxGeometry(.008,.003,.007),M.steel);c.position.set(0,sy*.0232,.007);ins.add(c)})}}
-  else if(b.kind==='switch'){v.add(plate(.082,.082,.007,.012,M.white));
-    switchRocker=mesh(new T.BoxGeometry(.054,.054,.008),M.white);switchRocker.position.z=.012;v.add(switchRocker);updSwitch()}
-  else if(b.kind==='lamp'){
-    const can=mesh(new T.CylinderGeometry(.055,.055,.025,32),M.white);can.rotation.x=Math.PI/2;can.position.z=.0125;v.add(can);
-    const cord=mesh(new T.CylinderGeometry(.0028,.0028,.62,8),M.black);cord.rotation.x=Math.PI/2;cord.position.z=.34;v.add(cord);
-    const sock=mesh(new T.CylinderGeometry(.016,.016,.05,16),M.black);sock.rotation.x=Math.PI/2;sock.position.z=.66;v.add(sock);
-    const prof=[];for(let i=0;i<=14;i++){const t=i/14;prof.push(new T.Vector2(.02+Math.pow(t,1.6)*.15,-t*.17))}
-    const shade=mesh(new T.LatheGeometry(prof,40),new T.MeshStandardMaterial({color:0x1e2a2c,roughness:.35,metalness:.6,side:T.DoubleSide}));shade.rotation.x=-Math.PI/2;shade.position.z=.64;v.add(shade);
-    lampBulb=new T.Mesh(new T.SphereGeometry(.032,24,16),new T.MeshStandardMaterial({color:0xfff7e8,roughness:.2,emissive:0xffc985,emissiveIntensity:0}));lampBulb.position.z=.72;v.add(lampBulb);
-    lampLight.position.set(0,0,.74);v.add(lampLight)}
-}
-function updSwitch(){if(switchRocker)switchRocker.rotation.x=S.sw?-.07:.07}
-function rebuild(b){while(b.vis.children.length)b.vis.remove(b.vis.children[0]);if(b.kind==='lamp'){lampBulb=null}
-  if(b.stage===1)stub(b,false);else if(b.stage===2)stub(b,true);else if(b.stage===3)device(b)}
-
-/* Kabelweg */
-function route(b){const Z=2.36,o=.012,pts=[];
-  if(b.src==='panel'){pts.push(wallP(PANEL_S+.06,PANEL_Y+.37),wallP(PANEL_S+.06,Z));
-    if(b.s>6){pts.push(new V3(X1-o,Z,Z0+o))}
-    pts.push(wallP(b.s,Z),wallP(b.s,b.y+.04))}
-  else{const s=B[b.src];pts.push(wallP(s.s+.02,s.y+.04),wallP(s.s+.02,H-o),new V3(s.s+.02-3,H-o,Z0+.05),new V3(s.s+.02-3,H-o,b.pos.z),new V3(b.pos.x+.03,H-o,b.pos.z))}
-  return pts}
-function rounded(pts,r=.05){const cp=new T.CurvePath();let prev=pts[0];
-  for(let i=1;i<pts.length;i++){const p=pts[i];
-    if(i<pts.length-1){const a=p.clone().sub(prev),c=pts[i+1].clone().sub(p);const rr=Math.min(r,a.length()/2,c.length()/2);
-      const p1=p.clone().sub(a.normalize().multiplyScalar(rr)),p2=p.clone().add(c.normalize().multiplyScalar(rr));
-      if(p1.distanceTo(prev)>1e-4)cp.add(new T.LineCurve3(prev.clone(),p1));cp.add(new T.QuadraticBezierCurve3(p1,p.clone(),p2));prev=p2}
-    else cp.add(new T.LineCurve3(prev.clone(),p.clone()))}
-  return cp}
-const anims=[];
-function layCable(b){const path=rounded(route(b));const len=path.getLength();const seg=Math.ceil(len*50);
-  const geo=new T.TubeGeometry(path,seg,.0048,8,false);const m=mesh(geo,M.cable);scene.add(m);
-  const total=geo.index.count;geo.setDrawRange(0,0);
-  const clips=[];for(let d=.15;d<len-.1;d+=.3){const p=path.getPointAt(d/len);const c=mesh(new T.BoxGeometry(.02,.02,.02),M.white);c.position.copy(p);c.visible=false;scene.add(c);clips.push([d/len,c])}
-  S.busy=true;sfx.cable();
-  anims.push({t:0,dur:Math.max(1,len*.35),f(k){const n=Math.floor(total*k/48)*48;geo.setDrawRange(0,n);clips.forEach(([u,c])=>c.visible=u<k);
-    if(k>=1){b.stage=1;rebuild(b);S.busy=false;sfx.ok();toast(`Kabel verlegt: ${len.toFixed(1).replace('.',',')} m NYM-J 3×1,5`,'good');refresh()}}});
-}
-
-/* ---------- Werkzeuge in der Hand ---------- */
-const VM={};{const mk=()=>{const g=new T.Group();g.position.set(.2,-.2,-.42);g.visible=false;cam.add(g);return g};
- VM.cable=mk();{const c=mesh(new T.TorusGeometry(.06,.022,10,24),M.cable,{cast:false});c.rotation.set(.3,.6,0);VM.cable.add(c);
-   for(let i=0;i<3;i++){const r=mesh(new T.TorusGeometry(.06,.008,6,24),M.cable,{cast:false});r.rotation.set(.3,.6,0);r.position.set(i*.006-.006,0,0);VM.cable.add(r)}}
- VM.strip=mk();{[-1,1].forEach(s=>{const h=mesh(new T.BoxGeometry(.022,.13,.016),M.red,{cast:false});h.position.set(s*.016,-.05,0);h.rotation.z=s*.12;VM.strip.add(h);
-   const j=mesh(new T.BoxGeometry(.012,.06,.012),M.steel,{cast:false});j.position.set(s*.006,.04,0);VM.strip.add(j)});VM.strip.rotation.set(.5,-.3,.4)}
- VM.driver=mk();{const h=mesh(new T.CylinderGeometry(.016,.014,.1,16),M.yellow,{cast:false});VM.driver.add(h);
-   const hr=mesh(new T.CylinderGeometry(.0165,.0165,.03,16),M.red,{cast:false});hr.position.y=.03;VM.driver.add(hr);
-   const sh=mesh(new T.CylinderGeometry(.003,.003,.12,8),M.steel,{cast:false});sh.position.y=.11;VM.driver.add(sh);VM.driver.rotation.set(-1.1,0,.35)}
- VM.tester=mk();{const b=mesh(new T.BoxGeometry(.04,.13,.022),M.yellow,{cast:false});VM.tester.add(b);
-   const s=new T.Mesh(new T.PlaneGeometry(.03,.02),new T.MeshBasicMaterial({color:0x1a2a20}));s.position.set(0,.03,.0115);VM.tester.add(s);VM.tester.screen=s;
-   const p=mesh(new T.CylinderGeometry(.003,.002,.05,8),M.steel,{cast:false});p.position.y=.09;VM.tester.add(p);VM.tester.rotation.set(-.8,-.2,.25)}
-}
-
-/* ---------- Audio ---------- */
-let AC;const ac=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC};
-function tone(f,d,type='sine',v=.12,delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
-function nz(d,v=.3,f=2500,q=1){const a=ac();if(!a)return;const n=a.sampleRate*d,buf=a.createBuffer(1,n,a.sampleRate),c=buf.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);
-  const s=a.createBufferSource();s.buffer=buf;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const g=a.createGain();g.gain.value=v;s.connect(bp);bp.connect(g);g.connect(a.destination);s.start()}
-const sfx={click(){nz(.04,.6,3500,2);tone(180,.05,'square',.05)},cable(){nz(.9,.08,900,.7)},cut(){nz(.06,.5,5000,3)},screw(){for(let i=0;i<4;i++)tone(900+i*40,.03,'square',.03,i*.07)},
-  ok(){tone(660,.12,'sine',.1);tone(990,.18,'sine',.1,.1)},bad(){tone(180,.25,'sawtooth',.08)},zap(){nz(.5,.7,1800,.5);tone(50,.5,'sawtooth',.25);tone(100,.4,'square',.1)},
-  win(){[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.1,i*.11))},beep(){tone(2200,.06,'square',.05)}};
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-
-/* ---------- UI ---------- */
-const TOOLS=[
- {id:'hand',n:'Hand',i:'<path d="M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V5.5a1.5 1.5 0 013 0V12M17 12V8.5a1.5 1.5 0 013 0V15a7 7 0 01-7 7h-1a6 6 0 01-5-2.7L4 15a1.5 1.5 0 012.5-1.7L8 15"/>'},
- {id:'cable',n:'Kabel',i:'<circle cx="11" cy="12" r="8"/><circle cx="11" cy="12" r="3"/><path d="M19 12h4"/>'},
- {id:'strip',n:'Zange',i:'<path d="M9 2l3 9 3-9M12 11l-5 11M12 11l5 11"/>'},
- {id:'driver',n:'Schrauber',i:'<path d="M15 3l6 6-4 4-6-6zM11 7l-7 7 3 3 7-7M5 16l-3 3"/>'},
- {id:'tester',n:'Prüfer',i:'<rect x="7" y="2" width="10" height="15" rx="2"/><path d="M12 17v5M9.5 6h5M13 9l-2 3h3l-2 3"/>'},
-];
-$('#tools').innerHTML=TOOLS.map(t=>`<button data-t="${t.id}" aria-label="${t.n}"><svg viewBox="0 0 24 24">${t.i}</svg><small>${t.n}</small></button>`).join('');
-$('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)});
-function setTool(id){S.tool=id;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));for(const k in VM)VM[k].visible=k===id;sfx.beep()}
-let toastT;function toast(msg,cls=''){const t=$('#toast');t.textContent=msg;t.className='show '+cls;clearTimeout(toastT);toastT=setTimeout(()=>t.className=cls,2800)}
-const money=()=>$('#money').textContent=`${S.money} €`;
-
-/* ---------- Spiellogik ---------- */
-const job=()=>JOBS[S.job];
-const live=j=>S.fi&&S.br[j.br];
-function boxLive(b){return live(JOBS[b.job])&&b.stage>=1&&(b.src==='panel'||B[b.src].stage>=1)}
-function evalBox(b){const d=DEV[b.kind],m=b.map||{};
-  if(d.t.includes('PE')&&m.gy!=='PE')return'fault';
-  return d.w.every(w=>m[w]===d.ok[w])?'ok':'swap'}
-function lampOn(){const l=B.l1,s=B.s1;return S.sw&&l.stage===3&&s.stage===3&&boxLive(l)&&evalBox(l)!=='fault'}
-function updLamp(){const on=lampOn();lampLight.intensity=on?1.6:0;if(lampBulb)lampBulb.material.emissiveIntensity=on?2.4:0;return on}
-const PH=['Freischalten','Kabel','Abisolieren','Anklemmen','Einschalten & prüfen'];
-function next(){const j=job();if(!j)return null;const bs=j.boxes.map(i=>B[i]),bn=`F${j.br+1}`,brk=breakers[j.br].g;
-  const f=bs.find(b=>b.fault);
-  if(f){if(live(j))return{p:0,t:`Fehler an ${f.label}! Erst ${bn} ausschalten.`,tg:brk};return{p:3,t:`${f.label} mit Schraubendreher neu anklemmen (PE?)`,tg:f.g}}
-  if(!bs.every(b=>b.stage===3)){
-    if(live(j))return{p:0,t:`Am Verteiler Sicherung ${bn} ausschalten`,tg:brk};
-    for(const b of bs)if(b.stage===0){const src=b.src!=='panel'?B[b.src]:null;if(src&&src.stage===0)continue;
-      return{p:1,t:`Kabel zur ${b.label} verlegen: Werkzeug „Kabel“, Dose antippen`,tg:b.g}}
-    for(const b of bs)if(b.stage===1)return{p:2,t:`${b.label} abisolieren: Werkzeug „Zange“`+(!b.verified?' · Tipp: vorher mit „Prüfer“ Spannungsfreiheit feststellen (+10 €)':''),tg:b.g};
-    for(const b of bs)if(b.stage===2)return{p:3,t:`${b.label} anklemmen: Werkzeug „Schrauber“`,tg:b.g};
-  }
-  if(!S.fi)return{p:4,t:'FI-Schutzschalter wieder einschalten',tg:fiObj.g};
-  if(!S.br[j.br])return{p:4,t:`Sicherung ${bn} wieder einschalten`,tg:brk};
-  if(j.boxes.includes('l1'))return{p:4,t:'Lichtschalter mit der Hand betätigen',tg:B.s1.g};
-  return{p:4,t:`${bs[0].label} mit dem Spannungsprüfer testen`,tg:bs[0].g};
-}
-function refresh(){money();const j=job(),n=next();
-  if(!j){$('#jobT').textContent='Alle Aufträge erledigt';$('#jobNow').textContent='';$('#jobP').innerHTML='';marker.visible=false;return}
-  $('#jobT').textContent=j.t;$('#jobNow').textContent=n.t;
-  $('#jobP').innerHTML=PH.map((p,i)=>`<li class="${i<n.p?'d':i===n.p?'c':''}">${p}</li>`).join('');
-  S.target=n.tg}
-function shock(){S.money-=50;S.pen+=50;money();sfx.zap();buzz([120,40,200]);const f=$('#flash');f.style.transition='none';f.style.opacity=.75;requestAnimationFrame(()=>{f.style.transition='opacity .6s';f.style.opacity=0});
-  shake=.6;toast('AUTSCH! 230 V. Erst freischalten, dann arbeiten. −50 €','bad')}
-function toggleBreaker(i){S.br[i]=!S.br[i];setLever(breakers[i],S.br[i]);sfx.click();buzz(15);
-  if(S.br[i]&&S.fi)checkFaults(i);updLamp();
-  if(!S.br[i])toast(`F${i+1} aus – gegen Wiedereinschalten sichern ✓`);refresh()}
-function toggleFI(){if(S.fi){S.fi=false;setLever(fiObj,false);sfx.click();updLamp();refresh();return}
-  S.fi=true;setLever(fiObj,true);sfx.click();S.br.forEach((on,i)=>{if(on&&S.fi)checkFaults(i)});updLamp();refresh()}
-function checkFaults(i){for(const id in B){const b=B[id];if(b.job===i&&b.stage===3&&boxLive(b)&&evalBox(b)==='fault'){
-  b.fault=true;S.fi=false;setLever(fiObj,false);setTimeout(()=>{sfx.zap();buzz(200);toast(`FI hat ausgelöst! Fehlerstrom an ${b.label} – Schutzleiter falsch geklemmt.`,'bad')},250);S.pen+=20;S.money-=20;return}}}
-
-function interact(obj){if(S.busy)return;const it=obj.userData.it;
-  if(it.type==='br')return toggleBreaker(it.i);
-  if(it.type==='fi')return toggleFI();
-  if(it.type==='box')return boxAction(B[it.id])}
-function boxAction(b){const t=S.tool,mine=b.job===S.job;
-  if(t==='tester')return test(b);
-  if(t==='hand'){if(b.kind==='switch'&&b.stage===3){S.sw=!S.sw;updSwitch();sfx.click();const on=updLamp();
-      if(on&&S.job===1){const sw=evalBox(B.l1)==='swap';if(sw){S.pen+=30;S.notes.push('Lampe: L/N vertauscht')}complete(sw?'Licht geht – aber die Phase liegt am Lampengewinde! −30 €':'Es werde Licht!')}
-      else if(!on&&S.sw)toast(boxLive(b)?'Schalter an – Leuchte bleibt dunkel. Deckenauslass prüfen.':'Kein Strom: Sicherung/FI prüfen.');return}
-    return toast('Wähle unten ein Werkzeug.')}
-  if(!mine&&b.stage<3)return toast(b.job>S.job?'Das kommt in einem späteren Auftrag dran.':'Schon erledigt.');
-  if(t==='cable'){if(b.stage>0)return toast('Hier liegt schon ein Kabel.');
-    if(b.src!=='panel'&&B[b.src].stage===0)return toast(`Zuerst Kabel zum ${B[b.src].label} verlegen.`);return layCable(b)}
-  if(t==='strip'){if(b.stage===0)return toast('Erst ein Kabel verlegen.');if(b.stage>=2)return toast('Schon abisoliert.');
-    if(boxLive(b))return shock();return openStrip(b)}
-  if(t==='driver'){if(b.stage<2)return toast(b.stage===0?'Erst ein Kabel verlegen.':'Erst abisolieren.');
-    if(boxLive(b))return shock();return openWire(b)}
-}
-function test(b){sfx.beep();const scr=VM.tester.screen.material.color;
-  if(b.stage===0){scr.set(0x1a2a20);return toast('Leere Dose – keine Leitung.')}
-  const lv=boxLive(b);
-  if(b.stage<3||b.kind==='switch'||b.kind==='lamp'){
-    if(lv){scr.set(0xff3020);return toast('⚡ 230 V gemessen – LEBENSGEFAHR!','bad')}
-    scr.set(0x30ff80);if(!b.verified&&b.stage<3){b.verified=true;S.bonus+=10;S.money+=10;money();return toast('0 V – spannungsfrei festgestellt ✓ +10 €','good')}
-    return toast('0 V – spannungsfrei.')}
-  if(!lv){scr.set(0x30ff80);return toast('0 V – keine Spannung. Sicherung/FI eingeschaltet?')}
-  scr.set(0xff3020);const e=evalBox(b);
-  if(b.job===S.job){if(e==='swap'){S.pen+=20;S.notes.push(`${b.label}: L/N vertauscht`);complete('230 V – aber L und N vertauscht (unsauber). −20 €')}else complete('230 V zwischen L und N · PE in Ordnung ✓')}
-  else toast('230 V · PE in Ordnung.')}
-function complete(msg){const j=job();const pay=j.pay;S.money+=pay;sfx.win();buzz(60);toast(`${msg}  ·  +${pay} €`,'good');S.job++;
-  setTimeout(()=>{if(!job()){$('#endP').innerHTML=`Alle drei Aufträge abgenommen. Kontostand: <b>${S.money} €</b><br>Sicherheitsbonus: ${S.bonus} € · Abzüge: ${S.pen} €`+(S.notes.length?`<br>Mängel: ${S.notes.join(', ')}`:'<br>Saubere Arbeit, keine Mängel.');$('#end').classList.add('show');paused=true}},2200);refresh()}
-
-/* Abisolieren-Minispiel */
-const ST={};function openStrip(b){Object.assign(ST,{b,step:0,t:0,sp:1.6});newZone();$('#strip').classList.add('show');paused=true;stripLabel()}
-function newZone(){const w=ST.step===0?.2:.13;ST.z0=.1+Math.random()*(.8-w);ST.z1=ST.z0+w;$('#zone').style.left=ST.z0*100+'%';$('#zone').style.width=w*100+'%';ST.sp=1.5+ST.step*.6}
-function stripLabel(){$('#stT').textContent=ST.step===0?'Abmanteln (ca. 8 cm)':'Adern abisolieren (10 mm)';$('#stP').textContent='Tippe „Schneiden“, wenn die Markierung im grünen Bereich ist. Zu tief geschnitten beschädigt die Ader.'}
-$('#cut').onclick=()=>{const x=ST.x;sfx.cut();buzz(20);
-  if(x>=ST.z0&&x<=ST.z1){ST.step++;if(ST.step>=2){ST.b.stage=2;rebuild(ST.b);closeOv('#strip');sfx.ok();toast('Sauber abisoliert ✓','good');refresh()}else{newZone();stripLabel()}}
-  else{S.money-=5;S.pen+=5;money();sfx.bad();toast('Ader eingeschnitten – nochmal. −5 €','bad');newZone()}};
-$('#stX').onclick=()=>closeOv('#strip');
-function closeOv(id){$(id).classList.remove('show');paused=false}
-
-/* Anklemmen-Minispiel */
-const WS={};const svg=$('#wsvg');
-function openWire(b){const d=DEV[b.kind];Object.assign(WS,{b,d,map:Object.assign({},b.map||{}),drag:null,pt:null});
-  $('#wT').textContent=d.name+' anklemmen';
-  $('#wLeg').innerHTML=d.w.map(w=>`<div><i style="background:${w==='gy'?'repeating-linear-gradient(90deg,#2fa84f 0 6px,#f0d020 6px 12px)':WIRES[w].c}"></i>${WIRES[w].n} – ${WIRES[w].r}</div>`).join('');
-  $('#wire').classList.add('show');paused=true;drawWire()}
-const term=(i,n)=>({x:160+(i-(n-1)/2)*78,y:92});
-const anc=(i,n)=>({x:160+(i-(n-1)/2)*44,y:340});
-function wireTip(w,i){const d=WS.d;if(WS.drag===w&&WS.pt)return WS.pt;const t=WS.map[w];if(t){const k=d.t.indexOf(t);const p=term(k,d.t.length);return{x:p.x,y:p.y+24}}const a=anc(i,d.w.length);return{x:a.x+(i-(d.w.length-1)/2)*30,y:250}}
-function drawWire(){const d=WS.d,n=d.t.length;let s=`<defs><pattern id="gy" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="12" height="12" fill="#2fa84f"/><rect width="6" height="12" fill="#f0d020"/></pattern>
-  <linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f2ec"/><stop offset="1" stop-color="#d9d6cf"/></linearGradient></defs>
-  <rect x="14" y="20" width="292" height="150" rx="16" fill="url(#pl)"/><circle cx="160" cy="44" r="10" fill="#bbb"/><path d="M152 44h16" stroke="#777" stroke-width="2.5"/>
-  <text x="160" y="160" text-anchor="middle" font-size="12" fill="#7a766e" font-family="Barlow">250 V~ 16 A</text>`;
-  d.t.forEach((t,i)=>{const p=term(i,n);s+=`<rect x="${p.x-26}" y="${p.y-26}" width="52" height="58" rx="6" fill="#d9a83a"/><rect x="${p.x-14}" y="${p.y+12}" width="28" height="16" rx="3" fill="#5a4410"/>
-    <circle cx="${p.x}" cy="${p.y-8}" r="11" fill="#cfcfcf" stroke="#888"/><path d="M${p.x-7} ${p.y-8}h14" stroke="#666" stroke-width="3"/>
-    <text x="${p.x}" y="${p.y+64}" text-anchor="middle" font-size="22" font-weight="700" fill="#2a2622" font-family="Barlow Condensed">${t==='PE'?'⏚ PE':t}</text>`});
-  // Mantel
-  s+=`<rect x="${160-d.w.length*22-10}" y="318" width="${d.w.length*44+20}" height="30" rx="12" fill="#a3a5a6"/>`;
-  d.w.forEach((w,i)=>{const a=anc(i,d.w.length),p=wireTip(w,i),c=WIRES[w].c;
-    s+=`<path d="M${a.x} ${a.y-14} C${a.x} ${a.y-70},${p.x} ${p.y+90},${p.x} ${p.y+14}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="15" stroke-linecap="round"/>
-      <path d="M${a.x} ${a.y-14} C${a.x} ${a.y-70},${p.x} ${p.y+90},${p.x} ${p.y+14}" fill="none" stroke="${c}" stroke-width="12" stroke-linecap="round"/>
-      <path d="M${p.x} ${p.y+14}V${p.y-2}" stroke="#d98a4e" stroke-width="6" stroke-linecap="round"/>
-      ${WS.map[w]?'':`<circle cx="${p.x}" cy="${p.y+6}" r="16" fill="none" stroke="#ffc400" stroke-width="2" stroke-dasharray="4 4"/>`}`});
-  svg.innerHTML=s;$('#wOk').disabled=!d.w.every(w=>WS.map[w])}
-function svgPt(e){const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;const sc=Math.min(r.width/vb.width,r.height/vb.height);const ox=(r.width-vb.width*sc)/2,oy=(r.height-vb.height*sc)/2;return{x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc}}
-svg.addEventListener('pointerdown',e=>{const p=svgPt(e);let best=null,bd=40;WS.d.w.forEach((w,i)=>{const t=wireTip(w,i),dd=Math.hypot(t.x-p.x,t.y+6-p.y);if(dd<bd){bd=dd;best=w}});
-  if(best){WS.drag=best;WS.pt={x:p.x,y:p.y-6};delete WS.map[best];svg.setPointerCapture(e.pointerId);drawWire()}});
-svg.addEventListener('pointermove',e=>{if(!WS.drag)return;const p=svgPt(e);WS.pt={x:p.x,y:p.y-6};drawWire()});
-const drop=e=>{if(!WS.drag)return;const p=WS.pt,d=WS.d;let k=-1,bd=48;d.t.forEach((t,i)=>{const q=term(i,d.t.length);const dd=Math.hypot(q.x-p.x,q.y+24-p.y);if(dd<bd){bd=dd;k=i}});
-  if(k>=0){const t=d.t[k];for(const w in WS.map)if(WS.map[w]===t)delete WS.map[w];WS.map[WS.drag]=t;sfx.screw();buzz(10)}
-  WS.drag=null;WS.pt=null;drawWire()};
-svg.addEventListener('pointerup',drop);svg.addEventListener('pointercancel',drop);
-$('#wOk').onclick=()=>{const b=WS.b;b.map=Object.assign({},WS.map);b.fault=false;b.stage=3;rebuild(b);closeOv('#wire');sfx.screw();
-  toast(`${DEV[b.kind].name} montiert ✓`,'good');refresh()};
-$('#wX').onclick=()=>closeOv('#wire');
-
-/* ---------- Eingabe ---------- */
-let paused=true,shake=0;
-const P={x:0,z:1.6,yaw:0,pitch:-.05,vx:0,vz:0,bob:0};
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space')useCenter();const n=+e.key;if(n>=1&&n<=5)setTool(TOOLS[n-1].id);if(e.code==='Escape')openMenu()});
-addEventListener('keyup',e=>keys[e.code]=false);
-let joy=null,look=null;const joyEl=$('#joy'),joyI=$('#joy i');
-cv.addEventListener('pointerdown',e=>{if(paused)return;ac();
-  const touchLeft=e.pointerType!=='mouse'&&e.clientX<innerWidth*.42;
-  if(touchLeft&&!joy){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};joyEl.style.display='block';joyEl.style.left=e.clientX+'px';joyEl.style.top=e.clientY+'px';joyI.style.transform='';$('#joyGhost').style.opacity=0}
-  else if(!look){look={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),m:0}}
-  try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{
-  if(joy&&e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y;const l=Math.hypot(dx,dy),mx=52;if(l>mx){dx*=mx/l;dy*=mx/l}joy.dx=dx/mx;joy.dy=dy/mx;joyI.style.transform=`translate(${dx}px,${dy}px)`}
-  else if(look&&e.pointerId===look.id){const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;look.m+=Math.abs(dx)+Math.abs(dy);
-    const sens=e.pointerType==='mouse'?.0042:.0058;P.yaw-=dx*sens;P.pitch=clamp(P.pitch-dy*sens,-1.45,1.45)}});
-const up=e=>{if(joy&&e.pointerId===joy.id){joy=null;joyEl.style.display='none';$('#joyGhost').style.opacity=1}
-  else if(look&&e.pointerId===look.id){if(look.m<12&&performance.now()-look.t<400)tapAt(e.clientX,e.clientY);look=null}};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-const ray=new T.Raycaster();ray.far=2.6;
-function pick(nx,ny){ray.setFromCamera({x:nx,y:ny},cam);const h=ray.intersectObjects(interactables,false)[0];return h?h.object:null}
-function tapAt(x,y){const o=pick(x/innerWidth*2-1,-(y/innerHeight)*2+1);if(o)interact(o)}
-function useCenter(){if(paused)return;ac();const o=pick(0,0);if(o)interact(o)}
-$('#use').addEventListener('click',useCenter);
-function describe(o){const it=o.userData.it;if(it.type==='br')return`Sicherung F${it.i+1} · ${S.br[it.i]?'EIN':'AUS'}`;if(it.type==='fi')return`FI-Schutzschalter · ${S.fi?'EIN':'AUS'}`;
-  const b=B[it.id];const st=['leer','Kabel','abisoliert','montiert'][b.stage];return`${b.label} · ${st}`}
-
-/* Menü */
-function openMenu(){if($('#start').classList.contains('show')||$('#end').classList.contains('show'))return;$('#menu').classList.add('show');paused=true}
-$('#pause').onclick=openMenu;$('#resume').onclick=()=>closeOv('#menu');
-function goFull(){const d=document.documentElement;try{const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;p&&p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
-$('#fs').onclick=goFull;
-let HQ=true;$('#q').onclick=()=>{HQ=!HQ;$('#q').textContent='Grafik: '+(HQ?'Hoch':'Schnell');PR=HQ?Math.min(devicePixelRatio,1.75):1;R.setPixelRatio(PR);sun.shadow.mapSize.set(HQ?1024:512,HQ?1024:512);sun.shadow.map&&(sun.shadow.map.dispose(),sun.shadow.map=null);resize()};
-$('#go').onclick=()=>{ac();sfx.ok();goFull();$('#start').classList.remove('show');paused=false;refresh();toast('Erster Auftrag: Steckdose. Der Verteiler hängt links an der Wand.')};
-$('#again').onclick=()=>location.reload();
-
-/* Ziel-Markierung */
-const marker=new T.Mesh(new T.ConeGeometry(.035,.09,16),new T.MeshBasicMaterial({color:0xffc400}));marker.rotation.x=Math.PI;scene.add(marker);
-
-/* ---------- Schleife ---------- */
-function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?82:70;cam.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();
-breakers.forEach(b=>setLever(b,true));setLever(fiObj,true);setTool('hand');
-let last=performance.now(),frame=0,slow=0,clock=0;
-function collide(){P.x=clamp(P.x,X0+.3,X1-.3);P.z=clamp(P.z,Z0+.3,Z1-.3);
-  for(const o of obstacles){const r=.25;const cx=clamp(P.x,o.x0,o.x1),cz=clamp(P.z,o.z0,o.z1);const dx=P.x-cx,dz=P.z-cz,d=Math.hypot(dx,dz);
-    if(d<r){if(d<1e-4){P.z=o.z0-r}else{P.x=cx+dx/d*r;P.z=cz+dz/d*r}}}}
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;frame++;
-  // Bewegung
-  if(!paused){let f=0,s=0;if(joy){f=-joy.dy;s=joy.dx}
-    if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;
-    if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;
-    const l=Math.hypot(f,s);if(l>1){f/=l;s/=l}
-    const sp=1.7,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
-    const tx=(-sy*f+cy*s)*sp,tz=(-cy*f-sy*s)*sp;P.vx+=(tx-P.vx)*Math.min(1,dt*10);P.vz+=(tz-P.vz)*Math.min(1,dt*10);
-    P.x+=P.vx*dt;P.z+=P.vz*dt;collide();P.bob+=Math.hypot(P.vx,P.vz)*dt*5.5}
-  const bob=Math.sin(P.bob*2)*.018*Math.min(1,Math.hypot(P.vx,P.vz));
-  shake=Math.max(0,shake-dt);const sh=shake>0?(Math.random()-.5)*shake*.06:0;
-  cam.position.set(P.x+sh,1.64+bob,P.z+sh);cam.rotation.set(P.pitch+sh,P.yaw,Math.sin(P.bob)*.004,'YXZ');
-  for(const k in VM){const v=VM[k];if(v.visible){v.position.y=-.2+bob*.6+Math.sin(clock*1.6)*.003;v.position.x=.2+Math.sin(P.bob)*.006}}
-  // Animationen
-  for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt;const k=Math.min(1,a.t/a.dur);a.f(k);if(k>=1)anims.splice(i,1)}
-  // Staub
-  const dp=dust.geometry.attributes.position;for(let i=0;i<dp.count;i++){let y=dp.getY(i)+Math.sin(clock*.3+i)*.0006-.0002;if(y<0)y=2.6;dp.setY(i,y)}dp.needsUpdate=true;
-  // Ziel
-  if(S.target&&!paused&&job()){marker.visible=true;const tp=new V3().setFromMatrixPosition(S.target.matrixWorld);
-    const it=Object.values(B).find(b=>b.g===S.target);const n=it?it.n:new V3(0,0,1);
-    marker.position.copy(tp).addScaledVector(n,.12).add(new V3(0,(n.y<0?-.14:.14)+Math.sin(clock*4)*.02,0));marker.rotation.set(n.y<0?0:Math.PI,clock*2,0)}
-  else marker.visible=false;
-  // Fadenkreuz
-  if(!paused&&frame%3===0){const o=pick(0,0);$('#cross').classList.toggle('on',!!o);const tip=$('#tip');
-    if(o){tip.style.display='block';tip.textContent=describe(o)}else tip.style.display='none';$('#use').setAttribute('aria-disabled',o?'false':'true')}
-  if(ST.b&&$('#strip').classList.contains('show')){ST.t+=dt*ST.sp;ST.x=(Math.sin(ST.t*2.2)+1)/2;$('#mark').style.left=ST.x*100+'%'}
-  // Lampe flackert beim Einschalten minimal
-  if(lampLight.intensity>0)lampLight.intensity=1.6+Math.sin(clock*90)*.01;
-  R.render(scene,cam);
-  // Adaptive Qualität
-  if(!paused){if(dt>1/38)slow+=dt;else slow=Math.max(0,slow-dt*.5);if(slow>2.5&&PR>1){PR=Math.max(1,PR-.25);R.setPixelRatio(PR);resize();slow=0}}
-}
-
-requestAnimationFrame(loop);
-// Erster Frame steht → Start freigeben
-setTimeout(()=>{$('#go').disabled=false;$('#go').textContent='Schicht beginnen';$('#load').textContent='Querformat empfohlen · Ton an für Geräusche'},60);
-}
-</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="game.js"></script>
 </body>
 </html>

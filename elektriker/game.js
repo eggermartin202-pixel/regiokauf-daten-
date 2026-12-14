@@ -1,0 +1,697 @@
+/* Unter Spannung – Elektriker-Simulator
+   3D: three.js r128 · Modelle: Blender (assets/props.glb, erzeugt von blender/build_assets.py) */
+{
+const $=s=>document.querySelector(s);
+if(!window.THREE){$('#load').textContent='3D-Bibliothek konnte nicht geladen werden. Internet prüfen und neu laden.';throw new Error('three fehlt')}
+const T=THREE,V3=T.Vector3;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+
+/* ================= Prozedurale Texturen ================= */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function noise2(seed){const r=rng(seed),p=new Float32Array(65536);for(let i=0;i<65536;i++)p[i]=r();const sm=t=>t*t*(3-2*t);
+  const v=(x,y,P)=>{const xi=Math.floor(x),yi=Math.floor(y),u=sm(x-xi),w=sm(y-yi);const g=(a,b)=>p[((((b%P)+P)%P)&255)*256+((((a%P)+P)%P)&255)];
+    const A=g(xi,yi),B=g(xi+1,yi),C=g(xi,yi+1),D=g(xi+1,yi+1);return A+(B-A)*u+(C-A)*w+(A-B-C+D)*u*w};
+  return(x,y,F=4,O=5)=>{let t=0,a=.5,n=0,f=F;for(let i=0;i<O;i++){t+=v(x*f,y*f,f)*a;n+=a;a*=.5;f*=2}return t/n}}
+function texSet(S,fn,{bump=2,rep=1}={}){
+  const col=new Uint8ClampedArray(S*S*4),h=new Float32Array(S*S),ro=new Uint8ClampedArray(S*S*4),nm=new Uint8ClampedArray(S*S*4);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,o=fn(x/S,y/S);col[i*4]=o[0];col[i*4+1]=o[1];col[i*4+2]=o[2];col[i*4+3]=255;h[i]=o[3];ro[i*4]=ro[i*4+1]=ro[i*4+2]=o[4]*255;ro[i*4+3]=255}
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,l=h[y*S+(x-1+S)%S],r=h[y*S+(x+1)%S],u=h[((y-1+S)%S)*S+x],d=h[((y+1)%S)*S+x];
+    const nx=(l-r)*bump*S/256,ny=(d-u)*bump*S/256,L=Math.hypot(nx,ny,1);nm[i*4]=(nx/L*.5+.5)*255;nm[i*4+1]=(ny/L*.5+.5)*255;nm[i*4+2]=(1/L*.5+.5)*255;nm[i*4+3]=255}
+  const mk=(d,srgb)=>{const c=document.createElement('canvas');c.width=c.height=S;c.getContext('2d').putImageData(new ImageData(d,S,S),0,0);
+    const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;if(srgb)t.encoding=T.sRGBEncoding;return t};
+  return{map:mk(col,1),roughnessMap:mk(ro),normalMap:mk(nm)}}
+const nA=noise2(7),nB=noise2(19),nC=noise2(33);
+const texConcrete=texSet(512,(u,v)=>{const n=nA(u,v,4,6),m=nB(u,v,16,3),s=nC(u,v,2,3),pore=nC(u,v,64,2);let c=118+(n-.5)*46+(m-.5)*18-(s>.62?(s-.62)*120:0);
+  const ph=pore<.22?-(.22-pore)*1.2:0;c+=ph*90;return[c,c*.97,c*.92,n*.6+m*.3+ph,clamp(.78+(m-.5)*.25-(s>.62?.2:0))]},{bump:3,rep:.5});
+const texPlaster=texSet(512,(u,v)=>{const n=nA(u,v,8,5),f=nB(u,v,48,2),s=nC(u,v,3,3);const c=206+(n-.5)*22+(f-.5)*10-(s>.62?(s-.62)*70:0);
+  return[c,c*.975,c*.935,n*.5+f*.6,clamp(.9+(f-.5)*.1)]},{bump:2.2,rep:1/1.5});
+const texCeil=texSet(256,(u,v)=>{const n=nA(u,v,6,4);const c=236+(n-.5)*8;return[c,c,c*.98,n*.3,.92]},{bump:1,rep:.5});
+const texWood=texSet(256,(u,v)=>{const g=nA(u*.15,v*3,6,4),ring=Math.sin(v*40+g*18)*.5+.5,k=nB(u,v,12,3);return[170+ring*30-k*20,120+ring*22-k*18,72+ring*12-k*10,ring*.4+k*.2,.62+ring*.1]},{bump:1.2});
+const texCard=texSet(256,(u,v)=>{const n=nB(u,v,8,4),fl=Math.sin(v*230)*.5+.5;return[178+(n-.5)*25,138+(n-.5)*20,92+(n-.5)*14,fl*.15+n*.2,.9]},{bump:1.5});
+const texGrass=texSet(256,(u,v)=>{const n=nA(u,v,8,5),d=nB(u,v,3,3);const dirt=d>.58;return dirt?[110+n*30,92+n*20,70+n*15,n,.95]:[70+n*40,98+n*50,46+n*20,n*.8,.95]},{bump:2,rep:1/3});
+function labelTex(lines,w,h,{bg='#f3f1ea',fg='#1a1a1a',size=26,align='center',weight=600}={}){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;
+  x.font=`${weight} ${size}px Barlow, sans-serif`;x.textAlign=align;x.textBaseline='middle';lines.forEach((l,i)=>x.fillText(l,align==='center'?w/2:8,h/(lines.length+1)*(i+1)));
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t}
+
+/* ================= Renderer ================= */
+const cv=$('#c');
+const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+let PR=Math.min(devicePixelRatio||1,1.75);R.setPixelRatio(PR);R.setSize(innerWidth,innerHeight,false);
+R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene();scene.background=new T.Color(0x9cc4e4);
+const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,.03,120);scene.add(cam);
+
+const M={
+  plaster:new T.MeshStandardMaterial({...texPlaster,roughness:1,normalScale:new T.Vector2(.6,.6)}),
+  concrete:new T.MeshStandardMaterial({...texConcrete,roughness:1,normalScale:new T.Vector2(.9,.9)}),
+  ceil:new T.MeshStandardMaterial({...texCeil,roughness:1}),
+  wood:new T.MeshStandardMaterial({...texWood,roughness:1}),card:new T.MeshStandardMaterial({...texCard,roughness:1}),
+  grass:new T.MeshStandardMaterial({...texGrass,roughness:1}),
+  white:new T.MeshStandardMaterial({color:0xf2f0ea,roughness:.32}),whiteM:new T.MeshStandardMaterial({color:0xe8e6e0,roughness:.55}),
+  grey:new T.MeshStandardMaterial({color:0xc4c6c3,roughness:.45,metalness:.35}),
+  steel:new T.MeshStandardMaterial({color:0xd8dadc,roughness:.3,metalness:1}),alu:new T.MeshStandardMaterial({color:0xc9ccd0,roughness:.35,metalness:.9}),
+  copper:new T.MeshStandardMaterial({color:0xd98a4e,roughness:.25,metalness:1}),
+  cable:new T.MeshStandardMaterial({color:0xa3a5a6,roughness:.55}),
+  dark:new T.MeshStandardMaterial({color:0x18191b,roughness:.7}),hole:new T.MeshBasicMaterial({color:0x0b0b0b}),
+  box:new T.MeshStandardMaterial({color:0xe2701d,roughness:.55}),red:new T.MeshStandardMaterial({color:0xc42a20,roughness:.4}),
+  yellow:new T.MeshStandardMaterial({color:0xf2be00,roughness:.45}),black:new T.MeshStandardMaterial({color:0x151515,roughness:.5}),
+  patch:new T.MeshStandardMaterial({color:0xd9d4c9,roughness:1,map:texPlaster.map}),
+  pencil:new T.MeshBasicMaterial({color:0x3a3a3a}),
+  glass:new T.MeshStandardMaterial({color:0xcfe6ff,roughness:.04,transparent:true,opacity:.12,depthWrite:false}),
+  hit:new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),
+};
+const wireMat={br:new T.MeshStandardMaterial({color:0x6b3b1c,roughness:.4}),bl:new T.MeshStandardMaterial({color:0x2459c9,roughness:.4}),
+  gy:new T.MeshStandardMaterial({color:0x3fa34a,roughness:.4}),sw:new T.MeshStandardMaterial({color:0x161616,roughness:.4}),gr:new T.MeshStandardMaterial({color:0x8b8e91,roughness:.4})};
+function mesh(g,m,{cast=true,recv=true}={}){const o=new T.Mesh(g,m);o.castShadow=cast;o.receiveShadow=recv;return o}
+function scaleUV(g,sx,sy){const a=g.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)*sx,a.getY(i)*sy);return g}
+function boxUV(w,h,d){const g=new T.BoxGeometry(w,h,d),a=g.attributes.uv,dm=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+  for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;a.setXY(i,a.getX(i)*dm[f][0],a.getY(i)*dm[f][1])}return g}
+function rrShape(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+function plate(w,h,d,r,m){return mesh(new T.ExtrudeGeometry(rrShape(w-.004,h-.004,r),{depth:d,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2,curveSegments:6}),m)}
+
+/* Himmel + Umgebung (bleibt über alle Level) */
+{const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#5d93cf');g.addColorStop(.75,'#bcd8ee');g.addColorStop(1,'#e8f0f2');x.fillStyle=g;x.fillRect(0,0,2048,512);
+ x.fillStyle='#6f7a5a';x.fillRect(0,512,2048,512);
+ const r=rng(4);x.fillStyle='rgba(255,255,255,.6)';for(let i=0;i<30;i++){const cx=r()*2048,cy=120+r()*240;for(let k=0;k<7;k++){x.beginPath();x.ellipse(cx+k*26,cy+Math.sin(k)*7,46+r()*34,15+r()*9,0,0,7);x.fill()}}
+ for(let i=0;i<34;i++){const bx=i*62+r()*20,bw=50+r()*50,bh=30+r()*60;x.fillStyle=`hsl(${20+r()*25},${10+r()*14}%,${58+r()*14}%)`;x.fillRect(bx,512-bh,bw,bh);
+   x.fillStyle=r()<.5?'#8a4a3a':'#5b5f66';x.beginPath();x.moveTo(bx-4,512-bh);x.lineTo(bx+bw/2,512-bh-18-r()*14);x.lineTo(bx+bw+4,512-bh);x.fill()}
+ for(let i=0;i<40;i++){x.fillStyle=`hsl(${95+r()*35},30%,${26+r()*12}%)`;const tx=r()*2048;x.beginPath();x.ellipse(tx,505,16+r()*18,26+r()*24,0,0,7);x.fill()}
+ const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
+ const sky=new T.Mesh(new T.SphereGeometry(80,48,24),new T.MeshBasicMaterial({map:t,side:T.BackSide,color:new T.Color(1.15,1.15,1.15),fog:false}));scene.add(sky);
+ const gr=mesh(scaleUV(new T.PlaneGeometry(160,160),160,160),M.grass,{cast:false});gr.rotation.x=-Math.PI/2;gr.position.y=-.04;scene.add(gr);}
+const hemi=new T.HemisphereLight(0xdfe9ff,0x6b5a48,.36);scene.add(hemi);
+const sun=new T.DirectionalLight(0xfff0da,3.0);scene.add(sun,sun.target);sun.castShadow=true;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
+const head=new T.SpotLight(0xfff2dc,1.4,14,.55,.6,1.6);head.position.set(.08,.06,0);head.target.position.set(0,-.05,-1);cam.add(head,head.target);
+{const es=new T.Scene();const rm=new T.Mesh(new T.BoxGeometry(8,3,8),new T.MeshBasicMaterial({color:0x8a8780,side:T.BackSide}));rm.position.y=1.5;es.add(rm);
+ const wl=new T.Mesh(new T.PlaneGeometry(3,1.6),new T.MeshBasicMaterial({color:new T.Color(6,6,6.4)}));wl.position.set(-3.9,1.6,0);wl.rotation.y=Math.PI/2;es.add(wl);
+ const pm=new T.PMREMGenerator(R);scene.environment=pm.fromScene(es,.03).texture;pm.dispose()}
+
+/* ================= Blender-Modelle ================= */
+const A={};
+const ASSET_NAMES=['LS','LS_lever','LS_ind','FI','FI_lever','FI_ind','HS','HS_lever','HS_ind','LS3','LS3_lever','LS3_ind','Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel'];
+function prepAssets(root){
+  for(const n of ASSET_NAMES){const o=root.getObjectByName(n);if(o)A[n]=o}
+  for(const m of ['LS','FI','HS','LS3']){const b=A[m];if(!b)continue;const off=b.position.clone();for(const k of [m,m+'_lever',m+'_ind'])if(A[k])A[k].position.sub(off)}
+  for(const k of ['Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel'])if(A[k])A[k].position.set(0,0,0);
+  for(const k in A){A[k].parent&&A[k].parent.remove(A[k]);A[k].traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.envMapIntensity=.8}}})}
+}
+function inst(name,fallback){const a=A[name];if(a){const c=a.clone(true);return c}return fallback?fallback():new T.Group()}
+
+/* ================= Level-Daten ================= */
+const op=(at,w,t)=>t==='door'?{at,w,y0:0,y1:2.05}:t==='winH'?{at,w,y0:1.45,y1:2.15,win:true}:{at,w,y0:.9,y1:2.2,win:true};
+const dv=(id,kind,x,y,z,n,src,label,extra={})=>({id,kind,p:[x,y,z],n,src,label,...extra});
+const lamp=(id,x,z,src,style='pendel',label='Deckenauslass')=>({id,kind:'lamp',xz:[x,z],src,style,label});
+const LEVELS=[
+ {name:'Altbau-Zimmer',sub:'1 Raum · Verteiler vorhanden',H:2.7,out:[-3,-2.5,3,2.5],
+  ext:{N:[],S:[op(.05,.9,'door')],W:[op(0,2.1,'win')],E:[]},walls:[],
+  panel:{p:[-2,1.55,-2.5],n:'+z',rows:2,existing:[{k:'FI',row:0,slot:0},{k:'LS',r:'B16',c:0,row:0,slot:4},{k:'LS',r:'B10',c:1,row:0,slot:5},{k:'LS',r:'B16',c:2,row:0,slot:6},{k:'LS',r:'B16',c:null,row:0,slot:7,lbl:'Bestand'},{k:'LS',r:'B16',c:null,row:0,slot:8,lbl:'Bestand'}]},
+  dev:[dv('o1','outlet',-.4,.3,-2.5,'+z','panel','Steckdose'),dv('s1','switch',1.85,1.05,-2.5,'+z','panel','Lichtschalter'),lamp('l1',1,-.7,'s1'),dv('o2','double',3,1.1,-.2,'-x','panel','Doppelsteckdose')],
+  jobs:[{n:'Steckdose Wohnzimmer',short:'Steckd.',type:'steck',dev:['o1']},{n:'Licht: Schalter + Deckenleuchte',short:'Licht',type:'licht',dev:['s1','l1'],sw:['s1'],lamps:['l1']},{n:'Doppelsteckdose Küchenzeile',short:'Küche',type:'steck',dev:['o2']}],
+  start:[0,1.6,0],sunDir:[-8.5,6.2,2.2],props:'room'},
+ {name:'Neubau-Wohnung',sub:'3 Räume · Verteiler selbst bauen · Wechselschaltung',H:2.6,out:[-5,-3,5,3],
+  ext:{N:[op(-2,1.6),op(3,1.4)],S:[op(3.5,1,'door')],W:[op(0,2)],E:[op(-1.3,1.2)]},
+  walls:[{a:[1,-3],b:[1,3],ops:[op(1.6,.9,'door')]},{a:[1,.4],b:[5,.4],ops:[op(3,.9,'door')]}],
+  panel:{p:[4.2,1.5,.46],n:'+z',rows:2},
+  dev:[dv('wo1','outlet',-5,.3,1.8,'+x','panel','Steckdose Wohnen'),dv('wo2','double',-2.5,.3,-3,'+z','wo1','Doppelsteckdose Wohnen',{mark:1}),
+       dv('wsw','switch',.94,1.05,2.4,'-x','panel','Lichtschalter Wohnen'),lamp('wl',-2,0,'wsw'),
+       dv('ws1','wswitch',3.7,1.05,.34,'-z','panel','Wechselschalter Tür'),dv('ws2','wswitch',5,1.05,-2.4,'-x','ws1','Wechselschalter Bett',{mark:1}),lamp('sl',3,-1.3,'ws2'),
+       dv('so1','double',1.06,.3,-1.5,'+x','panel','Doppelsteckdose Schlafen',{mark:1})],
+  jobs:[{n:'Steckdosen Wohnzimmer',short:'Wohnen St.',type:'steck',dev:['wo1','wo2']},{n:'Licht Wohnzimmer',short:'Wohnen L.',type:'licht',dev:['wsw','wl'],sw:['wsw'],lamps:['wl']},
+        {n:'Schlafzimmer: Wechselschaltung',short:'Schlafen L.',type:'wechsel',dev:['ws1','ws2','sl'],sw:['ws1','ws2'],lamps:['sl']},{n:'Steckdosen Schlafzimmer',short:'Schlafen St.',type:'steck',dev:['so1']}],
+  start:[3,2.3,0],sunDir:[-7,7,-4],props:'flat'},
+ {name:'Einfamilienhaus EG',sub:'6 Räume · 7 Stromkreise · Herdanschluss · 2 FI',H:2.6,out:[-7,-4.5,7,4.5],
+  ext:{N:[op(-4,2.2),op(-1,1.4),op(4,1.6)],S:[op(3.5,1,'door'),op(-2,.9,'winH')],W:[op(-2,2),op(2.5,.8,'winH')],E:[op(-2,1.4),op(2.5,1)]},
+  walls:[{a:[1,-4.5],b:[1,.5],ops:[]},{a:[-7,.5],b:[7,.5],ops:[op(-5.5,.9,'door'),op(.5,.9,'door'),op(4,.9,'door')]},{a:[-4,.5],b:[-4,4.5],ops:[]},{a:[0,.5],b:[0,4.5],ops:[op(1.4,.9,'door')]}],
+  panel:{p:[-4.06,1.5,2.6],n:'-x',rows:3},
+  dev:[dv('herd','stove',2.2,.5,-4.5,'+z','panel','Herdanschlussdose'),
+       dv('kd1','double',5.6,1.1,-4.5,'+z','panel','Arbeitsplatte links'),dv('kd2','double',7,1.1,-3.5,'-x','kd1','Arbeitsplatte rechts',{mark:1}),
+       dv('ks','switch',4.75,1.05,.44,'-z','panel','Lichtschalter Küche'),lamp('kl1',2.6,-2,'ks'),lamp('kl2',5.2,-2,'kl1'),
+       dv('wsw','switch',-.35,1.05,.44,'-z','panel','Lichtschalter Wohnen'),lamp('wl1',-5,-2,'wsw'),lamp('wl2',-2,-2,'wl1'),
+       dv('wd1','outlet',-7,.3,-.3,'+x','panel','Steckdose Sofa'),dv('wd2','double',-6,.3,-4.5,'+z','wd1','Doppelsteckdose TV',{mark:1}),
+       dv('fw1','wswitch',4.4,1.05,4.5,'-z','panel','Wechselschalter Haustür'),dv('fw2','wswitch',.06,1.05,2.6,'+x','fw1','Wechselschalter Flurende',{mark:1}),lamp('fl',3.5,2.5,'fw2'),
+       dv('bd1','double',-3.94,1.1,3.4,'+x','panel','Steckdose Waschtisch')],
+  jobs:[{n:'Herdanschluss 400 V',short:'Herd',type:'herd',dev:['herd']},{n:'Steckdosen Küche',short:'Küche St.',type:'steck',dev:['kd1','kd2']},
+        {n:'Licht Küche (2 Leuchten)',short:'Küche L.',type:'licht',dev:['ks','kl1','kl2'],sw:['ks'],lamps:['kl1','kl2']},
+        {n:'Licht Wohnen/Essen',short:'Wohnen L.',type:'licht',dev:['wsw','wl1','wl2'],sw:['wsw'],lamps:['wl1','wl2']},
+        {n:'Steckdosen Wohnen',short:'Wohnen St.',type:'steck',dev:['wd1','wd2']},
+        {n:'Flur: Wechselschaltung',short:'Flur L.',type:'wechsel',dev:['fw1','fw2','fl'],sw:['fw1','fw2'],lamps:['fl']},
+        {n:'Bad: Steckdose Waschtisch',short:'Bad',type:'steck',dev:['bd1']}],
+  start:[3.5,3.6,0],sunDir:[6,7,-6],props:'house'},
+ {name:'Büroetage',sub:'8 Räume · 9 Stromkreise · LED-Felder · Teeküche',H:2.8,out:[-10,-6,10,6],
+  ext:{N:[op(-8,1.6),op(-4.5,1.6),op(-1,1.6),op(2.5,1.6),op(7,2)],S:[op(-7,1.6),op(-2,1.6),op(7,1.6)],W:[op(1,1.2,'door'),op(-3,2),op(4,1.4)],E:[op(1,1),op(-3,1.4),op(4,1.4)]},
+  walls:[{a:[-10,0],b:[10,0],ops:[op(-3,.9,'door'),op(7,.9,'door')]},{a:[4,-6],b:[4,0],ops:[]},{a:[-10,2],b:[10,2],ops:[op(-7,.9,'door'),op(-2,.9,'door'),op(2,.9,'door'),op(7,.9,'door')]},
+         {a:[-4,2],b:[-4,6],ops:[]},{a:[0,2],b:[0,6],ops:[]},{a:[4,2],b:[4,6],ops:[]}],
+  panel:{p:[2,1.5,6],n:'-z',rows:3},
+  dev:[dv('gsw','switch',-1.9,1.05,-.06,'-z','panel','Lichtschalter Großraum'),lamp('g1',-8,-3,'gsw','led','LED-Feld'),lamp('g2',-5,-3,'g1','led','LED-Feld'),lamp('g3',-2,-3,'g2','led','LED-Feld'),lamp('g4',1,-3,'g3','led','LED-Feld'),
+       dv('gs1','double',-6.2,.3,-6,'+z','panel','Arbeitsplatz 1'),dv('gs2','double',.8,.3,-6,'+z','gs1','Arbeitsplatz 2',{mark:1}),dv('gs3','double',-10,.3,-.8,'+x','gs1','Drucker',{mark:1}),
+       dv('cw1','wswitch',-9.3,1.05,.06,'+z','panel','Wechselschalter Eingang'),dv('cw2','wswitch',10,1.05,.3,'-x','cw1','Wechselschalter Flurende',{mark:1}),lamp('c1',-5,1,'cw2','led','LED-Feld Flur'),lamp('c2',4,1,'c1','led','LED-Feld Flur'),
+       dv('bsw','switch',8,1.05,-.06,'-z','panel','Lichtschalter Besprechung'),lamp('bl',7,-3,'bsw'),
+       dv('bs1','double',10,.3,-1.2,'-x','panel','Besprechung Medien'),
+       dv('th','stove',-2.6,.5,6,'-z','panel','Herd Teeküche'),
+       dv('ts1','double',-1,1.1,6,'-z','panel','Teeküche Arbeitsplatte',{mark:1}),
+       dv('sv1','double',3.94,.3,4.5,'-x','panel','Serverschrank'),
+       dv('b1','double',-10,.3,2.7,'+x','panel','Büro 1 Schreibtisch',{mark:1}),dv('b2','outlet',-4.06,.3,4.5,'-x','b1','Büro 1 Wand')],
+  jobs:[{n:'Licht Großraumbüro (4 LED-Felder)',short:'Groß L.',type:'licht',dev:['gsw','g1','g2','g3','g4'],sw:['gsw'],lamps:['g1','g2','g3','g4']},
+        {n:'Steckdosen Großraumbüro',short:'Groß St.',type:'steck',dev:['gs1','gs2','gs3']},
+        {n:'Flur: Wechselschaltung, 2 Felder',short:'Flur L.',type:'wechsel',dev:['cw1','cw2','c1','c2'],sw:['cw1','cw2'],lamps:['c1','c2']},
+        {n:'Licht Besprechungsraum',short:'Bespr. L.',type:'licht',dev:['bsw','bl'],sw:['bsw'],lamps:['bl']},
+        {n:'Steckdose Besprechung',short:'Bespr. St.',type:'steck',dev:['bs1']},
+        {n:'Herd Teeküche',short:'Herd',type:'herd',dev:['th']},
+        {n:'Steckdosen Teeküche',short:'Teek. St.',type:'steck',dev:['ts1']},
+        {n:'Serverschrank (eigener Kreis)',short:'Server',type:'steck',dev:['sv1']},
+        {n:'Steckdosen Büro 1',short:'Büro 1',type:'steck',dev:['b1','b2']}],
+  start:[-9,1,-Math.PI/2],sunDir:[-6,8,7],props:'office'},
+];
+const NRM={'+x':new V3(1,0,0),'-x':new V3(-1,0,0),'+z':new V3(0,0,1),'-z':new V3(0,0,-1)};
+
+const DEV={
+  outlet:{w:['br','bl','gy'],t:['L','N','PE'],ok:{br:'L',bl:'N',gy:'PE'},name:'Schutzkontakt-Steckdose',role:{br:'Außenleiter L',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
+  double:{w:['br','bl','gy'],t:['L','N','PE'],ok:{br:'L',bl:'N',gy:'PE'},name:'2-fach-Steckdose',role:{br:'Außenleiter L',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
+  switch:{w:['br','sw'],t:['L','1'],ok:{br:'L',sw:'1'},name:'Ausschalter',role:{br:'Phase vom LS',sw:'Schaltdraht zur Leuchte'}},
+  wswitch:{w:['br','sw','gr'],t:['P','1','2'],ok:{br:'P',sw:'1',gr:'2'},name:'Wechselschalter',role:{br:'Phase bzw. Schaltdraht (Wurzel)',sw:'Korrespondierende 1',gr:'Korrespondierende 2'}},
+  lamp:{w:['sw','bl','gy'],t:['L','N','PE'],ok:{sw:'L',bl:'N',gy:'PE'},name:'Leuchte (Klemme)',role:{sw:'geschalteter Außenleiter',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
+  stove:{w:['br','sw','gr','bl','gy'],t:['L1','L2','L3','N','PE'],ok:{br:'L1',sw:'L2',gr:'L3',bl:'N',gy:'PE'},name:'Herdanschlussdose 400 V',role:{br:'Außenleiter L1',sw:'Außenleiter L2',gr:'Außenleiter L3',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
+};
+const WCOL={br:'#7a4422',bl:'#2a62d8',gy:'url(#gy)',sw:'#1a1a1a',gr:'#8b8e91'};
+const WNAME={br:'Braun',bl:'Blau',gy:'Grün-Gelb',sw:'Schwarz',gr:'Grau'};
+const PARTS={HS:{te:3,n:'Hauptschalter',d:'3-polig 63 A',cost:49},FI:{te:4,n:'FI 40 A',d:'30 mA, 4-polig',cost:39},
+  B10:{te:1,k:'LS',r:'B10',n:'LS B10',d:'1-polig',cost:6},B16:{te:1,k:'LS',r:'B16',n:'LS B16',d:'1-polig',cost:6},B20:{te:1,k:'LS',r:'B20',n:'LS B20',d:'1-polig',cost:6},
+  LS3:{te:3,k:'LS3',r:'B16',n:'LS 3-pol. B16',d:'für Herd',cost:19}};
+const TE=.0176;
+
+/* ================= Zustand ================= */
+let prog={unlocked:0,money:0};try{const s=JSON.parse(localStorage.getItem('us_prog')||'null');if(s&&typeof s.unlocked==='number')prog=s}catch(e){}
+const saveProg=()=>{try{localStorage.setItem('us_prog',JSON.stringify(prog))}catch(e){}};
+const S={};let LV=null,world=null,obstacles=[],interactables=[],DV={},panelG=null,lampLights=[];
+let paused=true,shake=0;
+const P={x:0,z:0,yaw:0,pitch:-.05,vx:0,vz:0,bob:0};
+
+/* ================= Welt bauen ================= */
+function clearWorld(){if(!world)return;scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose()});world=null}
+function wallSeg(a,b,t,off,ops,H,ext,inward){
+  const horiz=a[1]===b[1],start=horiz?a[0]:a[1],L=horiz?b[0]-a[0]:b[1]-a[1];
+  const add=(s0,s1,y0,y1,block)=>{if(s1-s0<.005||y1-y0<.005)return;const len=s1-s0,hh=y1-y0,mid=(s0+s1)/2;
+    const m=mesh(boxUV(horiz?len:t,hh,horiz?t:len),M.plaster);
+    if(horiz)m.position.set(a[0]+mid,y0+hh/2,a[1]+off);else m.position.set(a[0]+off,y0+hh/2,a[1]+mid);world.add(m);
+    if(block)obstacles.push(horiz?{x0:a[0]+s0,x1:a[0]+s1,z0:a[1]+off-t/2,z1:a[1]+off+t/2}:{x0:a[0]+off-t/2,x1:a[0]+off+t/2,z0:a[1]+s0,z1:a[1]+s1})};
+  let cur=0;
+  for(const o of (ops||[]).slice().sort((p,q)=>p.at-q.at)){const s0=o.at-o.w/2-start,s1=o.at+o.w/2-start;
+    add(cur,s0,0,H,true);if(o.y0>0)add(s0,s1,0,o.y0,true);add(s0,s1,o.y1,H,false);
+    if(o.win)windowAt(horiz,horiz?a[1]+off:a[0]+off,(o.at),o,t,inward);cur=s1}
+  add(cur,L,0,H,true)}
+function windowAt(horiz,c,at,o,t,inward){const ww=o.w,hh=o.y1-o.y0,yc=(o.y0+o.y1)/2,g=new T.Group();
+  if(horiz)g.position.set(at,0,c);else{g.position.set(c,0,at);g.rotation.y=Math.PI/2}world.add(g);
+  const fr=.06,fm=M.white;
+  [[o.y0+fr/2],[o.y1-fr/2]].forEach(([y])=>{const b=mesh(new T.BoxGeometry(ww,fr,.07),fm);b.position.set(0,y,0);g.add(b)});
+  [-ww/2+fr/2,ww/2-fr/2].concat(ww>1.1?[0]:[]).forEach(x=>{const b=mesh(new T.BoxGeometry(fr,hh,.07),fm);b.position.set(x,yc,0);g.add(b)});
+  const gl=new T.Mesh(new T.PlaneGeometry(ww-fr*2,hh-fr*2),M.glass);gl.position.y=yc;g.add(gl);
+  const sill=mesh(new T.BoxGeometry(ww+.06,.025,t*.5+.05),M.whiteM);sill.position.set(0,o.y0-.012,(inward||0)*(t*.25+.02));g.add(sill)}
+
+function buildLevel(i){
+  clearWorld();LV=LEVELS[i];world=new T.Group();scene.add(world);obstacles=[];interactables=[];DV={};lampLights=[];
+  const [X0,Z0,X1,Z1]=LV.out,H=LV.H,te=.3,ti=.12;
+  // Boden/Decke
+  const W=X1-X0+te*2,D=Z1-Z0+te*2,cx=(X0+X1)/2,cz=(Z0+Z1)/2;
+  const fl=mesh(scaleUV(new T.PlaneGeometry(W,D),W,D),M.concrete,{cast:false});fl.rotation.x=-Math.PI/2;fl.position.set(cx,0,cz);world.add(fl);
+  const ce=mesh(scaleUV(new T.PlaneGeometry(W,D),W,D),M.ceil);ce.rotation.x=Math.PI/2;ce.position.set(cx,H,cz);world.add(ce);
+  const slab=mesh(new T.BoxGeometry(W,.25,D),M.ceil);slab.position.set(cx,H+.13,cz);world.add(slab);
+  // Außenwände
+  wallSeg([X0-te,Z0],[X1+te,Z0],te,-te/2,LV.ext.N,H,true,1);
+  wallSeg([X0-te,Z1],[X1+te,Z1],te,te/2,LV.ext.S,H,true,-1);
+  wallSeg([X0,Z0],[X0,Z1],te,-te/2,LV.ext.W,H,true,1);
+  wallSeg([X1,Z0],[X1,Z1],te,te/2,LV.ext.E,H,true,-1);
+  for(const w of LV.walls)wallSeg(w.a,w.b,ti,0,w.ops,H,false,0);
+  // Licht
+  const sd=new V3(...LV.sunDir);sun.position.set(cx,0,cz).add(sd);sun.target.position.set(cx,0,cz);
+  const ext=Math.max(W,D)/2+3;Object.assign(sun.shadow.camera,{left:-ext,right:ext,top:ext,bottom:-ext,near:.5,far:sd.length()+ext*2});sun.shadow.camera.updateProjectionMatrix();
+  const ms=HQ?(ext>8?2048:1024):1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  for(let k=0;k<4;k++){const l=new T.PointLight(0xffd7a0,0,10,2);world.add(l);lampLights.push(l)}
+  props(LV.props,LV);
+  buildPanel();
+  for(const d of LV.dev)buildDevice(d);
+  LV.jobs.forEach((j,ci)=>{j.i=ci;j.dev.forEach(id=>DV[id].c=ci)});
+  world.traverse(o=>{if(o.userData.it)interactables.push(o)});
+}
+
+/* Requisiten */
+function props(kind,L){const [X0,Z0,X1,Z1]=L.out;
+  const crate=(w,h,d,x,z,ry,y=0)=>{const b=mesh(boxUV(w,h,d),M.card);b.position.set(x,y+h/2,z);b.rotation.y=ry;world.add(b);return b};
+  const bucket=(x,z,label)=>{const bk=mesh(new T.CylinderGeometry(.16,.14,.36,28,1,true),M.white);bk.position.set(x,.18,z);world.add(bk);
+    const l=new T.Mesh(new T.CylinderGeometry(.161,.151,.18,28,1,true),new T.MeshStandardMaterial({map:labelTex([label],512,128,{bg:'#e33b2a',fg:'#fff',size:56}),roughness:.6}));l.position.copy(bk.position);world.add(l);obstacles.push({x0:x-.18,x1:x+.18,z0:z-.18,z1:z+.18})};
+  const drum=(x,z)=>{const g=new T.Group();g.position.set(x,.2,z);world.add(g);[-.11,.11].forEach(o=>{const d=mesh(new T.CylinderGeometry(.2,.2,.02,36),M.wood);d.rotation.x=Math.PI/2;d.position.z=o;g.add(d)});
+    const c=mesh(new T.CylinderGeometry(.15,.15,.2,36),M.cable);c.rotation.x=Math.PI/2;g.add(c);obstacles.push({x0:x-.22,x1:x+.22,z0:z-.15,z1:z+.15})};
+  const bench=(x,z,ry)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;world.add(g);const top=mesh(boxUV(1.6,.05,.7),M.wood);top.position.y=.88;g.add(top);
+    [[-.74,-.3],[.74,-.3],[-.74,.3],[.74,.3]].forEach(([a,b])=>{const l=mesh(new T.BoxGeometry(.06,.86,.06),M.wood);l.position.set(a,.43,b);g.add(l)});
+    const tb=mesh(new T.BoxGeometry(.48,.22,.24),M.red);tb.position.set(-.45,1.01,0);g.add(tb);
+    if(A.W_Messgeraet){const m=inst('W_Messgeraet');m.position.set(.1,.92,.05);m.rotation.set(-Math.PI/2,0,.4);g.add(m)}
+    if(A.W_Bohrer){const m=inst('W_Bohrer');m.position.set(.45,.99,0);m.rotation.set(0,1.2,Math.PI/2);g.add(m)}
+    const s=Math.abs(Math.sin(ry))>.5;obstacles.push(s?{x0:x-.4,x1:x+.4,z0:z-.85,z1:z+.85}:{x0:x-.85,x1:x+.85,z0:z-.4,z1:z+.4})};
+  const ladder=(x,z,ry)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;world.add(g);const l=new T.Group();l.rotation.x=-.18;g.add(l);
+    [-.22,.22].forEach(a=>{const r=mesh(new T.BoxGeometry(.05,2.3,.025),M.alu);r.position.set(a,1.15,0);l.add(r)});
+    for(let k=0;k<7;k++){const s=mesh(new T.CylinderGeometry(.015,.015,.44,10),M.alu);s.rotation.z=Math.PI/2;s.position.set(0,.28+k*.3,0);l.add(s)}};
+  const tripod=(x,z,tx,tz)=>{const g=new T.Group();g.position.set(x,0,z);world.add(g);
+    for(let k=0;k<3;k++){const a=k*2.094,l=mesh(new T.CylinderGeometry(.012,.012,1,8),M.black);l.position.set(Math.sin(a)*.22,.45,Math.cos(a)*.22);l.rotation.set(Math.cos(a)*.45,0,-Math.sin(a)*.45);g.add(l)}
+    const pole=mesh(new T.CylinderGeometry(.015,.015,.9,8),M.steel);pole.position.y=1.3;g.add(pole);
+    const hd=new T.Group();hd.position.y=1.78;g.add(hd);hd.lookAt(new V3(tx,1.2,tz));const hb=mesh(new T.BoxGeometry(.28,.2,.08),M.yellow);hd.add(hb);
+    const led=new T.Mesh(new T.PlaneGeometry(.24,.16),new T.MeshBasicMaterial({color:new T.Color(3,2.8,2.4)}));led.position.z=.041;hd.add(led);
+    const sp=new T.SpotLight(0xffe6c4,1.5,10,.7,.65,1.6);sp.position.set(x,1.78,z);sp.target.position.set(tx,1,tz);world.add(sp,sp.target);obstacles.push({x0:x-.3,x1:x+.3,z0:z-.3,z1:z+.3})};
+  if(kind==='room'){bench(1.85,1.75,Math.PI);ladder(-1.6,Z1-.05,0);crate(.5,.36,.4,2.55,-1.9,.15);crate(.4,.3,.34,2.6,-1.4,-.2);obstacles.push({x0:2.2,x1:3,z0:-2.3,z1:-1.1});bucket(-2.55,1.9,'GIPS');tripod(-1.7,1.2,-.6,-2.5)}
+  if(kind==='flat'){bench(-2.5,1.8,0);drum(-1,2.2);crate(.5,.4,.4,4.4,-2.5,.3);obstacles.push({x0:4.1,x1:4.7,z0:-2.8,z1:-2.2});bucket(2,2.5,'GIPS');tripod(-4.2,-2.2,-1,0);ladder(2.2,Z0+.05,Math.PI)}
+  if(kind==='house'){bench(-2.5,-1,0);drum(2.5,3.8);crate(.6,.5,.5,6.2,3.8,.2);crate(.5,.4,.4,6.3,3.2,-.3);obstacles.push({x0:5.8,x1:6.7,z0:2.8,z1:4.2});bucket(-5.8,3.6,'FLIESENKLEBER');tripod(3,-3.5,5,-4.5);tripod(-6,-3.6,-4,-4.5)}
+  if(kind==='office'){bench(-6,-1.4,0);drum(-8.5,1.5);crate(.6,.5,.5,8.8,-5.2,.2);crate(.6,.5,.5,8.2,-5.3,-.1);obstacles.push({x0:7.8,x1:9.3,z0:-5.8,z1:-4.8});bucket(1.5,5.2,'GIPS');tripod(-3,-5,-1,-3);tripod(6,-4.8,7,-3);ladder(2.5,Z0+.05,Math.PI)}
+}
+
+/* Verteiler */
+function panelDims(){const rows=LV.panel.rows;return{w:.32,h:rows*.125+.12,rows,rowY:r=>(rows*.125)/2-.0625-r*.125}}
+function buildPanel(){const pd=LV.panel,g=new T.Group(),n=NRM[pd.n];g.position.set(...pd.p);g.quaternion.setFromUnitVectors(new V3(0,0,1),n);world.add(g);panelG=g;
+  const {w,h,rows,rowY}=panelDims();
+  g.add(plate(w,h,.11,.012,M.grey));
+  const inner=mesh(new T.PlaneGeometry(w-.03,h-.03),M.whiteM);inner.position.z=.111;g.add(inner);
+  const door=new T.Group();door.position.set(-w/2,0,.115);door.rotation.y=-1.95;g.add(door);
+  const dp=plate(w,h,.012,.012,M.grey);dp.position.x=w/2;door.add(dp);
+  for(let r=0;r<rows;r++){const y=rowY(r);const rail=mesh(new T.BoxGeometry(w-.04,.035,.008),M.steel);rail.position.set(0,y,.115);g.add(rail)}
+  // N- und PE-Klemmen
+  const nb=mesh(new T.BoxGeometry(.16,.014,.016),M.blue||new T.MeshStandardMaterial({color:0x2459c9,roughness:.4}));nb.position.set(-.06,-h/2+.03,.125);g.add(nb);
+  const pb=mesh(new T.BoxGeometry(.16,.014,.016),wireMat.gy);pb.position.set(.07,-h/2+.03,.125);g.add(pb);
+  for(let k=0;k<3;k++){const x=-.08+k*.05;g.add(Object.assign(mesh(new T.TubeGeometry(new T.LineCurve3(new V3(x,h/2-.01,.03),new V3(x,LV.H-pd.p[1],.03)),4,.008,8),M.cable),{}))}
+  const hit=new T.Mesh(new T.BoxGeometry(w,h,.03),M.hit);hit.position.z=.1;hit.userData.it={type:'panel'};g.add(hit);
+  S.modsG=new T.Group();g.add(S.modsG);
+}
+function modX(slot,te){return-.1056+slot*TE+te*TE/2}
+function buildMods(){const g=S.modsG;while(g.children.length)g.remove(g.children[0]);const {rowY}=panelDims();
+  S.mods.forEach((m,i)=>{const te=PARTS[m.p].te,name=m.k==='LS3'?'LS3':m.k==='LS'?'LS':m.k;
+    const mg=new T.Group();mg.position.set(modX(m.slot,te),rowY(m.row),.115);g.add(mg);
+    mg.add(inst(name,()=>mesh(new T.BoxGeometry(te*TE-.001,.09,.07).translate(0,0,.035),M.white)));
+    const lv=inst(name+'_lever',()=>mesh(new T.BoxGeometry(.008,.016,.012),M.black));const base=lv.position.clone();mg.add(lv);
+    const ind=inst(name+'_ind',()=>mesh(new T.BoxGeometry(.005,.005,.001),M.red));ind.traverse(o=>{if(o.isMesh)o.material=o.material.clone()});mg.add(ind);
+    const lbl=m.k==='HS'?'Haupt':m.k==='FI'?'FI 30mA':`${m.r}`+(m.c!=null?` F${m.c+1}`:'');
+    const lt=new T.Mesh(new T.PlaneGeometry(te*TE-.001,.012),new T.MeshStandardMaterial({map:labelTex([lbl],128,40,{size:lbl.length>6?17:22}),roughness:.7}));lt.position.set(0,.056,.0455);mg.add(lt);
+    const h=new T.Mesh(new T.BoxGeometry(Math.max(te*TE,.03),.11,.09),M.hit);h.position.z=.045;h.userData.it={type:'mod',i};mg.add(h);
+    m.o={g:mg,lv,ind,base};setLever(m)});
+  interactables=[];world.traverse(o=>{if(o.userData.it)interactables.push(o)})}
+function setLever(m){if(!m.o)return;const{lv,ind,base}=m.o;lv.position.copy(base);lv.position.y+=m.on?.006:-.006;lv.rotation.x=m.on?-.28:.28;
+  ind.traverse(o=>{if(o.isMesh)o.material.color.set(m.on?0xd02020:0x20a040)})}
+
+/* Dosen / Geräte */
+function buildDevice(spec){const d={...spec,stage:spec.mark?-1:0,map:null,fault:false,verified:false,tested:false,on:false};DV[d.id]=d;
+  const g=new T.Group();d.g=g;world.add(g);
+  if(d.kind==='lamp'){d.n=new V3(0,-1,0);g.position.set(d.xz[0],LV.H-.001,d.xz[1]);d.stage=0}
+  else{d.n=NRM[d.n].clone();g.position.set(...d.p)}
+  g.quaternion.setFromUnitVectors(new V3(0,0,1),d.n);
+  const big=d.kind==='double'||d.kind==='stove';
+  d.base=new T.Group();g.add(d.base);d.vis=new T.Group();g.add(d.vis);
+  const hit=new T.Mesh(new T.BoxGeometry(big?.24:.17,.17,.1),M.hit);hit.userData.it={type:'dev',id:d.id};g.add(hit);
+  rebuildBase(d);rebuild(d)}
+function rebuildBase(d){const b=d.base;while(b.children.length)b.remove(b.children[0]);
+  const offs=d.kind==='double'?[-.0355,.0355]:[0],rad=d.kind==='stove'?.042:.0345;
+  if(d.stage===-1){// Bleistift-Markierung
+    offs.forEach(x=>{const ring=new T.Mesh(new T.RingGeometry(rad-.0012,rad+.0004,40),M.pencil);ring.position.set(x,0,.001);b.add(ring);
+      [0,Math.PI/2].forEach(a=>{const l=new T.Mesh(new T.PlaneGeometry(.06,.0012),M.pencil);l.rotation.z=a;l.position.set(x,0,.001);b.add(l)})});return}
+  const pt=new T.Mesh(new T.CircleGeometry(d.kind==='double'?.11:.075,40),M.patch);pt.position.z=.0008;pt.receiveShadow=true;if(d.kind==='double')pt.scale.set(1.25,.75,1);b.add(pt);
+  offs.forEach(x=>{const ring=mesh(new T.TorusGeometry(rad,.0035,8,36),M.box);ring.position.set(x,0,.0015);b.add(ring);const h=new T.Mesh(new T.CircleGeometry(rad-.002,32),M.hole);h.position.set(x,0,.0012);b.add(h)})}
+function stub(d,stripped){const v=d.vis,thick=d.kind==='stove'?.0062:.0048;const pts=[new V3(0,.01,-.01),new V3(0,0,.025),new V3(.01,-.035,.05)];
+  v.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3(stripped?[pts[0],new V3(0,.007,.006),new V3(0,.004,.012)]:pts),12,thick,8),M.cable));
+  if(stripped){const ws=DEV[d.kind].w;ws.forEach((w,i)=>{const a=(i-(ws.length-1)/2)*.5;const e=new V3(Math.sin(a)*.045,-.03-Math.cos(a)*.02,.06+i*.004);
+    const c=new T.CatmullRomCurve3([new V3(0,.004,.012),new V3(Math.sin(a)*.012,-.004,.035),e]);v.add(mesh(new T.TubeGeometry(c,12,.0017,6),wireMat[w]));
+    const tg=c.getTangent(1),tip=mesh(new T.CylinderGeometry(.0011,.0011,.01,6),M.copper);tip.position.copy(e).addScaledVector(tg,.005);tip.quaternion.setFromUnitVectors(new V3(0,1,0),tg);v.add(tip)})}}
+function device3D(d){const v=d.vis;
+  if(d.kind==='outlet')v.add(inst('Steckdose',()=>plate(.08,.08,.008,.012,M.white)));
+  else if(d.kind==='double')v.add(inst('Steckdose2',()=>plate(.151,.08,.008,.012,M.white)));
+  else if(d.kind==='stove')v.add(inst('Herddose',()=>mesh(new T.CylinderGeometry(.042,.042,.018,32).rotateX(Math.PI/2).translate(0,0,.009),M.white)));
+  else if(d.kind==='switch'||d.kind==='wswitch'){v.add(inst('Schalterrahmen',()=>plate(.08,.08,.008,.012,M.white)));
+    const r=inst('Wippe',()=>mesh(new T.BoxGeometry(.054,.054,.008),M.white));r.position.z=.0;const rg=new T.Group();rg.position.z=.006;rg.add(r);v.add(rg);d.rocker=rg;
+    if(d.kind==='wswitch'){const ar=new T.Mesh(new T.PlaneGeometry(.012,.006),new T.MeshBasicMaterial({color:0x9a9a9a}));ar.position.set(0,.015,.0105);rg.add(ar)}
+    updRocker(d)}
+  else if(d.kind==='lamp'){
+    if(d.style==='led'){const fr=mesh(new T.BoxGeometry(.62,.62,.03),M.white);fr.position.z=.015;v.add(fr);
+      d.bulb=new T.Mesh(new T.PlaneGeometry(.58,.58),new T.MeshStandardMaterial({color:0xf4f6f8,roughness:.4,emissive:0xf2f6ff,emissiveIntensity:0}));d.bulb.position.z=.031;v.add(d.bulb)}
+    else{const can=mesh(new T.CylinderGeometry(.055,.055,.025,32),M.white);can.rotation.x=Math.PI/2;can.position.z=.0125;v.add(can);
+      const cord=mesh(new T.CylinderGeometry(.0028,.0028,.62,8),M.black);cord.rotation.x=Math.PI/2;cord.position.z=.34;v.add(cord);
+      const sock=mesh(new T.CylinderGeometry(.016,.016,.05,16),M.black);sock.rotation.x=Math.PI/2;sock.position.z=.66;v.add(sock);
+      const prof=[];for(let k=0;k<=14;k++){const t=k/14;prof.push(new T.Vector2(.02+Math.pow(t,1.6)*.15,-t*.17))}
+      const shade=mesh(new T.LatheGeometry(prof,40),new T.MeshStandardMaterial({color:0x1e2a2c,roughness:.35,metalness:.6,side:T.DoubleSide}));shade.rotation.x=-Math.PI/2;shade.position.z=.64;v.add(shade);
+      d.bulb=new T.Mesh(new T.SphereGeometry(.032,24,16),new T.MeshStandardMaterial({color:0xfff7e8,roughness:.2,emissive:0xffc985,emissiveIntensity:0}));d.bulb.position.z=.72;v.add(d.bulb)}}
+}
+function updRocker(d){if(d.rocker)d.rocker.rotation.x=d.on?-.07:.07}
+function rebuild(d){while(d.vis.children.length)d.vis.remove(d.vis.children[0]);d.bulb=null;d.rocker=null;
+  if(d.stage===1)stub(d,false);else if(d.stage===2)stub(d,true);else if(d.stage===3)device3D(d)}
+
+/* Kabelwege: Wand hoch → Decke (L-förmig) → Wand runter */
+function anchor(d){if(d.kind==='lamp')return new V3(d.xz[0],LV.H-.012,d.xz[1]);return d.g.position.clone().addScaledVector(d.n,.012).add(new V3(0,.04,0))}
+function route(d,k){const H=LV.H,o=.012,lat=(k%5)*.018;let s,pts=[];
+  if(d.src==='panel'){const pd=LV.panel,n=NRM[pd.n],{h}=panelDims();s=new V3(...pd.p).addScaledVector(n,.03);s.y+=h/2+.01;
+    const side=new V3(1,0,0).applyQuaternion(panelG.quaternion);s.addScaledVector(side,.06+lat)}
+  else s=anchor(DV[d.src]);
+  pts.push(s.clone());if(s.y<H-o-.01)pts.push(new V3(s.x,H-o,s.z));
+  const e=anchor(d),top=new V3(e.x,H-o,e.z);
+  const cs=new V3(s.x,H-o,s.z);cs.addScaledVector(d.src==='panel'?NRM[LV.panel.n]:DV[d.src].kind==='lamp'?new V3():DV[d.src].n,.06);
+  const ce=top.clone();if(d.kind!=='lamp')ce.addScaledVector(d.n,.06);
+  pts.push(cs);pts.push(new V3(ce.x,H-o,cs.z+lat*0));pts.push(ce);
+  if(d.kind!=='lamp'){pts.push(top);pts.push(e)}
+  const out=[pts[0]];for(const p of pts.slice(1))if(p.distanceTo(out[out.length-1])>.004)out.push(p);return out}
+function rounded(pts,r=.05){const cp=new T.CurvePath();let prev=pts[0];
+  for(let i=1;i<pts.length;i++){const p=pts[i];if(i<pts.length-1){const a=p.clone().sub(prev),c=pts[i+1].clone().sub(p);const rr=Math.min(r,a.length()/2,c.length()/2);
+      const p1=p.clone().sub(a.normalize().multiplyScalar(rr)),p2=p.clone().add(c.normalize().multiplyScalar(rr));
+      if(p1.distanceTo(prev)>1e-4)cp.add(new T.LineCurve3(prev.clone(),p1));cp.add(new T.QuadraticBezierCurve3(p1,p.clone(),p2));prev=p2}
+    else cp.add(new T.LineCurve3(prev.clone(),p.clone()))}return cp}
+const anims=[];let cableCount=0;
+function layCable(d){const path=rounded(route(d,cableCount++));const len=path.getLength(),seg=Math.ceil(len*40),thick=d.kind==='stove'?.0062:.0048;
+  const geo=new T.TubeGeometry(path,seg,thick,8,false);const m=mesh(geo,M.cable);world.add(m);const total=geo.index.count;geo.setDrawRange(0,0);
+  const clips=[];for(let s=.15;s<len-.1;s+=.32){const c=mesh(new T.BoxGeometry(.02,.02,.02),M.white);c.position.copy(path.getPointAt(s/len));c.visible=false;world.add(c);clips.push([s/len,c])}
+  S.busy=true;sfx.cable();const type=d.kind==='stove'?'5×2,5':'3×1,5';
+  anims.push({t:0,dur:clamp(len*.22,.8,3),f(k){geo.setDrawRange(0,Math.floor(total*k/48)*48);clips.forEach(([u,c])=>c.visible=u<k);
+    if(k>=1){d.stage=1;rebuild(d);S.busy=false;sfx.ok();S.cableM+=len;toast(`Kabel verlegt: ${len.toFixed(1).replace('.',',')} m NYM-J ${type}`,'good');refresh()}}})}
+function drillBox(d){S.busy=true;sfx.drill();buzz([60,30,60,30,60]);shake=.5;
+  const n=40,p=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){p.set([d.g.position.x,d.g.position.y,d.g.position.z],i*3);vel.push(d.n.clone().multiplyScalar(.4+Math.random()*.6).add(new V3((Math.random()-.5)*.8,Math.random()*.5,(Math.random()-.5)*.8)))}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));const pts=new T.Points(g,new T.PointsMaterial({color:0xd8d2c4,size:.012}));world.add(pts);
+  anims.push({t:0,dur:1.4,f(k,dt){for(let i=0;i<n;i++){vel[i].y-=9.8*dt;p[i*3]+=vel[i].x*dt;p[i*3+1]=Math.max(0,p[i*3+1]+vel[i].y*dt);p[i*3+2]+=vel[i].z*dt}g.attributes.position.needsUpdate=true;
+    if(k>=1){world.remove(pts);d.stage=0;rebuildBase(d);S.busy=false;toast('Dose gesetzt und eingegipst ✓','good');refresh()}}})}
+
+/* ================= Werkzeuge in der Hand ================= */
+const VM={};
+function buildVM(){for(const k in VM)cam.remove(VM[k]);
+  const mk=(id,name,pos,rot,fb)=>{const g=new T.Group();g.position.set(...pos);g.rotation.set(...rot);const m=inst(name,fb);m.traverse(o=>{if(o.isMesh)o.castShadow=false});g.add(m);g.visible=false;g.userData.base=new V3(...pos);cam.add(g);VM[id]=g;return m};
+  mk('cable','W_Kabel',[.2,-.2,-.42],[.3,.6,0],()=>mesh(new T.TorusGeometry(.06,.02,10,24),M.cable));
+  mk('strip','W_Zange',[.2,-.19,-.42],[.5,-.3,.4],()=>mesh(new T.BoxGeometry(.03,.15,.02),M.red));
+  mk('driver','W_Schrauber',[.2,-.2,-.4],[-1.1,0,.35],()=>mesh(new T.CylinderGeometry(.015,.015,.15),M.yellow));
+  const t=mk('tester','W_Pruefer',[.19,-.19,-.4],[-.8,-.2,.25],()=>mesh(new T.BoxGeometry(.035,.15,.024),M.yellow));
+  const scr=new T.Mesh(new T.PlaneGeometry(.022,.03),new T.MeshBasicMaterial({color:0x1a2a20}));scr.position.set(0,.03,.0135);t.parent.add(scr);VM.tester.screen=scr;
+  mk('meter','W_Messgeraet',[.2,-.2,-.42],[-.6,-.25,.15],()=>mesh(new T.BoxGeometry(.08,.155,.035),M.yellow));
+  mk('drill','W_Bohrer',[.22,-.24,-.36],[0,Math.PI+.15,0],()=>mesh(new T.BoxGeometry(.06,.06,.2),M.yellow))}
+
+/* ================= Audio ================= */
+let AC;const ac=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC};
+function tone(f,d,type='sine',v=.12,delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+function nz(d,v=.3,f=2500,q=1){const a=ac();if(!a)return;const n=Math.floor(a.sampleRate*d),buf=a.createBuffer(1,n,a.sampleRate),c=buf.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);
+  const s=a.createBufferSource();s.buffer=buf;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const g=a.createGain();g.gain.value=v;s.connect(bp);bp.connect(g);g.connect(a.destination);s.start()}
+const sfx={click(){nz(.04,.6,3500,2);tone(180,.05,'square',.05)},cable(){nz(.9,.08,900,.7)},cut(){nz(.06,.5,5000,3)},screw(){for(let i=0;i<4;i++)tone(900+i*40,.03,'square',.03,i*.07)},
+  ok(){tone(660,.12,'sine',.1);tone(990,.18,'sine',.1,.1)},bad(){tone(180,.25,'sawtooth',.08)},zap(){nz(.5,.7,1800,.5);tone(50,.5,'sawtooth',.25);tone(100,.4,'square',.1)},
+  win(){[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.1,i*.11))},beep(){tone(2200,.06,'square',.05)},
+  drill(){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(140,a.currentTime);o.frequency.linearRampToValueAtTime(190,a.currentTime+1.3);g.gain.setValueAtTime(.06,a.currentTime);g.gain.linearRampToValueAtTime(0,a.currentTime+1.4);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+1.4);nz(1.3,.25,1200,.6)}};
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+/* ================= UI ================= */
+const TOOLS=[
+ {id:'hand',n:'Hand',i:'<path d="M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V5.5a1.5 1.5 0 013 0V12M17 12V8.5a1.5 1.5 0 013 0V15a7 7 0 01-7 7h-1a6 6 0 01-5-2.7L4 15a1.5 1.5 0 012.5-1.7L8 15"/>'},
+ {id:'drill',n:'Bohrer',i:'<path d="M3 8h12v6H9l-1 7H5l1-7H3zM15 10h3M18 9v3M18 10.5h4"/>'},
+ {id:'cable',n:'Kabel',i:'<circle cx="11" cy="12" r="8"/><circle cx="11" cy="12" r="3"/><path d="M19 12h4"/>'},
+ {id:'strip',n:'Zange',i:'<path d="M9 2l3 9 3-9M12 11l-5 11M12 11l5 11"/>'},
+ {id:'driver',n:'Schrauber',i:'<path d="M15 3l6 6-4 4-6-6zM11 7l-7 7 3 3 7-7M5 16l-3 3"/>'},
+ {id:'tester',n:'Prüfer',i:'<rect x="7" y="2" width="10" height="15" rx="2"/><path d="M12 17v5M9.5 6h5M13 9l-2 3h3l-2 3"/>'},
+ {id:'meter',n:'Messgerät',i:'<rect x="5" y="2" width="14" height="20" rx="2"/><rect x="8" y="5" width="8" height="4"/><circle cx="12" cy="15" r="3"/><path d="M12 15l2-2"/>'},
+];
+$('#tools').innerHTML=TOOLS.map(t=>`<button data-t="${t.id}" aria-label="${t.n}"><svg viewBox="0 0 24 24">${t.i}</svg><small>${t.n}</small></button>`).join('');
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)});
+function setTool(id){S.tool=id;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));for(const k in VM)VM[k].visible=k===id;sfx.beep()}
+let toastT;function toast(msg,cls=''){const t=$('#toast');t.textContent=msg;t.className='show '+cls;clearTimeout(toastT);toastT=setTimeout(()=>t.className=cls,3000)}
+const money=()=>$('#money').textContent=`${S.money} €`;
+const fmt=(n,d=1)=>n.toFixed(d).replace('.',',');
+
+/* ================= Logik ================= */
+const job=()=>LV.jobs[S.job];
+function hsMod(){return S.mods.find(m=>m.k==='HS')}
+function ordered(){return S.mods.slice().sort((a,b)=>a.row-b.row||a.slot-b.slot)}
+function fiOf(m){let fi=null;for(const x of ordered()){if(x===m)return fi;if(x.k==='FI')fi=x}return null}
+function lsOf(c){return S.mods.find(m=>(m.k==='LS'||m.k==='LS3')&&m.c===c)}
+function circLive(c){const ls=lsOf(c);if(!ls||!ls.on)return false;const hs=hsMod();if(hs&&!hs.on)return false;const fi=fiOf(ls);return!!(fi&&fi.on)}
+function chainCabled(d){let x=d;while(x){if(x.stage<1)return false;if(x.src==='panel')return true;x=DV[x.src]}return false}
+function chainMounted(d){let x=d;while(x){if(x.stage<3||x.fault)return false;if(x.src==='panel')return true;x=DV[x.src]}return false}
+function devLive(d){return S.built&&circLive(d.c)&&chainCabled(d)}
+function evalDev(d){const D=DEV[d.kind],m=d.map||{};if(D.t.includes('PE')&&m.gy!=='PE')return'fault';
+  if(d.kind==='stove')return m.bl!=='N'?'fault':'ok';if(d.kind==='wswitch')return m.br==='P'?'ok':'bad';if(d.kind==='switch')return'ok';
+  return D.w.every(w=>m[w]===D.ok[w])?'ok':'swap'}
+function lampsOn(j){if(!circLive(j.i))return false;const sws=j.sw.map(id=>DV[id]);if(sws.some(s=>s.stage<3||s.fault||evalDev(s)==='bad'||!chainMounted(s)))return false;
+  return j.type==='wechsel'?sws[0].on!==sws[1].on:sws[0].on}
+function updLamps(){let li=0;for(const j of LV.jobs){if(!j.lamps)continue;const on=lampsOn(j);
+  for(const id of j.lamps){const d=DV[id];const lit=on&&chainMounted(d)&&evalDev(d)!=='fault';d.lit=lit;if(d.bulb)d.bulb.material.emissiveIntensity=lit?(d.style==='led'?1.6:2.4):0;
+    if(li<lampLights.length){const l=lampLights[li++];l.position.copy(d.g.position).add(new V3(0,d.style==='led'?-.15:-.75,0));l.intensity=lit?(d.style==='led'?1.1:1.5):0;l.color.set(d.style==='led'?0xeaf0ff:0xffd7a0)}}}}
+function modName(m){return m.k==='HS'?'Hauptschalter':m.k==='FI'?'FI-Schutzschalter':`LS F${m.c!=null?m.c+1:'?'} (${m.r})`}
+const PH=['Freischalten','Dosen','Kabel','Abisolieren','Anklemmen','Prüfen'];
+function next(){
+  if(!S.built)return{p:-1,t:'Leeren Verteiler mit „Hand“ antippen und bestücken',tg:panelG,title:'Verteiler bestücken'};
+  const j=job();
+  if(!j){if(S.phase==='iso'){const hs=hsMod();const live=LV.jobs.some(x=>circLive(x.i));
+      if(live)return{p:-2,t:hs?'Prüfprotokoll: Hauptschalter AUS schalten':'Prüfprotokoll: FI-Schutzschalter AUS schalten',tg:(hs||S.mods.find(m=>m.k==='FI')).o.g,title:'Prüfprotokoll (DIN VDE 0100-600)'};
+      return{p:-2,t:'Isolationsmessung: „Messgerät“ am Verteiler ansetzen',tg:panelG,title:'Prüfprotokoll (DIN VDE 0100-600)'}}
+    if(S.phase==='zs'){for(const m of ordered()){if((m.k==='HS'||m.k==='FI'||m.c!=null)&&!m.on)return{p:-2,t:`${modName(m)} einschalten`,tg:m.o.g,title:'Prüfprotokoll (DIN VDE 0100-600)'}}
+      return{p:-2,t:'Schleifenimpedanz & FI-Test: „Messgerät“ am Verteiler',tg:panelG,title:'Prüfprotokoll (DIN VDE 0100-600)'}}
+    return null}
+  const ds=j.dev.map(id=>DV[id]),ls=lsOf(j.i),lsN=`LS F${j.i+1}`;
+  const f=ds.find(d=>d.fault);
+  if(f){if(circLive(j.i))return{p:0,t:`Fehler an ${f.label}! Erst ${lsN} ausschalten.`,tg:ls.o.g};return{p:4,t:`${f.label} mit „Schrauber“ neu anklemmen`,tg:f.g}}
+  if(!ds.every(d=>d.stage===3)){
+    if(circLive(j.i))return{p:0,t:`Am Verteiler ${lsN} ausschalten`,tg:ls.o.g};
+    for(const d of ds)if(d.stage===-1)return{p:1,t:`Dose für ${d.label} bohren: Werkzeug „Bohrer“`,tg:d.g};
+    for(const d of ds)if(d.stage===0){const s=d.src!=='panel'?DV[d.src]:null;if(s&&s.stage<1)continue;return{p:2,t:`Kabel zu ${d.label} verlegen: Werkzeug „Kabel“`,tg:d.g}}
+    for(const d of ds)if(d.stage===1)return{p:3,t:`${d.label} abisolieren: „Zange“`+(!d.verified?' · Tipp: vorher mit „Prüfer“ Spannungsfreiheit feststellen (+10 €)':''),tg:d.g};
+    for(const d of ds)if(d.stage===2)return{p:4,t:`${d.label} anklemmen: „Schrauber“`,tg:d.g}}
+  const hs=hsMod();if(hs&&!hs.on)return{p:5,t:'Hauptschalter einschalten',tg:hs.o.g};
+  const fi=fiOf(ls);if(fi&&!fi.on)return{p:5,t:'FI-Schutzschalter einschalten',tg:fi.o.g};
+  if(!ls.on)return{p:5,t:`${lsN} einschalten`,tg:ls.o.g};
+  if(j.type==='licht')return{p:5,t:`${DV[j.sw[0]].label} mit „Hand“ betätigen`,tg:DV[j.sw[0]].g};
+  if(j.type==='wechsel'){const nx=j.sw.find(id=>!(S.onBy||new Set()).has(id))||j.sw[0];return{p:5,t:`Licht von beiden Schaltern schalten: ${DV[nx].label} („Hand“)`,tg:DV[nx].g}}
+  const un=ds.find(d=>!d.tested)||ds[0];return{p:5,t:`${un.label} mit „Prüfer“ messen`,tg:un.g}}
+function refresh(){money();const n=next();$('#lvlT').textContent=`Level ${S.lv+1} · ${LV.name}`+(job()?` · Stromkreis ${S.job+1}/${LV.jobs.length}`:'');
+  if(!n){$('#jobT').textContent='Fertig';$('#jobNow').textContent='';$('#jobP').innerHTML='';S.target=null;return}
+  $('#jobT').textContent=n.title||job().n;$('#jobNow').textContent=n.t;
+  $('#jobP').innerHTML=n.p<0?'':PH.map((p,i)=>`<li class="${i<n.p?'d':i===n.p?'c':''}">${p}</li>`).join('');S.target=n.tg}
+function shock(){S.money-=50;S.pen+=50;money();sfx.zap();buzz([120,40,200]);const f=$('#flash');f.style.transition='none';f.style.opacity=.75;requestAnimationFrame(()=>{f.style.transition='opacity .6s';f.style.opacity=0});
+  shake=.6;toast('AUTSCH! 230 V. Erst freischalten, dann arbeiten. −50 €','bad')}
+function toggleMod(i){const m=S.mods[i];m.on=!m.on;setLever(m);sfx.click();buzz(15);
+  if(m.on)checkFaults();updLamps();if(!m.on&&m.k!=='FI')toast(`${modName(m)} aus – gegen Wiedereinschalten sichern ✓`);refresh()}
+function checkFaults(){for(const j of LV.jobs){if(!circLive(j.i))continue;for(const id of j.dev){const d=DV[id];if(d.stage===3&&chainCabled(d)&&evalDev(d)==='fault'){
+  d.fault=true;const fi=fiOf(lsOf(j.i));if(fi){fi.on=false;setLever(fi)}S.pen+=20;S.money-=20;
+  setTimeout(()=>{sfx.zap();buzz(200);toast(d.kind==='stove'&&d.map.bl!=='N'?`FI ausgelöst! Herd: Neutralleiter falsch – 400 V am Gerät!`:`FI ausgelöst! Fehlerstrom an ${d.label} – Schutzleiter falsch geklemmt.`,'bad')},250);return}}}}
+function interact(obj){if(S.busy)return;const it=obj.userData.it;
+  if(it.type==='mod'){if(S.tool==='meter'&&measurable())return meter();return toggleMod(it.i)}
+  if(it.type==='panel'){if(!S.built){if(S.tool!=='hand')return toast('Mit „Hand“ den Verteiler öffnen.');return openFB()}if(S.tool==='meter')return meter();return toast('Hebel direkt antippen zum Schalten.')}
+  if(it.type==='dev')return devAction(DV[it.id])}
+function devAction(d){const t=S.tool,mine=d.c===S.job;
+  if(t==='tester')return test(d);
+  if(t==='meter')return toast(d.stage===3&&devLive(d)?`Messgerät: ${d.kind==='stove'?'400':'230'} V AC · Für das Prüfprotokoll am Verteiler messen.`:'Messgerät: 0,0 V');
+  if(t==='hand'){if((d.kind==='switch'||d.kind==='wswitch')&&d.stage===3)return pressSwitch(d);return toast('Wähle unten ein Werkzeug.')}
+  if(!mine&&d.stage<3)return toast(d.c>S.job?'Das kommt in einem späteren Stromkreis dran.':'Schon erledigt.');
+  if(t==='drill'){if(d.stage>-1)return toast(d.kind==='lamp'?'Deckenauslass ist vorhanden.':'Hier sitzt schon eine Dose.');return drillBox(d)}
+  if(t==='cable'){if(d.stage===-1)return toast('Erst die Dose bohren und setzen („Bohrer“).');if(d.stage>0)return toast('Hier liegt schon ein Kabel.');
+    if(!S.built)return toast('Erst den Verteiler bestücken.');
+    if(d.src!=='panel'&&DV[d.src].stage<1)return toast(`Zuerst Kabel zu ${DV[d.src].label} verlegen.`);return layCable(d)}
+  if(t==='strip'){if(d.stage<1)return toast('Erst ein Kabel verlegen.');if(d.stage>=2&&!d.fault)return toast('Schon abisoliert.');if(devLive(d))return shock();if(d.stage===1)return openStrip(d);return}
+  if(t==='driver'){if(d.stage<2)return toast(d.stage<1?'Erst ein Kabel verlegen.':'Erst abisolieren.');if(devLive(d))return shock();return openWire(d)}}
+function pressSwitch(d){d.on=!d.on;updRocker(d);sfx.click();const j=LV.jobs[d.c];const was=j.lamps.some(id=>DV[id].lit);updLamps();const on=j.lamps.every(id=>DV[id].lit);
+  if(!circLive(j.i))return toast('Kein Strom: Hauptschalter, FI und LS prüfen.');
+  if(d.kind==='wswitch'&&evalDev(d)==='bad'||j.sw.some(id=>evalDev(DV[id])==='bad')){const b=j.sw.map(id=>DV[id]).find(x=>evalDev(x)==='bad');if(b){b.fault=true;refresh();return toast(`Licht reagiert nicht: ${b.label} – Braun gehört auf P (Wurzel).`,'bad')}}
+  if(j.lamps.some(id=>{const x=DV[id];return x.stage===3&&evalDev(x)==='fault'}))return toast('Leuchte bleibt dunkel – Klemmung prüfen.','bad');
+  if(j.i!==S.job)return;
+  if(j.type==='licht'&&on){const sw=j.lamps.some(id=>evalDev(DV[id])==='swap');if(sw){S.pen+=30;S.notes.push(`${j.n}: L/N an Leuchte vertauscht`)}return complete(sw?'Licht geht – aber die Phase liegt am Lampengewinde! −30 €':'Es werde Licht!')}
+  if(j.type==='wechsel'){S.onBy=S.onBy||new Set();if(on&&!was){S.onBy.add(d.id);if(S.onBy.size>=2){const sw=j.lamps.some(id=>evalDev(DV[id])==='swap');if(sw){S.pen+=30;S.notes.push(`${j.n}: L/N vertauscht`)}return complete('Wechselschaltung funktioniert von beiden Seiten!')}
+      toast('Licht an ✓ – jetzt vom anderen Schalter aus schalten.','good');refresh()}else if(!on)toast('Licht aus.');refresh()}}
+function test(d){sfx.beep();const scr=VM.tester&&VM.tester.screen&&VM.tester.screen.material.color;const set=c=>scr&&scr.set(c);
+  if(d.stage<1){set(0x1a2a20);return toast(d.stage===-1?'Nur eine Bleistiftmarkierung.':'Leere Dose – keine Leitung.')}
+  const lv=devLive(d);
+  if(d.stage<3||d.kind==='switch'||d.kind==='wswitch'||d.kind==='lamp'){
+    if(lv){set(0xff3020);return toast(`⚡ ${d.kind==='stove'?'400':'230'} V gemessen – LEBENSGEFAHR!`,'bad')}
+    set(0x30ff80);if(!d.verified&&d.stage<3){d.verified=true;S.bonus+=10;S.money+=10;money();return toast('0 V – Spannungsfreiheit festgestellt ✓ +10 €','good')}return toast('0 V – spannungsfrei.')}
+  if(!lv){set(0x30ff80);return toast('0 V – keine Spannung. Hauptschalter/FI/LS an?')}
+  set(0xff3020);const e=evalDev(d);
+  if(d.kind==='stove'){if(d.c===S.job)return complete('400 V zwischen L1-L2-L3 · 230 V gegen N · PE ok ✓');return toast('400 V · Drehfeld rechts ✓')}
+  if(d.c!==S.job)return toast('230 V · PE in Ordnung.');
+  if(!d.tested){d.tested=true;if(e==='swap'){S.pen+=20;S.notes.push(`${d.label}: L/N vertauscht`);toast('230 V – aber L und N vertauscht. −20 €','bad')}else toast('230 V zwischen L und N · PE in Ordnung ✓','good')}
+  const j=job();if(j.dev.every(id=>DV[id].tested))complete(`${j.n}: alle Steckdosen geprüft ✓`);else refresh()}
+function payFor(j){return j.type==='herd'?260:j.type==='wechsel'?200+60*j.lamps.length:j.type==='licht'?90+50*j.lamps.length:70+50*j.dev.length}
+function complete(msg){const j=job(),pay=payFor(j);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);toast(`${msg}  ·  +${pay} €`,'good');S.job++;S.onBy=null;
+  if(!job()){S.phase='iso';setTimeout(()=>toast('Alle Stromkreise fertig – jetzt das Prüfprotokoll.'),3200)}refresh()}
+
+/* ================= Minispiel: Abisolieren ================= */
+const ST={};function openStrip(d){Object.assign(ST,{d,step:0,t:0,sp:1.6});newZone();ov('#strip',true);stripLabel()}
+function newZone(){const w=ST.step===0?.2:.13;ST.z0=.1+Math.random()*(.8-w);ST.z1=ST.z0+w;$('#zone').style.left=ST.z0*100+'%';$('#zone').style.width=w*100+'%';ST.sp=1.5+ST.step*.6}
+function stripLabel(){$('#stT').textContent=ST.step===0?`Abmanteln (${ST.d.kind==='stove'?'NYM 5×2,5':'NYM 3×1,5'})`:'Adern abisolieren (10 mm)';$('#stP').textContent='Tippe „Schneiden“, wenn die Markierung im grünen Bereich ist. Zu tief beschädigt die Ader.'}
+$('#cut').onclick=()=>{const x=ST.x;sfx.cut();buzz(20);
+  if(x>=ST.z0&&x<=ST.z1){ST.step++;if(ST.step>=2){ST.d.stage=2;rebuild(ST.d);ov('#strip',false);sfx.ok();toast('Sauber abisoliert ✓','good');refresh()}else{newZone();stripLabel()}}
+  else{S.money-=5;S.pen+=5;money();sfx.bad();toast('Ader eingeschnitten – nochmal. −5 €','bad');newZone()}};
+$('#stX').onclick=()=>ov('#strip',false);
+function ov(id,on){$(id).classList.toggle('show',on);paused=on||document.querySelector('.ov.show')!==null}
+
+/* ================= Minispiel: Anklemmen ================= */
+const WS={};const svg=$('#wsvg');
+function openWire(d){const D=DEV[d.kind];Object.assign(WS,{d,D,map:Object.assign({},d.map||{}),drag:null,pt:null});
+  $('#wT').textContent=D.name+' anklemmen';
+  $('#wLeg').innerHTML=D.w.map(w=>`<div><i style="background:${w==='gy'?'repeating-linear-gradient(90deg,#2fa84f 0 6px,#f0d020 6px 12px)':WCOL[w]}"></i>${WNAME[w]} – ${D.role[w]}</div>`).join('');
+  ov('#wire',true);drawWire()}
+const tsp=n=>Math.min(78,300/n);
+const term=(i,n)=>({x:170+(i-(n-1)/2)*tsp(n),y:92});
+const anc=(i,n)=>({x:170+(i-(n-1)/2)*Math.min(44,200/n),y:340});
+function wireTip(w,i){const D=WS.D;if(WS.drag===w&&WS.pt)return WS.pt;const t=WS.map[w];if(t){const p=term(D.t.indexOf(t),D.t.length);return{x:p.x,y:p.y+24}}const a=anc(i,D.w.length);return{x:a.x+(i-(D.w.length-1)/2)*24,y:250}}
+function drawWire(){const D=WS.D,n=D.t.length,bw=Math.min(52,tsp(n)-10);let s=`<defs><pattern id="gy" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="12" height="12" fill="#2fa84f"/><rect width="6" height="12" fill="#f0d020"/></pattern>
+  <linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f2ec"/><stop offset="1" stop-color="#d9d6cf"/></linearGradient></defs>
+  <rect x="14" y="20" width="312" height="150" rx="16" fill="url(#pl)"/><text x="170" y="160" text-anchor="middle" font-size="12" fill="#7a766e" font-family="Barlow">${WS.d.kind==='stove'?'400 V 3~ 32 A':'250 V~ 16 A'}</text>`;
+  D.t.forEach((t,i)=>{const p=term(i,n);s+=`<rect x="${p.x-bw/2}" y="${p.y-26}" width="${bw}" height="58" rx="6" fill="#d9a83a"/><rect x="${p.x-bw/4}" y="${p.y+12}" width="${bw/2}" height="16" rx="3" fill="#5a4410"/>
+    <circle cx="${p.x}" cy="${p.y-8}" r="${Math.min(11,bw/4)}" fill="#cfcfcf" stroke="#888"/><path d="M${p.x-6} ${p.y-8}h12" stroke="#666" stroke-width="3"/>
+    <text x="${p.x}" y="${p.y+62}" text-anchor="middle" font-size="${n>3?17:22}" font-weight="700" fill="#2a2622" font-family="Barlow Condensed">${t==='PE'?'⏚ PE':t}</text>`});
+  s+=`<rect x="${170-D.w.length*Math.min(44,200/D.w.length)/2-14}" y="318" width="${D.w.length*Math.min(44,200/D.w.length)+28}" height="30" rx="12" fill="#a3a5a6"/>`;
+  D.w.forEach((w,i)=>{const a=anc(i,D.w.length),p=wireTip(w,i),c=WCOL[w];const path=`M${a.x} ${a.y-14} C${a.x} ${a.y-70},${p.x} ${p.y+90},${p.x} ${p.y+14}`;
+    s+=`<path d="${path}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${n>3?13:15}" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${c}" stroke-width="${n>3?10:12}" stroke-linecap="round"/>
+      <path d="M${p.x} ${p.y+14}V${p.y-2}" stroke="#d98a4e" stroke-width="6" stroke-linecap="round"/>${WS.map[w]?'':`<circle cx="${p.x}" cy="${p.y+6}" r="15" fill="none" stroke="#ffc400" stroke-width="2" stroke-dasharray="4 4"/>`}`});
+  svg.innerHTML=s;$('#wOk').disabled=!D.w.every(w=>WS.map[w])}
+function svgPt(e,el){const r=el.getBoundingClientRect(),vb=el.viewBox.baseVal,sc=Math.min(r.width/vb.width,r.height/vb.height),ox=(r.width-vb.width*sc)/2,oy=(r.height-vb.height*sc)/2;return{x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc}}
+svg.addEventListener('pointerdown',e=>{const p=svgPt(e,svg);let best=null,bd=40;WS.D.w.forEach((w,i)=>{const t=wireTip(w,i),dd=Math.hypot(t.x-p.x,t.y+6-p.y);if(dd<bd){bd=dd;best=w}});
+  if(best){WS.drag=best;WS.pt={x:p.x,y:p.y-6};delete WS.map[best];svg.setPointerCapture(e.pointerId);drawWire()}});
+svg.addEventListener('pointermove',e=>{if(!WS.drag)return;const p=svgPt(e,svg);WS.pt={x:p.x,y:p.y-6};drawWire()});
+const drop=()=>{if(!WS.drag)return;const p=WS.pt,D=WS.D;let k=-1,bd=Math.max(30,tsp(D.t.length)*.6);D.t.forEach((t,i)=>{const q=term(i,D.t.length),dd=Math.hypot(q.x-p.x,q.y+24-p.y);if(dd<bd){bd=dd;k=i}});
+  if(k>=0){const t=D.t[k];for(const w in WS.map)if(WS.map[w]===t)delete WS.map[w];WS.map[WS.drag]=t;sfx.screw();buzz(10)}WS.drag=null;WS.pt=null;drawWire()};
+svg.addEventListener('pointerup',drop);svg.addEventListener('pointercancel',drop);
+$('#wOk').onclick=()=>{const d=WS.d;d.map=Object.assign({},WS.map);d.fault=false;d.stage=3;rebuild(d);ov('#wire',false);sfx.screw();toast(`${DEV[d.kind].name} montiert ✓`,'good');updLamps();refresh()};
+$('#wX').onclick=()=>ov('#wire',false);
+
+/* ================= Verteiler-Baukasten ================= */
+const FB={sel:'HS',mode:'put',mods:[]};const fsvg=$('#fsvg');
+function openFB(){FB.mods=FB.mods||[];FB.rows=LV.panel.rows;fsvg.setAttribute('viewBox',`0 0 400 ${FB.rows*96+30}`);
+  $('#fParts').innerHTML=Object.entries(PARTS).map(([k,p])=>`<button data-p="${k}"><b>${p.n}</b>${p.te} TE · ${p.d} · ${p.cost} €</button>`).join('');
+  setFBsel(FB.sel);$('#fErr').innerHTML='';ov('#fbox',true);drawFB()}
+function setFBsel(k){FB.sel=k;document.querySelectorAll('#fParts button').forEach(b=>b.classList.toggle('on',b.dataset.p===k&&FB.mode==='put'))}
+$('#fParts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FB.mode='put';document.querySelectorAll('#fModes button').forEach(x=>x.classList.toggle('on',x.dataset.m==='put'));setFBsel(b.dataset.p);sfx.beep()});
+$('#fModes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;FB.mode=b.dataset.m;document.querySelectorAll('#fModes button').forEach(x=>x.classList.toggle('on',x===b));setFBsel(FB.sel)});
+const FX=38,FW=27;
+function drawFB(){const rows=FB.rows;let s=`<rect x="8" y="8" width="384" height="${rows*96+14}" rx="10" fill="#bfc2bf" stroke="#9a9d9a"/>`;
+  for(let r=0;r<rows;r++){const y=22+r*96;s+=`<rect x="${FX-6}" y="${y+30}" width="${12*FW+12}" height="12" fill="#9fa4a8"/>`;
+    for(let k=0;k<12;k++)s+=`<rect x="${FX+k*FW+1}" y="${y+4}" width="${FW-2}" height="64" rx="3" fill="none" stroke="#9a9d9a" stroke-dasharray="3 3"/>`}
+  for(const m of FB.mods){const p=PARTS[m.p],x=FX+m.slot*FW,y=22+m.row*96,w=p.te*FW-2;
+    const lev=m.k==='HS'?'#c8231b':m.k==='FI'?'#2453b5':'#1c1d20';
+    s+=`<rect x="${x+1}" y="${y+4}" width="${w}" height="64" rx="4" fill="#f4f2ec" stroke="#888"/><rect x="${x+w/2-Math.min(10,w/3)+1}" y="${y+18}" width="${Math.min(20,w*.66)}" height="16" rx="3" fill="${lev}"/>
+      <text x="${x+w/2+1}" y="${y+52}" text-anchor="middle" font-size="${p.te>1?11:9}" font-family="Barlow" font-weight="700" fill="#333">${m.k==='HS'?'HS':m.k==='FI'?'FI 30mA':m.r}</text>
+      <rect x="${x+1}" y="${y+72}" width="${w}" height="16" rx="2" fill="${m.c!=null?'#ffe9a0':'#e9e6df'}"/><text x="${x+w/2+1}" y="${y+84}" text-anchor="middle" font-size="9" font-family="Barlow" fill="#222">${m.c!=null?'F'+(m.c+1):m.k==='LS'||m.k==='LS3'?'?':''}</text>`}
+  fsvg.innerHTML=s;
+  $('#fCirc').innerHTML=LV.jobs.map((j,i)=>{const ls=FB.mods.filter(m=>m.c===i);return`<li class="${ls.length===1?'ok':''}">F${i+1} ${j.n} · NYM-J ${j.type==='herd'?'5×2,5':'3×1,5'} ${ls.length?'→ '+ls.map(m=>PARTS[m.p].n).join(', '):''}</li>`}).join('');
+  const cost=FB.mods.reduce((a,m)=>a+PARTS[m.p].cost,0);$('#fOk').textContent=`Fertig (${cost} €)`}
+fsvg.addEventListener('pointerdown',e=>{const p=svgPt(e,fsvg);const row=Math.floor((p.y-22)/96),slot=Math.floor((p.x-FX)/FW);if(row<0||row>=FB.rows||slot<0||slot>11)return;
+  const hit=FB.mods.find(m=>m.row===row&&slot>=m.slot&&slot<m.slot+PARTS[m.p].te);
+  if(FB.mode==='del'){if(hit){FB.mods.splice(FB.mods.indexOf(hit),1);sfx.click()}return drawFB()}
+  if(FB.mode==='lab'){if(hit&&(hit.k==='LS'||hit.k==='LS3')){const n=LV.jobs.length;hit.c=hit.c==null?0:hit.c+1>=n?null:hit.c+1;sfx.beep()}else toast('Nur Leitungsschutzschalter werden Stromkreisen zugeordnet.');return drawFB()}
+  if(hit)return toast('Platz belegt – „Entfernen“ wählen, um zu tauschen.');
+  const pp=PARTS[FB.sel];if(slot+pp.te>12)return toast('Passt nicht mehr in die Reihe.');
+  if(FB.mods.some(m=>m.row===row&&m.slot<slot+pp.te&&slot<m.slot+PARTS[m.p].te))return toast('Nicht genug Platz.');
+  FB.mods.push({p:FB.sel,k:pp.k||FB.sel,r:pp.r,row,slot,c:null});sfx.click();buzz(10);drawFB()});
+function validate(mods){const e=[],o=mods.slice().sort((a,b)=>a.row-b.row||a.slot-b.slot);
+  if(!o.length)return['Der Verteiler ist leer.'];
+  const hs=o.filter(m=>m.k==='HS');if(hs.length!==1)e.push('Genau ein Hauptschalter wird gebraucht.');else if(o[0].k!=='HS')e.push('Der Hauptschalter muss ganz vorne sitzen (oben links) – er schaltet alles frei.');
+  let fi=null,cnt=new Map();const fis=o.filter(m=>m.k==='FI');if(!fis.length)e.push('Kein FI-Schutzschalter: ohne 30-mA-FI ist das nicht zulässig.');
+  for(const m of o){if(m.k==='FI'){fi=m;cnt.set(m,0)}if(m.k==='LS'||m.k==='LS3'){if(!fi){e.push(`${PARTS[m.p].n} sitzt vor dem FI – nicht fehlerstromgeschützt.`);continue}if(m.c!=null)cnt.set(fi,cnt.get(fi)+1)}}
+  for(const [,n] of cnt)if(n>6)e.push(`${n} Stromkreise hinter einem FI – höchstens 6, sonst legt ein Fehler das halbe Haus lahm. Zweiten FI setzen.`);
+  LV.jobs.forEach((j,i)=>{const ls=o.filter(m=>m.c===i);if(ls.length!==1){e.push(`F${i+1} ${j.n}: ${ls.length?'mehrere LS zugeordnet':'kein LS zugeordnet'}.`);return}const m=ls[0];
+    if(j.type==='herd'){if(m.k!=='LS3')e.push(`F${i+1} Herd: braucht einen 3-poligen LS (400 V).`)}
+    else{if(m.k==='LS3')e.push(`F${i+1}: 3-poliger LS für einen 230-V-Kreis ist falsch.`);else if(m.r==='B20')e.push(`F${i+1}: B20 schützt 1,5 mm² nicht – Leitungsbrand möglich.`);
+      else if(j.type==='steck'&&m.r!=='B16')e.push(`F${i+1}: Steckdosenkreis mit B10 löst schon beim Wasserkocher aus – B16 nehmen.`)}});
+  return e}
+$('#fOk').onclick=()=>{const er=validate(FB.mods);if(er.length){sfx.bad();$('#fErr').innerHTML=er.map(x=>`<li>${x.replace(/</g,'&lt;')}</li>`).join('');return}
+  const cost=FB.mods.reduce((a,m)=>a+PARTS[m.p].cost,0);S.money-=cost;S.parts=cost;
+  S.mods=FB.mods.map(m=>({...m,on:m.k==='FI'}));S.built=true;buildMods();ov('#fbox',false);sfx.win();toast(`Verteiler bestückt ✓ Phasenschiene, N- und PE-Klemmen verdrahtet. Material: −${cost} €`,'good');refresh()};
+$('#fX').onclick=()=>ov('#fbox',false);
+
+/* ================= Prüfprotokoll ================= */
+function measurable(){const live=LV.jobs.some(x=>circLive(x.i));if(S.phase==='iso')return!live;if(S.phase==='zs')return S.mods.every(m=>!(m.k==='HS'||m.k==='FI'||m.c!=null)||m.on);return false}
+function meter(){if(S.phase!=='iso'&&S.phase!=='zs')return toast('Messgerät: Prüfprotokoll erst, wenn alle Stromkreise fertig sind.');
+  const live=LV.jobs.some(x=>circLive(x.i));
+  if(S.phase==='iso'){if(live)return toast('Isolationsmessung nur spannungsfrei! Erst ausschalten.','bad');return runMess('iso')}
+  for(const m of S.mods)if((m.k==='HS'||m.k==='FI'||m.c!=null)&&!m.on)return toast(`Für Zs/FI-Test muss alles eingeschaltet sein: ${modName(m)}.`,'bad');
+  runMess('zs')}
+function runMess(kind){const r=rng(S.lv*100+(kind==='iso'?1:2));
+  const rows=LV.jobs.map((j,i)=>{const ls=lsOf(i);if(kind==='iso')return[`F${i+1} ${j.n}`,`${Math.round(180+r()*400)} MΩ`,'≥ 1 MΩ','ok'];
+    const zs=.35+r()*.9,lim=ls.r==='B10'?4.37:2.73;return[`F${i+1} ${j.n}`,`Zs ${fmt(zs,2)} Ω`,`≤ ${fmt(lim,2)} Ω (${ls.r})`,'ok']});
+  if(kind==='zs')S.mods.filter(m=>m.k==='FI').forEach((f,k)=>rows.push([`FI ${k+1} (30 mA)`,`${Math.round(16+r()*14)} ms bei ${Math.round(19+r()*6)} mA`,'≤ 300 ms','ok']));
+  $('#mT').textContent=kind==='iso'?'Isolationsmessung (500 V DC)':'Schleifenimpedanz & FI-Prüfung';
+  $('#mP').textContent=kind==='iso'?'Gemessen zwischen L–PE und N–PE, alle Stromkreise.':'Schleifenimpedanz am entferntesten Punkt, FI mit Prüfstrom ausgelöst.';
+  const tb=$('#mTbl');tb.innerHTML='<tr><th>Stromkreis</th><th>Messwert</th><th>Grenzwert</th><th></th></tr>';$('#mOk').disabled=true;ov('#mess',true);
+  let k=0;const step=()=>{if(k>=rows.length){$('#mOk').disabled=false;$('#mOk').onclick=()=>{ov('#mess',false);if(kind==='iso'){S.phase='zs';toast('Isolation in Ordnung ✓ – jetzt alles einschalten für Zs und FI-Test.','good');refresh()}else finishLevel(rows)};return}
+    const tr=document.createElement('tr');rows[k].forEach((c,i)=>{const td=document.createElement('td');td.textContent=i===3?'✓':c;if(i===3)td.className='ok';tr.appendChild(td)});tb.appendChild(tr);sfx.beep();k++;setTimeout(step,260)};step();
+  if(kind==='zs'){S.mods.filter(m=>m.k==='FI').forEach(f=>{f.on=false;setLever(f)});setTimeout(()=>{sfx.click();updLamps()},300)}}
+function finishLevel(){S.phase='done';sfx.win();const bonus=S.pen===0?150:0;S.money+=bonus;
+  prog.unlocked=Math.max(prog.unlocked,Math.min(LEVELS.length-1,S.lv+1));prog.money=S.money;saveProg();
+  $('#endT').textContent=S.lv>=LEVELS.length-1?'Alle Level geschafft – Meisterbrief!':'Level geschafft!';
+  $('#endP').innerHTML=`<b>${LV.name}</b> abgenommen.<br>Lohn: ${S.earned} € · Material: −${S.parts} € · Sicherheitsbonus: ${S.bonus} €${bonus?' · Fehlerfrei-Bonus: '+bonus+' €':''} · Abzüge: −${S.pen} €<br>Kabel verlegt: ${fmt(S.cableM)} m<br>Kontostand: <b>${S.money} €</b>`+(S.notes.length?`<br>Mängel: ${S.notes.map(x=>x.replace(/</g,'&lt;')).join(', ')}`:'');
+  $('#nextL').style.display=S.lv>=LEVELS.length-1?'none':'';ov('#end',true);refresh()}
+$('#nextL').onclick=()=>{ov('#end',false);startLevel(S.lv+1)};
+$('#endMenu').onclick=()=>{ov('#end',false);showStart()};
+
+/* ================= Level starten ================= */
+function startLevel(i){const keepMoney=prog.money||0;
+  Object.assign(S,{lv:i,job:0,phase:'jobs',money:keepMoney,pen:0,bonus:0,earned:0,parts:0,notes:[],busy:false,cableM:0,onBy:null,target:null,tool:S.tool||'hand'});
+  cableCount=0;anims.length=0;buildLevel(i);
+  const pd=LV.panel;if(pd.existing){S.built=true;S.mods=pd.existing.map(m=>({...m,p:m.k==='LS'?m.r:m.k,on:true}));buildMods()}
+  else{S.built=false;S.mods=[];FB.mods=[];FB.sel='HS'}
+  P.x=LV.start[0];P.z=LV.start[1];P.yaw=LV.start[2];P.pitch=-.05;P.vx=P.vz=0;
+  head.intensity=i>0?1.4:0;$('#lampBtn').classList.toggle('on',i>0);
+  setTool('hand');updLamps();refresh();
+  document.body.classList.remove('menu');ov('#start',false);paused=false;
+  toast(i===0?'Altbau: Verteiler hängt links an der Wand. Erst freischalten!':`${LV.name}: Zuerst den leeren Verteiler bestücken.`)}
+function showStart(){$('#lvls').innerHTML=LEVELS.map((l,i)=>`<button data-l="${i}" ${i>prog.unlocked?'disabled':''} class="${i===prog.unlocked?'cur':''}"><b>${i+1}. ${l.name}</b><span>${l.sub}</span><span>${i>prog.unlocked?'gesperrt':'Raumgröße '+((l.out[2]-l.out[0])*(l.out[3]-l.out[1]))+' m² · '+l.jobs.length+' Stromkreise'}</span></button>`).join('');
+  document.body.classList.add('menu');ov('#start',true)}
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!ready)return;ac();sfx.ok();goFull();startLevel(+b.dataset.l)});
+
+/* ================= Eingabe ================= */
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space')useCenter();const n=+e.key;if(n>=1&&n<=7)setTool(TOOLS[n-1].id);if(e.code==='Escape')openMenu()});
+addEventListener('keyup',e=>keys[e.code]=false);
+let joy=null,look=null;const joyEl=$('#joy'),joyI=$('#joy i');
+cv.addEventListener('pointerdown',e=>{if(paused)return;ac();const left=e.pointerType!=='mouse'&&e.clientX<innerWidth*.42;
+  if(left&&!joy){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};joyEl.style.display='block';joyEl.style.left=e.clientX+'px';joyEl.style.top=e.clientY+'px';joyI.style.transform='';$('#joyGhost').style.opacity=0}
+  else if(!look)look={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),m:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{
+  if(joy&&e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y;const l=Math.hypot(dx,dy),mx=52;if(l>mx){dx*=mx/l;dy*=mx/l}joy.dx=dx/mx;joy.dy=dy/mx;joyI.style.transform=`translate(${dx}px,${dy}px)`}
+  else if(look&&e.pointerId===look.id){const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;look.m+=Math.abs(dx)+Math.abs(dy);
+    const s=e.pointerType==='mouse'?.0042:.0058;P.yaw-=dx*s;P.pitch=clamp(P.pitch-dy*s,-1.45,1.45)}});
+const up=e=>{if(joy&&e.pointerId===joy.id){joy=null;joyEl.style.display='none';$('#joyGhost').style.opacity=1}
+  else if(look&&e.pointerId===look.id){if(look.m<12&&performance.now()-look.t<400)tapAt(e.clientX,e.clientY);look=null}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+const ray=new T.Raycaster();ray.far=2.6;
+function pick(nx,ny){ray.setFromCamera({x:nx,y:ny},cam);const h=ray.intersectObjects(interactables,false)[0];return h?h.object:null}
+function tapAt(x,y){const o=pick(x/innerWidth*2-1,-(y/innerHeight)*2+1);if(o)interact(o)}
+function useCenter(){if(paused)return;ac();const o=pick(0,0);if(o)interact(o)}
+$('#use').addEventListener('click',useCenter);
+function describe(o){const it=o.userData.it;if(it.type==='mod'){const m=S.mods[it.i];return`${modName(m)} · ${m.on?'EIN':'AUS'}`}
+  if(it.type==='panel')return S.built?'Verteiler':'Verteiler (leer)';const d=DV[it.id];return`${d.label} · ${['markiert','leer','Kabel','abisoliert','montiert'][d.stage+1]}`}
+function openMenu(){if($('#start').classList.contains('show')||document.querySelector('.ov.show'))return;ov('#menu',true)}
+$('#pause').onclick=openMenu;$('#resume').onclick=()=>ov('#menu',false);$('#toMenu').onclick=()=>{ov('#menu',false);showStart()};
+$('#lampBtn').onclick=()=>{const on=head.intensity===0;head.intensity=on?1.4:0;$('#lampBtn').classList.toggle('on',on);sfx.click()};
+function goFull(){const d=document.documentElement;try{const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;p&&p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
+$('#fs').onclick=goFull;
+let HQ=true;$('#q').onclick=()=>{HQ=!HQ;$('#q').textContent='Grafik: '+(HQ?'Hoch':'Schnell');PR=HQ?Math.min(devicePixelRatio,1.75):1;R.setPixelRatio(PR);
+  const ms=HQ?2048:1024;sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}resize()};
+
+/* Ziel-Markierung */
+const marker=new T.Mesh(new T.ConeGeometry(.035,.09,16),new T.MeshBasicMaterial({color:0xffc400}));scene.add(marker);
+
+/* ================= Schleife ================= */
+function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?82:70;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+function collide(){if(!LV)return;const[X0,Z0,X1,Z1]=LV.out;
+  for(const o of obstacles){const r=.24,cx=clamp(P.x,o.x0,o.x1),cz=clamp(P.z,o.z0,o.z1),dx=P.x-cx,dz=P.z-cz,d=Math.hypot(dx,dz);
+    if(d<r){if(d<1e-5){P.z+=r}else{P.x=cx+dx/d*r;P.z=cz+dz/d*r}}}
+  P.x=clamp(P.x,X0-4,X1+4);P.z=clamp(P.z,Z0-4,Z1+4)}
+let last=performance.now(),frame=0,slow=0,clock=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;frame++;
+  if(!paused&&LV){let f=0,s=0;if(joy){f=-joy.dy;s=joy.dx}if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;
+    if(keys.ArrowLeft)P.yaw+=1.8*dt;if(keys.ArrowRight)P.yaw-=1.8*dt;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l}
+    const sp=LV.out[2]-LV.out[0]>12?2.4:1.8,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),tx=(-sy*f+cy*s)*sp,tz=(-cy*f-sy*s)*sp;
+    P.vx+=(tx-P.vx)*Math.min(1,dt*10);P.vz+=(tz-P.vz)*Math.min(1,dt*10);P.x+=P.vx*dt;P.z+=P.vz*dt;collide();P.bob+=Math.hypot(P.vx,P.vz)*dt*5.5}
+  const spd=Math.min(1,Math.hypot(P.vx,P.vz)),bob=Math.sin(P.bob*2)*.018*spd;shake=Math.max(0,shake-dt);const sh=shake>0?(Math.random()-.5)*shake*.05:0;
+  cam.position.set(P.x+sh,1.64+bob,P.z+sh);cam.rotation.set(P.pitch+sh,P.yaw,Math.sin(P.bob)*.004,'YXZ');
+  for(const k in VM){const v=VM[k];if(v.visible){const b=v.userData.base;v.position.set(b.x+Math.sin(P.bob)*.006,b.y+bob*.6+Math.sin(clock*1.6)*.003,b.z)}}
+  for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt;const k=Math.min(1,a.t/a.dur);a.f(k,dt);if(k>=1)anims.splice(i,1)}
+  if(S.target&&!paused&&LV){marker.visible=true;const tp=new V3().setFromMatrixPosition(S.target.matrixWorld);const d=Object.values(DV).find(x=>x.g===S.target);
+    const n=d?d.n:new V3(0,0,1).applyQuaternion(S.target.getWorldQuaternion(new T.Quaternion()));const ceil=n.y<-.5;
+    marker.position.copy(tp).addScaledVector(n,ceil?0:.12).add(new V3(0,ceil?-.25:.16,0)).add(new V3(0,Math.sin(clock*4)*.02,0));marker.rotation.set(ceil?0:Math.PI,clock*2,0)}else marker.visible=false;
+  if(!paused&&frame%3===0){const o=pick(0,0);$('#cross').classList.toggle('on',!!o);const tip=$('#tip');if(o){tip.style.display='block';tip.textContent=describe(o)}else tip.style.display='none';$('#use').setAttribute('aria-disabled',o?'false':'true')}
+  if(ST.d&&$('#strip').classList.contains('show')){ST.t+=dt*ST.sp;ST.x=(Math.sin(ST.t*2.2)+1)/2;$('#mark').style.left=ST.x*100+'%'}
+  if(!LV){cam.position.set(Math.sin(clock*.1)*2,1.6,Math.cos(clock*.1)*2)}
+  R.render(scene,cam);
+  if(!paused){if(dt>1/38)slow+=dt;else slow=Math.max(0,slow-dt*.5);if(slow>2.5&&PR>1){PR=Math.max(1,PR-.25);R.setPixelRatio(PR);resize();slow=0}}}
+
+let ready=false;
+function boot(){buildVM();buildLevel(prog.unlocked);P.x=LV.start[0];P.z=LV.start[1];P.yaw=LV.start[2];S.mods=[];S.built=!!LV.panel.existing;
+  if(S.built){S.mods=LV.panel.existing.map(m=>({...m,p:m.k==='LS'?m.r:m.k,on:true}));buildMods()}
+  ready=true;$('#load').textContent='Querformat empfohlen · Ton an für Geräusche · Fortschritt wird auf diesem Gerät gespeichert';showStart();requestAnimationFrame(loop)}
+const loader=T.GLTFLoader?new T.GLTFLoader():null;
+if(loader)loader.load('assets/props.glb',g=>{prepAssets(g.scene);boot()},ev=>{if(ev.total)$('#load').textContent=`Modelle werden geladen … ${Math.round(ev.loaded/ev.total*100)} %`},err=>{console.warn('GLB',err);$('#load').textContent='Modelle nicht geladen – einfache Ersatzgrafik.';boot()});
+else boot();
+
+}

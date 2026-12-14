@@ -98,11 +98,11 @@ function applyTime(k){const t=TIMES[k]||TIMES.day;sun.intensity=t.sun;sun.color.
 
 /* ================= Blender-Modelle ================= */
 const A={};
-const ASSET_NAMES=['LS','LS_lever','LS_ind','FI','FI_lever','FI_ind','HS','HS_lever','HS_ind','LS3','LS3_lever','LS3_ind','Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet'];
+const ASSET_NAMES=['LS','LS_lever','LS_ind','FI','FI_lever','FI_ind','HS','HS_lever','HS_ind','LS3','LS3_lever','LS3_ind','Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel'];
 function prepAssets(root){
   for(const n of ASSET_NAMES){const o=root.getObjectByName(n);if(o)A[n]=o}
   for(const m of ['LS','FI','HS','LS3']){const b=A[m];if(!b)continue;const off=b.position.clone();for(const k of [m,m+'_lever',m+'_ind'])if(A[k])A[k].position.sub(off)}
-  for(const k of ['Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet'])if(A[k])A[k].position.set(0,0,0);
+  for(const k of ['Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel'])if(A[k])A[k].position.set(0,0,0);
   for(const k in A){A[k].parent&&A[k].parent.remove(A[k]);A[k].traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.envMapIntensity=.8}}})}
 }
 function inst(name,fallback){const a=A[name];if(a){const c=a.clone(true);return c}return fallback?fallback():new T.Group()}
@@ -192,13 +192,13 @@ const LEVELS=[
         {n:'Werkbank-Steckdose Garage',short:'Werkbank',type:'steck',dev:['gd']}],
   start:[-5,6,0],sunDir:[-9,3.2,5],props:'garage',par:1400},
 ];
-LEVELS.push({name:'Zweifamilienhaus – 2 Etagen',sub:'Erdgeschoss + Obergeschoss · Treppenhaus-Wechselschaltung · Steigleitung',H:2.6,out:[-6,-4,6,4],stair:{x0:-1,x1:2.4,z0:-4,z1:-3},riser:[-1.3,-3.85],
+LEVELS.push({name:'Zweifamilienhaus – 2 Etagen',sub:'Erdgeschoß + Obergeschoß · Stiegenhaus-Wechselschaltung · Steigleitung',H:2.6,out:[-6,-4,6,4],stair:{x0:-1,x1:2.4,z0:-4,z1:-3},riser:[-1.3,-3.85],
   floors:[{ext:{N:[op(-4,1.4),op(4.4,1.4)],S:[op(5,1,'door'),op(-3.5,1.4),op(1.5,1.6)],W:[op(0,1.4)],E:[op(-2,1.2)]},
            walls:[{a:[-6,0],b:[6,0],ops:[op(-3,.9,'door'),op(3.5,.9,'door')]},{a:[0,0],b:[0,4],ops:[op(2,.9,'door')]},{a:[-1,-3],b:[2.4,-3],ops:[]},{a:[2.4,-4],b:[2.4,-3],ops:[]}]},
           {ext:{N:[op(-4,1.2),op(4.6,1.2)],S:[op(-4,1.2,'winH'),op(0,1.4),op(4,1.4)],W:[op(1,1.2)],E:[op(-2,1.2)]},
            walls:[{a:[-6,0],b:[6,0],ops:[op(-3,.9,'door'),op(3,.9,'door')]},{a:[-2,0],b:[-2,4],ops:[]}],rails:[[[-1,-3],[2.4,-3]],[[-1,-4],[-1,-3]]]}],
   panel:{p:[-5,1.5,-.06],n:'-z',rows:3},
-  dev:[dv('ts1','wswitch',-1.5,1.05,-4,'+z','panel','Wechselschalter Treppe unten'),dv('ts2','wswitch',2.9,1.05,-4,'+z','ts1','Wechselschalter Treppe oben',{fl:1}),
+  dev:[dv('ts1','wswitch',-1.5,1.05,-4,'+z','panel','Wechselschalter Stiege unten'),dv('ts2','wswitch',2.9,1.05,-4,'+z','ts1','Wechselschalter Stiege oben',{fl:1}),
        {...lamp('tl',3.6,-2,'ts2'),fl:1,label:'Deckenauslass Flur OG'},
        dv('e1','double',-6,1.1,2,'+x','panel','Küche Arbeitsplatte'),dv('e2','double',-5.4,1.1,4,'-z','e1','Küche Fensterseite',{mark:1,hidden:1}),
        dv('h','stove',-1.5,.5,4,'-z','panel','Herdanschlussdose'),
@@ -206,7 +206,7 @@ LEVELS.push({name:'Zweifamilienhaus – 2 Etagen',sub:'Erdgeschoss + Obergeschos
        dv('bd','double',-5,1.1,4,'-z','panel','Bad OG Waschtisch',{fl:1}),
        dv('osw','switch',1,1.05,.06,'+z','panel','Lichtschalter Schlafen OG',{fl:1}),{...lamp('ol',2,2,'osw'),fl:1},
        dv('o1','double',6,.3,2,'-x','panel','Schlafen OG Bett',{fl:1}),dv('o2','double',3.4,.3,4,'-z','o1','Schlafen OG Schreibtisch',{fl:1,mark:1,hidden:1})],
-  jobs:[{n:'Treppenhaus: Wechselschaltung über 2 Etagen',short:'Treppe',type:'wechsel',dev:['ts1','ts2','tl'],sw:['ts1','ts2'],lamps:['tl']},
+  jobs:[{n:'Stiegenhaus: Wechselschaltung über 2 Etagen',short:'Stiege',type:'wechsel',dev:['ts1','ts2','tl'],sw:['ts1','ts2'],lamps:['tl']},
         {n:'Steckdosen Küche EG',short:'Küche',type:'steck',dev:['e1','e2']},
         {n:'Herdanschluss EG',short:'Herd',type:'herd',dev:['h']},
         {n:'Licht Wohnen EG',short:'Wohnen L.',type:'licht',dev:['esw','el'],sw:['esw'],lamps:['el']},
@@ -288,7 +288,7 @@ function buildLevel(i){
   const W=X1-X0+te*2,D=Z1-Z0+te*2,cx=(X0+X1)/2,cz=(Z0+Z1)/2;
   const FL=LV.floors||[{ext:LV.ext,walls:LV.walls}],nf=FL.length,st=LV.stair;
   FL.forEach((F,k)=>{const yb=fy(k),fl=nf>1?k:null;
-    // Boden/Decke (mit Treppenloch)
+    // Boden/Decke (mit Stiegenloch)
     slabPlanes(yb+(k?.001:0),true,M.concrete,k>0?st:null,X0-te,Z0-te,X1+te,Z1+te);
     slabPlanes(yb+H,false,M.ceil,k<nf-1?st:null,X0-te,Z0-te,X1+te,Z1+te);
     for(const[a,b,c,d]of holeRects(X0-te,Z0-te,X1+te,Z1+te,k<nf-1?st:null)){const sl=mesh(new T.BoxGeometry(c-a,.25,d-b),M.ceil);sl.position.set((a+c)/2,yb+H+.125,(b+d)/2);world.add(sl)}
@@ -322,8 +322,8 @@ function buildLevel(i){
 function hitBox(w,h,d,it,y){const m=new T.Mesh(new T.BoxGeometry(w,h,d),M.hit);m.position.y=y;m.userData.it=it;return m}
 function signMesh(text,w,col='#ffc400'){return new T.Mesh(new T.PlaneGeometry(w,.26),new T.MeshBasicMaterial({map:labelTex([text],Math.round(w*400),104,{bg:'#1b1e22',fg:col,size:58,weight:700}),toneMapped:false}))}
 function vanMesh(){const v=inst('Transporter',()=>{const q=new T.Group();const b=mesh(new T.BoxGeometry(2,2,4.8),M.white);b.position.y=1.15;q.add(b);return q});
-  const r=signMesh('ELEKTRO SPANNUNG',1.7);r.position.set(0,1.02,-2.52);r.rotation.y=Math.PI;v.add(r);
-  for(const s of[-1,1]){const l=signMesh('ELEKTRO SPANNUNG · NOTDIENST',3);l.position.set(s*1.025,1.25,.6);l.rotation.y=s*Math.PI/2;l.scale.set(1,1.4,1);v.add(l)}return v}
+  const r=signMesh('ELEKTRO SPANNUNG',1.7);r.position.set(0,1.08,-2.445);r.rotation.y=Math.PI;v.add(r);
+  for(const s of[-1,1]){const l=signMesh('ELEKTRO SPANNUNG · NOTDIENST',3);l.position.set(s*1.012,1.5,-.8);l.rotation.y=s*Math.PI/2;l.scale.set(1,1.4,1);v.add(l)}return v}
 function crateMesh(){return inst('Bierkasten',()=>{const g=new T.Group();const c=mesh(new T.BoxGeometry(.4,.3,.3),new T.MeshStandardMaterial({color:0x2f6b2a,roughness:.5}));c.position.y=.15;g.add(c);
   const bm=new T.MeshStandardMaterial({color:0x5a3410,roughness:.15});for(let i=0;i<5;i++)for(let j=0;j<4;j++){const b=mesh(new T.CylinderGeometry(.012,.03,.1,10),bm);b.position.set(-.16+i*.08,.33,-.105+j*.07);g.add(b)}return g})}
 function placeBeer([x,z]){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=.4;world.add(g);g.add(crateMesh());const c2=crateMesh();c2.position.y=.31;c2.rotation.y=.15;g.add(c2);
@@ -580,7 +580,7 @@ function moneyPop(d){const el=document.createElement('div');el.className='mpop '
   const r=$('#money').getBoundingClientRect();el.style.left=(r.left+r.width/2)+'px';el.style.top=(r.bottom+4)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1400);
   const m=$('#money');m.classList.remove('bump','dip');void m.offsetWidth;m.classList.add(d>0?'bump':'dip')}
 /* Rang: Sterne ergeben eine Karriere */
-const RANKS=[[0,'Azubi',1],[3,'Geselle',1.05],[8,'Vorarbeiter',1.1],[13,'Meister',1.15],[18,'Chef vom Ganzen',1.2]];
+const RANKS=[[0,'Lehrling',1],[3,'Geselle',1.05],[8,'Partieführer',1.1],[13,'Meister',1.15],[18,'Chef vom Ganzen',1.2]];
 const starSum=()=>Object.values(prog.stars||{}).reduce((a,b)=>a+b,0);
 const rank=(s=starSum())=>{let r=RANKS[0];for(const q of RANKS)if(s>=q[0])r=q;return r};
 
@@ -654,15 +654,15 @@ function svcNext(){const t=tk();if(!t)return null;const d=DV[t.dev],c=d.c,ls=lsO
   const e=ensureOn(c,title);if(e)return e;
   const nx=j.sw.find(id=>!(S.onBy||new Set()).has(id))||j.sw[0];return{p:5,t:S.svcTried?`Licht von beiden Schaltern schalten: ${DV[nx].label}`:`Ausprobieren: ${DV[nx].label} betätigen („Hand“)`,tg:DV[nx].g,title}}
 function next(){
-  if(LV.hub)return{p:-1,t:S.fb?'Feierabend! Bierkasten rechts – oder nächster Auftrag an der Tafel':COOP.on&&!COOP.host?'Warte auf den Chef – er wählt den Auftrag an der Tafel':'Zur Auftragstafel gehen und einen Auftrag wählen',tg:S.hubBoard,title:COOP.on?'Werkstatt · Koop':'Werkstatt'};
+  if(LV.hub)return{p:-1,t:S.fb?'Feierabend! Bierkisterl rechts – oder nächster Auftrag an der Tafel':COOP.on&&!COOP.host?'Warte auf den Chef – er wählt den Auftrag an der Tafel':'Zur Auftragstafel gehen und einen Auftrag wählen',tg:S.hubBoard,title:COOP.on?'Werkstatt · Koop':'Werkstatt'};
   if(LV.service)return svcNext();
   if(!S.built)return{p:-1,t:'Leeren Verteiler mit „Hand“ antippen und bestücken',tg:panelG,title:'Verteiler bestücken'};
   const j=job();
   if(!j){if(S.phase==='iso'){const hs=hsMod();const live=LV.jobs.some(x=>circLive(x.i));
-      if(live)return{p:-2,t:hs?'Prüfprotokoll: Hauptschalter AUS schalten':'Prüfprotokoll: FI-Schutzschalter AUS schalten',tg:(hs||S.mods.find(m=>m.k==='FI')).o.g,title:'Prüfprotokoll (DIN VDE 0100-600)'};
-      return{p:-2,t:'Isolationsmessung: „Messgerät“ am Verteiler ansetzen'+(S.pf?' (😈 Pfusch: Werte einfach ausdenken)':''),tg:panelG,title:'Prüfprotokoll (DIN VDE 0100-600)'}}
-    if(S.phase==='zs'){for(const m of ordered()){if((m.k==='HS'||m.k==='FI'||m.c!=null)&&!m.on)return{p:-2,t:`${modName(m)} einschalten`,tg:m.o.g,title:'Prüfprotokoll (DIN VDE 0100-600)'}}
-      return{p:-2,t:'Schleifenimpedanz & FI-Test: „Messgerät“ am Verteiler',tg:panelG,title:'Prüfprotokoll (DIN VDE 0100-600)'}}
+      if(live)return{p:-2,t:hs?'Prüfbefund: Hauptschalter AUS schalten':'Prüfbefund: FI-Schutzschalter AUS schalten',tg:(hs||S.mods.find(m=>m.k==='FI')).o.g,title:'Prüfbefund (ÖVE/ÖNORM E 8101)'};
+      return{p:-2,t:'Isolationsmessung: „Messgerät“ am Verteiler ansetzen'+(S.pf?' (😈 Pfusch: Werte einfach ausdenken)':''),tg:panelG,title:'Prüfbefund (ÖVE/ÖNORM E 8101)'}}
+    if(S.phase==='zs'){for(const m of ordered()){if((m.k==='HS'||m.k==='FI'||m.c!=null)&&!m.on)return{p:-2,t:`${modName(m)} einschalten`,tg:m.o.g,title:'Prüfbefund (ÖVE/ÖNORM E 8101)'}}
+      return{p:-2,t:'Schleifenimpedanz & FI-Test: „Messgerät“ am Verteiler',tg:panelG,title:'Prüfbefund (ÖVE/ÖNORM E 8101)'}}
     return null}
   const ds=j.dev.map(id=>DV[id]),ls=lsOf(j.i),lsN=`LS F${j.i+1}`;
   const f=ds.find(d=>d.fault);
@@ -681,7 +681,7 @@ function next(){
 function refresh(){money();const n=next();$('#lvlT').textContent=LV.hub?`Werkstatt · ${rank()[1]} · ${starSum()} ★`:`Level ${S.lv+1} · ${LV.name}`+(LV.service?'':job()?` · Stromkreis ${S.job+1}/${LV.jobs.length}`:'');
   if(!n){$('#jobT').textContent='Fertig';$('#jobNow').textContent='';$('#jobP').innerHTML='';S.target=null;return}
   const td=n.tg&&Object.values(DV).find(x=>x.g===n.tg),tfl=td?td.fl:S.ladder&&n.tg===S.ladder.g?S.ladder.fl:0;
-  $('#jobT').textContent=n.title||job().n;$('#jobNow').textContent=n.t+(LV.floors&&tfl!==P.fl?(tfl>P.fl?' · ⬆ im Obergeschoss – Treppe hoch':' · ⬇ im Erdgeschoss – Treppe runter'):'');
+  $('#jobT').textContent=n.title||job().n;$('#jobNow').textContent=n.t+(LV.floors&&tfl!==P.fl?(tfl>P.fl?' · ⬆ im Obergeschoß – Stiege rauf':' · ⬇ im Erdgeschoß – Stiege runter'):'');
   coopDirty();$('#jobP').innerHTML=n.p<0||LV.service?'':PH.map((p,i)=>`<li class="${i<n.p?'d':i===n.p?'c':''}">${p}</li>`).join('');S.target=n.tg}
 function shock(){die('Du hast an einer Dose unter Spannung gearbeitet. 230 V gingen quer durch deinen Körper.','Regel 1: Freischalten. Regel 3: Spannungsfreiheit feststellen – erst dann arbeiten.')}
 const heartRow=()=>[...Array(maxLives()).keys()].map(i=>`<i class="${i<S.lives?'':'x'}"></i>`).join('');
@@ -690,7 +690,7 @@ function die(why,tip){if(S.dying)return;$('#toast').className='';addStress(30);i
   const f=$('#flash');f.style.transition='none';f.style.opacity=.9;requestAnimationFrame(()=>{f.style.transition='opacity 1.6s';f.style.opacity=.35});
   shake=1.2;S.dying={t:0};paused=true;joy=null;look=null;$('#joy').style.display='none';
   setTimeout(()=>{const over=S.lives<=0;$('#deadT').textContent=over?'GEGRILLT – Schicht vorbei':'GEGRILLT!';
-    $('#deadP').textContent=why;$('#deadTip').textContent=tip;$('#deadL').innerHTML=heartRow()+`<span>${over?'Keine Leben mehr':S.lives===1?'Noch 1 Leben':'Noch '+S.lives+' Leben'} · −50 € Krankenhaus</span>`;
+    $('#deadP').textContent=why;$('#deadTip').textContent=tip;$('#deadL').innerHTML=heartRow()+`<span>${over?'Keine Leben mehr':S.lives===1?'Noch 1 Leben':'Noch '+S.lives+' Leben'} · −50 € Spital</span>`;
     $('#deadB').textContent=over?'Level neu starten':'Wieder aufstehen';ov('#dead',true)},1700)}
 $('#deadB').onclick=()=>{$('#flash').style.opacity=0;ov('#dead',false);if(S.lives<=0){S.dying=null;return startLevel(S.lv)}
   S.dying={t:1,up:0};paused=true;setTimeout(()=>{S.dying=null;paused=document.querySelector('.ov.show')!==null},900)};
@@ -721,7 +721,7 @@ function devAction(d){const t=S.tool,mine=d.c===S.job;
   if(t==='meter'){if(LV.service&&d.stage===3){if(devLive(d))return toast('Isolationsmessung nur spannungsfrei! Erst den LS ausschalten.','bad');
       const tt=tk();if(tt&&tt.type==='npe'&&d.id===tt.dev&&d.fault){S.svcFound=true;sfx.bad();toast('Isolation N–PE: 0,00 MΩ! N und PE sind vertauscht – Strom fließt über PE zurück, deshalb löst der FI aus.','bad');return refresh()}
       return toast('Isolationsmessung 500 V: > 500 MΩ ✓ – hier ist alles in Ordnung.')}
-    return toast(d.stage===3&&devLive(d)?`Messgerät: ${FIVE.has(d.kind)?'400':'230'} V AC · Für das Prüfprotokoll am Verteiler messen.`:'Messgerät: 0,0 V')}
+    return toast(d.stage===3&&devLive(d)?`Messgerät: ${FIVE.has(d.kind)?'400':'230'} V AC · Für den Prüfbefund am Verteiler messen.`:'Messgerät: 0,0 V')}
   if(t==='hand'){if(SWK.has(d.kind)&&d.stage===3)return pressSwitch(d);if(d.kind==='pir')return toast('Der Bewegungsmelder schaltet von selbst – davor vorbeilaufen.');return toast('Wähle unten ein Werkzeug.')}
   if(!mine&&d.stage<3)return toast(d.c>S.job?'Das kommt in einem späteren Stromkreis dran.':'Schon erledigt.');
   if(t==='drill'){if(d.stage>-1)return toast(d.kind==='lamp'?'Deckenauslass ist vorhanden.':'Hier sitzt schon eine Dose.');
@@ -765,7 +765,7 @@ function payFor(j){return{herd:260,wallbox:380,inverter:340,pir:240,kreuz:300}[j
 function plaster(j){j.dev.forEach(id=>{const c=DV[id].cab;if(!c)return;c.m.material=M.patch;c.m.scale.set(1,1,1);c.clips.forEach(([,k])=>k.visible=false)})}
 function complete(msg){if(LV.service)return completeTicket(msg);const j=job(),pay=Math.round(payFor(j)*rank()[2]);confetti(60);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);const pl=j.dev.some(id=>DV[id].cab);
   toast(`${msg}  ·  +${pay} €`+(pl?' · Schlitze verputzt':''),'good');setTimeout(()=>plaster(j),900);S.job++;S.onBy=null;
-  if(!job()){S.phase='iso';setTimeout(()=>toast('Alle Stromkreise fertig – jetzt das Prüfprotokoll.'),3200)}refresh()}
+  if(!job()){S.phase='iso';setTimeout(()=>toast('Alle Stromkreise fertig – jetzt der Prüfbefund.'),3200)}refresh()}
 function setupTicket(t){const d=DV[t.dev];if(t.map){d.map={...t.map};d.fault=t.type==='npe'}if(t.type==='loose')d.loose=true;updLamps()}
 function completeTicket(msg){const pay=Math.round(140*rank()[2]);confetti(60);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);toast(`${msg}  ·  +${pay} €`,'good');
   Object.assign(S,{tk:S.tk+1,onBy:null,svcFound:false,svcCirc:null,svcSeen:false,svcTried:false});
@@ -865,10 +865,10 @@ $('#fOk').onclick=()=>{const er=validate(FB.mods);if(er.length){sfx.bad();$('#fE
   S.mods=FB.mods.map(m=>({...m,on:m.k==='FI'}));S.built=true;buildMods();ov('#fbox',false);sfx.win();toast(`Verteiler bestückt ✓ Phasenschiene, N- und PE-Klemmen verdrahtet. Material: −${cost} €`,'good');refresh()};
 $('#fX').onclick=()=>ov('#fbox',false);
 
-/* ================= Prüfprotokoll ================= */
+/* ================= Prüfbefund ================= */
 function measurable(){const live=LV.jobs.some(x=>circLive(x.i));if(S.phase==='iso')return!live;if(S.phase==='zs')return S.mods.every(m=>!(m.k==='HS'||m.k==='FI'||m.c!=null)||m.on);return false}
-function meter(){if(S.phase!=='iso'&&S.phase!=='zs')return toast('Messgerät: Prüfprotokoll erst, wenn alle Stromkreise fertig sind.');
-  if(S.pf&&S.phase==='iso'){S.pfusch.push({k:'proto',save:40,l:'Prüfprotokoll mit ausgedachten Werten'});toast('😈 Messen? Ach was. Du schreibst „alles ≥ 999 MΩ“ ins Protokoll und unterschreibst schwungvoll.','bad');S.phase='done';return setTimeout(finishLevel,1600)}
+function meter(){if(S.phase!=='iso'&&S.phase!=='zs')return toast('Messgerät: Prüfbefund erst, wenn alle Stromkreise fertig sind.');
+  if(S.pf&&S.phase==='iso'){S.pfusch.push({k:'proto',save:40,l:'Prüfbefund mit ausgedachten Werten'});toast('😈 Messen? Ach was. Du schreibst „alles ≥ 999 MΩ“ ins Protokoll und unterschreibst schwungvoll.','bad');S.phase='done';return setTimeout(finishLevel,1600)}
   const live=LV.jobs.some(x=>circLive(x.i));
   if(S.phase==='iso'){if(live)return toast('Isolationsmessung nur spannungsfrei! Erst ausschalten.','bad');return runMess('iso')}
   for(const m of S.mods)if((m.k==='HS'||m.k==='FI'||m.c!=null)&&!m.on)return toast(`Für Zs/FI-Test muss alles eingeschaltet sein: ${modName(m)}.`,'bad');
@@ -920,7 +920,7 @@ $('#lvls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* Werkstatt-Shop */
 const SHOP=[{k:'strip',n:'Automatik-Abisolierzange',d:'Ein Schnitt statt zwei, größerer Treffbereich',c:180},{k:'drill',n:'Profi-Bohrhammer',d:'Dosen in halber Zeit gebohrt',c:140},
   {k:'reel',n:'Kabelabroller',d:'Kabel doppelt so schnell gezogen',c:90},{k:'wago',n:'Wago-Großpackung',d:'Wago-Klemmen gratis – nie wieder Lüsterklemmen',c:120},
-  {k:'box',n:'Brotzeitbox XXL',d:'4 statt 2 Brotzeiten pro Auftrag',c:80},{k:'radio',n:'Baustellenradio',d:'Stress steigt 40 % langsamer',c:110},{k:'tuning',n:'Transporter-Tuning',d:'Schneller und lenkt besser',c:160},{k:'aid',n:'Erste-Hilfe-Kasten',d:'4 statt 3 Leben pro Einsatz',c:250},{k:'lamp',n:'LED-Stirnlampe Pro',d:'Heller und weiter – für Nachtschichten',c:70}];
+  {k:'box',n:'Jausenbox XXL',d:'4 statt 2 Jausen pro Auftrag',c:80},{k:'radio',n:'Baustellenradio',d:'Stress steigt 40 % langsamer',c:110},{k:'tuning',n:'Transporter-Tuning',d:'Schneller und lenkt besser',c:160},{k:'aid',n:'Erste-Hilfe-Kasten',d:'4 statt 3 Leben pro Einsatz',c:250},{k:'lamp',n:'LED-Stirnlampe Pro',d:'Heller und weiter – für Nachtschichten',c:70}];
 function drawShop(){$('#shopM').textContent=`Kontostand: ${prog.money||0} €`;
   $('#shopL').innerHTML=SHOP.map(u=>`<button data-u="${u.k}" ${UP(u.k)||(prog.money||0)<u.c?'disabled':''} class="${UP(u.k)?'on':''}"><b>${u.n}</b>${u.d}<br><em>${UP(u.k)?'✓ gekauft':u.c+' €'}</em></button>`).join('')}
 $('#shopL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const u=SHOP.find(x=>x.k===b.dataset.u);prog.money-=u.c;prog.up[u.k]=1;saveProg();S.money=prog.money;sfx.win();drawShop();refresh()});
@@ -940,27 +940,27 @@ function enterHub(){MODE='hub';clearDrive();cableCount=0;anims.length=0;buildLev
   P.x=0;P.z=2.2;P.yaw=0;P.pitch=.02;P.fl=0;P.y=0;P.vx=P.vz=0;headOn(false);setTool('hand');$('#flash').style.opacity=0;
   document.body.classList.remove('menu','drive');document.body.classList.add('hub');['#start','#board','#end','#shop','#dead','#menu'].forEach(x=>ov(x,false));paused=false;
   updHubBoard();refresh();if(COOP.on&&COOP.host)coopSend({t:'hub'});
-  toast(S.fb?'Feierabend in der Werkstatt. Der Bierkasten steht rechts hinten.':'Werkstatt. Auftragstafel vorne, Material links, Kaffee und Koop-Funk rechts, Transporter draußen.')}
+  toast(S.fb?'Feierabend in der Werkstatt. Das Bierkisterl steht rechts hinten.':'Werkstatt. Auftragstafel vorne, Material links, Kaffee und Koop-Funk rechts, Transporter draußen.')}
 function goLevel(i){if(COOP.on&&COOP.host)coopSend({t:'start',lv:i});
-  if(S.drunk>5){prog.money=(prog.money||0)-30;saveProg();toast('Du hast eine Fahne – der Azubi fährt den Transporter. Taxi-Rückfahrt für dich: −30 €. Dafür steigst du gestresst aus.','bad');return setTimeout(()=>startLevel(i,{stress:30}),1800)}
+  if(S.drunk>5){prog.money=(prog.money||0)-30;saveProg();toast('Du hast eine Fahne – der Lehrling fährt den Transporter. Taxi-Rückfahrt für dich: −30 €. Dafür steigst du gestresst aus.','bad');return setTimeout(()=>startLevel(i,{stress:30}),1800)}
   startDrive(i)}
 function hubAction(a){sfx.click();
   if(a==='board'||a==='van'){if(COOP.on&&!COOP.host)return toast('Der Chef (Gastgeber) wählt den Auftrag. Warte auf ihn.');return openBoard()}
   if(a==='shop'){drawShop();return ov('#shop',true)}
   if(a==='beer'){S.drunk=(S.drunk||0)+30;prog.beers=(prog.beers||0)+1;saveProg();sfx.beer();const n=prog.beers;
-    return toast(n===1?'Zisch! Das erste Feierabendbier. Du hast es dir verdient. 🍺':n%5===0?`Bier Nr. ${n}. Der Chef hängt einen Zettel an den Kasten: „Wer trinkt, zahlt ein!“`:['Prost! Die Kollegen erzählen zum fünften Mal die Geschichte vom Stromschlag am Weidezaun.','Zisch. Ab jetzt fährt der Azubi.','Noch eins? Der Kasten wird erstaunlich schnell leer.'][n%3])}
+    return toast(n===1?'Zisch! Das erste Feierabendbier. Du hast es dir verdient. 🍺':n%5===0?`Bier Nr. ${n}. Der Chef hängt einen Zettel ans Kisterl: „Wer trinkt, zahlt ein!“`:['Prost! Die Kollegen erzählen zum fünften Mal die Geschichte vom Stromschlag am Weidezaun.','Zisch. Ab jetzt fährt der Azubi.','Noch eins? Der Kasten wird erstaunlich schnell leer.'][n%3])}
   if(a==='coffee'){S.coffee=1;tone(200,.6,'sawtooth',.03);nz(1,.15,800,.6);return toast('Kaffee aus der Maschine, die seit 1998 nicht entkalkt wurde ☕ Nächster Auftrag: −20 Stress.','good')}
   if(a==='radio')return openCoop()}
-/* ================= Stress, Brotzeit, Bier ================= */
+/* ================= Stress, Jause, Bier ================= */
 function updStress(){$('#stressB').style.width=(S.stress||0)+'%';$('#stressW').classList.toggle('hi',S.stress>70);$('#snack small').textContent=S.snacks;
   $('#promille').textContent=S.drunk>0?`${fmt(Math.min(1.8,.3+S.drunk/80),1)} ‰`:''}
 function addStress(v){if(MODE!=='level')return;S.stress=clamp((S.stress||0)+v*(v>0&&UP('radio')?.6:1)*(v>0&&S.drunk>0?.5:1),0,100);updStress();if(S.stress>=100&&!S.melt)meltdown()}
 function meltdown(){S.melt=true;{const p=camFwd(.5);p.y+=.12;for(let i=0;i<6;i++)setTimeout(()=>burst('dust',p,{n:12,col:0xf0f0f0,spd:.7,up:2,grav:1.2,drag:1.2,life:2,r:.3}),i*350)}S.busy=true;sfx.bad();buzz([200,100,200]);shake=1;const f=$('#flash');f.style.background='#ff8a00';f.style.transition='none';f.style.opacity=.5;requestAnimationFrame(()=>{f.style.transition='opacity 2s';f.style.opacity=0});
   toast('😤 NERVENZUSAMMENBRUCH! Du wirfst den Schraubendreher quer durch den Raum und brüllst die Wand an. 30 s Zwangspause.','bad');
   setTimeout(()=>{S.busy=false;S.melt=false;S.stress=55;S.t+=30;f.style.background='';updStress();toast('Durchatmen. Weiter geht’s.')},4000)}
-$('#snack').onclick=()=>{if(MODE!=='level'||paused||S.busy)return;if(S.snacks<=0)return toast('Brotzeitbox leer. Mehr gibt’s im Werkstatt-Shop (Brotzeitbox XXL).');
+$('#snack').onclick=()=>{if(MODE!=='level'||paused||S.busy)return;if(S.snacks<=0)return toast('Jausenbox leer. Mehr gibt’s im Werkstatt-Shop (Jausenbox XXL).');
   S.snacks--;S.stress=Math.max(0,S.stress-45);S.t+=20;sfx.munch();updStress();
-  toast(['Leberkässemmel mit süßem Senf. Die Welt ist wieder in Ordnung. (−45 Stress, +20 s)','Wurstsemmel und ein Schluck aus der Thermoskanne. Durchatmen. (−45 Stress, +20 s)','Mamas Schnitzelbrot. Der Kollege ist neidisch. (−45 Stress, +20 s)'][S.snacks%3],'good')};
+  toast(['Leberkässemmel mit Gurkerl. Die Welt ist wieder in Ordnung. (−45 Stress, +20 s)','Extrawurstsemmel und ein Schluck aus der Thermoskanne. Durchatmen. (−45 Stress, +20 s)','Mamas Schnitzelbrot. Der Kollege ist neidisch. (−45 Stress, +20 s)'][S.snacks%3],'good')};
 $('#pfusch').onclick=()=>{if(MODE!=='level')return;S.pf=!S.pf;$('#pfusch').classList.toggle('on',S.pf);sfx.click();
   toast(S.pf?'😈 Pfusch-Modus AN: Kabel quer über die Decke, Lüsterklemmen aus der Restekiste, Protokoll ausdenken. Billiger und schneller – solange Prüfer Pingelig nichts merkt.':'Pfusch-Modus aus. Wieder nach VDE.',S.pf?'bad':'');refresh()};
 function drinkBeer(){if(MODE!=='level')return;S.beers++;{const p=camFwd(.5);p.y-=.18;burst('dust',p,{n:30,col:0xfff8e8,spd:.5,up:1.5,grav:-.8,drag:2,life:1.2,r:.08})}S.drunk=Math.min(170,(S.drunk||0)+60);S.stress=Math.max(0,S.stress-50);sfx.beer();updStress();
@@ -970,8 +970,8 @@ function drinkBeer(){if(MODE!=='level')return;S.beers++;{const p=camFwd(.5);p.y-
 const DR={};
 const OBT=[{k:'car',w:1.9,l:4.3,cost:40,st:12,msg:['Rums! Parkendes Auto gestreift. Zettel an die Scheibe: −40 €','Außenspiegel ab. Der gehörte natürlich einem Anwalt. −40 €']},
   {k:'cones',w:2.6,l:.7,cost:10,st:8,msg:['Baustellenhütchen umgenietet. Die Kollegen vom Tiefbau winken – mit dem Mittelfinger. −10 €']},
-  {k:'bin',w:.8,l:.8,cost:15,st:8,msg:['Mülltonne erwischt. Der Biomüll klebt jetzt an der Windschutzscheibe. −15 €']},
-  {k:'granny',w:1,l:1,cost:0,st:20,msg:['Vollbremsung! Rentnerin mit Rollator: „Ihr Handwerker immer!“ – und haut mit der Handtasche aufs Blech.']},
+  {k:'bin',w:.8,l:.8,cost:15,st:8,msg:['Mistkübel erwischt. Der Biomüll klebt jetzt an der Windschutzscheibe. −15 €']},
+  {k:'granny',w:1,l:1,cost:0,st:20,msg:['Vollbremsung! Pensionistin mit Rollator: „Ihr Handwerker immer!“ – und haut mit der Handtasche aufs Blech.']},
   {k:'bike',w:.8,l:1.8,cost:10,st:12,msg:['Radfahrer klopft aufs Dach und hält dir einen Vortrag über 1,5 m Abstand. −10 €']}];
 const ONC={k:'onc',w:1.9,l:4.3,cost:60,st:18,msg:['FRONTAL! Gegenverkehr. Der andere Fahrer zeigt dir einen Vogel, die Versicherung zeigt dir die Rechnung. −60 €','Spiegel an Spiegel – klack. Der SUV-Fahrer brüllt was von „Handwerkern“. −60 €']};
 function streetProps(len,r,night){const pm=new T.MeshStandardMaterial({color:0x3c4146,roughness:.5,metalness:.6}),lm=new T.MeshStandardMaterial({color:0xfff1c8,emissive:0xffe2a0,emissiveIntensity:night?2.2:.15});
@@ -1027,6 +1027,7 @@ function obMesh(k,r){const g=new T.Group();
     c.traverse(o=>{if(o.isMesh&&o.material&&/Autolack/.test(o.material.name||'')){o.material=o.material.clone();o.material.color=col}});g.add(c)}
   else if(k==='cones'){for(let i=0;i<4;i++){const c=inst('Pylon',()=>{const q=new T.Group();const p=mesh(new T.ConeGeometry(.16,.55,20),new T.MeshStandardMaterial({color:0xff5a0a,roughness:.5}));p.position.y=.28;q.add(p);return q});c.position.x=-1.05+i*.7;g.add(c)}
     const bar=mesh(new T.BoxGeometry(2.4,.12,.04),new T.MeshStandardMaterial({color:0xd8261c,roughness:.5}));bar.position.y=.75;g.add(bar)}
+  else if((k==='bin'||k==='granny'||k==='bike')&&A[{bin:'Mistkuebel',granny:'Oma',bike:'Radfahrer'}[k]]){const c=inst({bin:'Mistkuebel',granny:'Oma',bike:'Radfahrer'}[k]);if(k==='bike')c.rotation.y=Math.PI;if(k==='bin')c.rotation.y=r()*6.3;g.add(c)}
   else if(k==='bin'){const b=mesh(new T.CylinderGeometry(.34,.3,1.05,20),new T.MeshStandardMaterial({color:r()<.5?0x2b6e35:0x5a5d61,roughness:.6}));b.position.y=.52;g.add(b);const l=mesh(new T.BoxGeometry(.75,.06,.75),M.dark);l.position.y=1.07;g.add(l)}
   else if(k==='granny'){const coat=new T.MeshStandardMaterial({color:0x7a3c8f,roughness:.8});const b=mesh(new T.CylinderGeometry(.2,.28,1.1,14),coat);b.position.y=.6;g.add(b);
     const h=mesh(new T.SphereGeometry(.13,16,12),new T.MeshStandardMaterial({color:0xe9b99a,roughness:.7}));h.position.y=1.3;g.add(h);const hair=mesh(new T.SphereGeometry(.14,16,10,0,7,0,1.4),new T.MeshStandardMaterial({color:0xeeeeee,roughness:.9}));hair.position.y=1.33;g.add(hair);
@@ -1035,7 +1036,9 @@ function obMesh(k,r){const g=new T.Group();
   else if(k==='bike'){[-.55,.55].forEach(z=>{const w=mesh(new T.TorusGeometry(.33,.03,8,24),M.black);w.rotation.y=Math.PI/2;w.position.set(0,.34,z);g.add(w)});const fr=mesh(new T.BoxGeometry(.05,.05,1.1),M.red);fr.position.y=.6;g.add(fr);
     const rider=mesh(new T.CylinderGeometry(.18,.2,.8,12),new T.MeshStandardMaterial({color:0xf2e600,roughness:.6}));rider.position.set(0,1.15,.1);rider.rotation.x=-.4;g.add(rider);const hd=mesh(new T.SphereGeometry(.15,14,10),new T.MeshStandardMaterial({color:0x2a7de1,roughness:.4}));hd.position.set(0,1.6,-.1);g.add(hd)}
   else if(k==='coffee'){const c=mesh(new T.CylinderGeometry(.18,.13,.45,16),new T.MeshStandardMaterial({color:0xf3efe6,roughness:.5}));c.position.y=1;g.add(c);const lid=mesh(new T.CylinderGeometry(.19,.19,.06,16),M.dark);lid.position.y=1.25;g.add(lid);g.userData.spin=1}
-  else if(k==='brez'){const t=mesh(new T.TorusGeometry(.22,.07,10,24),new T.MeshStandardMaterial({color:0x8a4a1a,roughness:.5}));t.position.y=1;g.add(t);g.userData.spin=1}
+  else if(k==='brez'){const q=new T.Group();q.position.y=1;g.add(q);const kg=new T.SphereGeometry(.1,18,12);kg.scale(1,.8,2.6);const t=mesh(kg,new T.MeshStandardMaterial({color:0x7a4518,roughness:.55}));q.add(t);
+    const sm=new T.MeshStandardMaterial({color:0xe8dcc0,roughness:.8});for(let i=0;i<26;i++){const sd=mesh(new T.SphereGeometry(.012,6,4),sm);const a=Math.random()*Math.PI,z=(Math.random()-.5)*.44;const rr=Math.sqrt(Math.max(0,1-(z/.26)**2));sd.position.set(Math.cos(a)*.1*rr,Math.sin(a)*.08*rr,z);q.add(sd)}
+    for(let i=0;i<3;i++){const c=mesh(new T.BoxGeometry(.16,.012,.02),new T.MeshStandardMaterial({color:0xc89a5a,roughness:.7}));c.position.set(0,.078,-.12+i*.12);c.rotation.y=.5;q.add(c)}g.userData.spin=1}
   return g}
 function house(x,z,r,night){const w=6+r()*3,d=7+r()*2,h=3+r()*3.5,g=new T.Group();g.position.set(x,0,z);world.add(g);
   const m=new T.MeshStandardMaterial({map:texPlaster.map,color:new T.Color().setHSL(.05+r()*.12,.25+r()*.3,.72+r()*.15),roughness:1});
@@ -1070,11 +1073,11 @@ function driveStep(dt){if(!DR.on)return;const D=DR;
     const vt=UP('tuning')?19:15;D.v+=(vt-D.v)*Math.min(1,dt*.7);D.z+=D.v*dt;D.t+=dt;const px=D.x;D.x+=(D.tx-D.x)*Math.min(1,dt*(UP('tuning')?5:3.2));D.steer=(D.x-px)/Math.max(dt,1e-3);
     for(const[d,m]of RADIO)if(D.z>d&&!D.said[d]){D.said[d]=1;toast(m)}
     const vz=-D.z;
-    for(const o of D.obs){const u=o.g.userData;if(u.vz&&!o.hit){o.z+=u.vz*dt;o.g.position.z=o.z}if(u.vx&&!o.hit){o.x+=u.vx*dt;if(Math.abs(o.x)>3.2)u.vx*=-1;o.g.position.x=o.x}if(u.spin)o.g.rotation.y+=dt*2;
+    for(const o of D.obs){const u=o.g.userData;if(u.vz&&!o.hit){o.z+=u.vz*dt;o.g.position.z=o.z}if(u.vx&&!o.hit){o.x+=u.vx*dt;if(Math.abs(o.x)>3.2)u.vx*=-1;o.g.position.x=o.x;if(o.k==='granny'&&o.g.children[0])o.g.children[0].rotation.y=u.vx>0?Math.PI/2:-Math.PI/2}if(u.spin)o.g.rotation.y+=dt*2;
       if(o.hit){if(u.fly){u.fly+=dt;o.g.position.y=Math.max(0,o.g.position.y+u.vy*dt);u.vy-=9.8*dt;o.g.rotation.x+=dt*4;o.g.position.x+=u.vx2*dt}continue}
       if(!o.pick&&!o.passed&&o.z>vz+o.l/2+2.3){o.passed=true;const gap=Math.abs(o.x-D.x)-(o.w/2+.95);if(gap<.6){D.near++;D.st-=4;sfx.whoosh();toast(['Knapp! 😎 (−4 Stress)','Das waren zwei Zentimeter. Profi.','Der Lack hat gezittert, das Blech nicht.','Wie im Film! 🎬'][D.near%4],'good')}}
       if(Math.abs(o.z-vz)<o.l/2+2.3&&Math.abs(o.x-D.x)<o.w/2+.95){o.hit=true;
-        const op=new V3(o.x,.8,o.z);if(o.pick){burst('spark',op,{n:40,col:[0xffd84a,0xffffff],spd:2.5,grav:-1,life:.8,r:.3});o.g.visible=false;sfx.ok();if(o.k==='coffee'){D.st-=15;toast('Coffee to go vom Bäcker geschnappt ☕ (−15 Stress)','good')}else{D.snack=(D.snack||0)+1;toast('Brezn vom Bäcker eingesammelt 🥨 (+1 Brotzeit)','good')}continue}
+        const op=new V3(o.x,.8,o.z);if(o.pick){burst('spark',op,{n:40,col:[0xffd84a,0xffffff],spd:2.5,grav:-1,life:.8,r:.3});o.g.visible=false;sfx.ok();if(o.k==='coffee'){D.st-=15;toast('Einen Verlängerten vom Bäcker geschnappt ☕ (−15 Stress)','good')}else{D.snack=(D.snack||0)+1;toast('Kornspitz vom Bäcker eingesammelt 🥖 (+1 Jause)','good')}continue}
         D.crash++;D.v*=.3;shake=.9;sfx.crash();burst('dust',op,{n:40,col:{car:0x555555,onc:0x555555,cones:0xff6a1a,bin:0x3c6b3a,granny:0xbba0c8,bike:0xf2e600}[o.k],vary:.2,spd:4,up:.8,life:1.4,r:.5});burst('spark',op,{n:30,col:[0xfff0b0,0xffffff],spd:5,life:.4});buzz([120,50,120]);D.st+=o.st;if(o.cost){S.money-=o.cost;prog.money=S.money;saveProg();money()}toast(o.msg[D.crash%o.msg.length],'bad');
         if(o.k==='onc'){u.vz=0}else if(o.k!=='car'){u.fly=.01;u.vy=4;u.vx2=(o.x-D.x>=0?1:-1)*3}}}
     $('#dBar').style.width=clamp(D.z/D.len)*100+'%';$('#dInfo').textContent=`${D.crash} ${D.crash===1?'Delle':'Dellen'} · ${D.near} knapp`;engine(D.v);$('#dTime').textContent=fmtT(D.t);
@@ -1172,7 +1175,7 @@ function pick(nx,ny){ray.setFromCamera({x:nx,y:ny},cam);const h=ray.intersectObj
 function tapAt(x,y){const o=pick(x/innerWidth*2-1,-(y/innerHeight)*2+1);if(o)interact(o)}
 function useCenter(){if(paused||MODE==='drive')return;ac();const o=pick(0,0);if(o)interact(o)}
 $('#use').addEventListener('click',useCenter);
-function describe(o){const it=o.userData.it;if(it.type==='hub')return HUBN[it.a];if(it.type==='beer')return'Bierkasten vom Kunden';if(it.type==='mod'){const m=S.mods[it.i];return`${modName(m)} · ${m.on?'EIN':'AUS'}`}
+function describe(o){const it=o.userData.it;if(it.type==='hub')return HUBN[it.a];if(it.type==='beer')return'Bierkisterl vom Kunden';if(it.type==='mod'){const m=S.mods[it.i];return`${modName(m)} · ${m.on?'EIN':'AUS'}`}
   if(it.type==='panel')return S.built?'Verteiler':'Verteiler (leer)';const d=DV[it.id];return`${d.label} · ${LV.service?'in Betrieb':d.stage===-1&&d.scanned?'geprüft':['markiert','leer','Kabel','abisoliert','montiert'][d.stage+1]}`}
 function openMenu(){if($('#start').classList.contains('show')||document.querySelector('.ov.show'))return;ov('#menu',true)}
 $('#pause').onclick=openMenu;$('#resume').onclick=()=>ov('#menu',false);$('#toMenu').onclick=()=>{ov('#menu',false);enterHub()};

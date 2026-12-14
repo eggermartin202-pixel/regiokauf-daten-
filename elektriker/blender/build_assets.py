@@ -183,5 +183,96 @@ def coil():
     place(o,1.6)
 coil()
 
+# ---------- v4: Außenbereich, Wallbox, PV, Leiter, Auto ----------
+def emat(name,col,strength):
+    m=mat(name,col,.3);b=m.node_tree.nodes['Principled BSDF']
+    b.inputs['Emission Color'].default_value=(*col,1);b.inputs['Emission Strength'].default_value=strength;return m
+ANTH=mat('Anthrazit',srgb('#2c3034'),.35,.3)
+LGREY=mat('Lichtgrau',srgb('#a9aeb2'),.45)
+ALU=mat('Aluminium',srgb('#c9ccd0'),.32,.9)
+ORANGE=mat('Leiter orange',srgb('#e2701d'),.5)
+OPAL=mat('Opalglas',srgb('#f4efe4'),.15)
+LENS=mat('Fresnellinse',srgb('#f6f3ea'),.12)
+PAINT=mat('Autolack',srgb('#2d4f6e'),.18,.55,coat=1.)
+CARGL=mat('Autoglas',srgb('#11181d'),.05,.2)
+LEDG=emat('LED gruen',srgb('#40ff90'),6.)
+LEDW=emat('Scheinwerfer',srgb('#fff6e0'),2.)
+TAIL=emat('Rueckleuchte',srgb('#c0100c'),1.5)
+
+def wallbox():
+    p=[box(.3,.12,.4,(0,-.06,0),ANTH,.03,6),
+       box(.25,.012,.32,(0,-.124,.02),WHITE,.018,5),
+       box(.13,.006,.012,(0,-.131,.13),LEDG,.003),
+       box(.06,.004,.02,(0,-.131,-.07),DARK,.004),
+       cyl(.04,.05,(0,-.12,-.15),DARK,'Y',bev=.006,v=40),
+       cyl(.029,.08,(0,-.16,-.15),RUB,'Y',bev=.004,v=32)]
+    p.append(box(.03,.03,.05,(.1,-.05,-.215),DARK,.006))
+    o=join([x for x in p if x],'Wallbox');place(o,2.0)
+wallbox()
+def inverter():
+    p=[box(.42,.15,.52,(0,-.075,0),WHITE,.02,5),
+       box(.38,.006,.06,(0,-.152,.2),ANTH,.004),
+       box(.1,.004,.05,(0,-.156,.11),GLASS,.004),
+       box(.006,.004,.006,(.07,-.156,.13),LEDG,0)]
+    for k in range(7): p.append(box(.36,.02,.012,(0,-.15,-.03-k*.028),WHITE2,.003))
+    for i,x in enumerate((-.14,-.1,-.06,-.02,.06,.13)): p.append(cyl(.012 if i<4 else .016,.04,(x,-.07,-.28),DARK,'Z',bev=.002))
+    o=join(p,'Wechselrichter');place(o,2.6)
+inverter()
+def pir():
+    p=[box(.08,.035,.1,(0,-.0175,0),WHITE,.012,5),box(.07,.01,.02,(0,-.036,.035),WHITE2,.004)]
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.032,location=(0,-.035,-.012),segments=40,ring_count=20);s=bpy.context.active_object;s.scale=(1,.85,1);finish(s,LENS)
+    sel(s);bpy.ops.object.transform_apply(scale=True,rotation=False,location=False)
+    for k in range(6): p.append(box(.062,.002,.0015,(0,-.064+abs(k-2.5)*.002,-.03+k*.0075),LENS,0))
+    o=join(p+[s],'Bewegungsmelder');place(o,3.0)
+pir()
+def ext():
+    p=[box(.09,.045,.1,(0,-.0225,0),LGREY,.01,5),
+       box(.08,.012,.084,(0,-.051,-.004),LGREY,.012,5),
+       cyl(.005,.07,(0,-.05,.04),LGREY,'X',bev=.001),
+       box(.04,.004,.012,(0,-.058,.0),WHITE2,.003)]
+    o=join(p,'Aussensteckdose');place(o,3.2)
+ext()
+def wlamp():
+    p=[box(.14,.09,.2,(0,-.045,0),ANTH,.012,4),
+       box(.17,.11,.02,(0,-.055,.11),ANTH,.006),
+       box(.108,.006,.138,(0,-.088,0),OPAL,.004)]
+    for x in (-.06,.06): p.append(box(.01,.008,.17,(x,-.092,0),ANTH,.002))
+    o=join(p,'Wandleuchte');place(o,3.45)
+wlamp()
+def finder():
+    p=[box(.065,.028,.14,(0,0,0),YEL,.012,5),
+       box(.045,.004,.032,(0,-.014,.035),GLASS,.003),
+       box(.055,.006,.05,(0,-.012,-.04),RUB,.004),
+       cyl(.022,.006,(0,-.014,-.005),DARK,'Y',v=48)]
+    for i in range(3): p.append(box(.012,.003,.006,(-.016+i*.016,-.016,.0),RED if i==0 else DARK,.001))
+    o=join(p,'W_Sucher');place(o,1.75)
+finder()
+def ladder():
+    p=[]
+    for s in (-1,1):
+        for x in (-.21,.21): p.append(box(.045,.03,.86,(x,s*.1,.42),ALU,.004,rot=(s*.24,0,0)))
+        for x in (-.21,.21): p.append(box(.05,.05,.03,(x,s*.2,.015),RUB,.006))
+    for k in range(3):
+        z=.2+k*.21;p.append(box(.42,.09,.022,(0,-.2+z/.82*.19,z),ALU,.003))
+    p.append(box(.46,.3,.04,(0,0,.82),ORANGE,.008))
+    p.append(box(.36,.01,.004,(0,.12,.5),ALU,0))
+    o=join(p,'Stehleiter');place(o,4.0)
+ladder()
+def car():
+    p=[box(1.8,4.3,.56,(0,0,.52),PAINT,.14,6),
+       box(1.56,2.2,.52,(0,.25,1.02),CARGL,.16,6),
+       box(1.6,1.2,.05,(0,.4,1.27),PAINT,.04,4)]
+    for x in (-.82,.82):
+        for y in (-1.38,1.4):
+            p.append(cyl(.34,.24,(x,y,.34),RUB,'X',bev=.05,v=48))
+            p.append(cyl(.21,.25,(x,y,.34),STEEL,'X',bev=.01,v=40))
+    for x in (-.62,.62):
+        p.append(box(.34,.04,.1,(x,-2.15,.66),LEDW,.02))
+        p.append(box(.36,.04,.08,(x,2.15,.7),TAIL,.02))
+    p.append(box(1.0,.04,.16,(0,2.16,.45),DARK,.01))
+    p.append(box(.9,.05,.18,(0,-2.16,.48),DARK,.02))
+    o=join(p,'Auto');place(o,6.0)
+car()
+
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_apply=True,export_yup=True,export_materials='EXPORT')
 print('OK',OUT,os.path.getsize(OUT))

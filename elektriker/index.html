@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Unter Spannung – Elektriker-Simulator</title>
-<meta name="claude:search" content="3D-Elektriker-Simulator fürs Handy im Browser mit vier Levels, die von einem Altbauzimmer über eine Wohnung und ein Einfamilienhaus bis zur Büroetage wachsen. Man bestückt den Sicherungskasten selbst mit Hauptschalter, FI und Leitungsschutzschaltern, setzt Dosen mit dem Bohrer, verlegt Kabel, klemmt Steckdosen, Aus- und Wechselschalter, Leuchten und Herdanschluss an und erstellt am Ende ein Prüfprotokoll. Handwerker-Simulation, Baustellen-Spiel.">
+<meta name="claude:search" content="3D-Elektriker-Simulator fürs Handy im Browser mit sechs Levels: Altbauzimmer, Wohnung, Einfamilienhaus, Büroetage, Haus mit Garage, Wallbox und PV-Wechselrichter in der Abenddämmerung und eine nächtliche Kundendienst-Schicht mit Fehlersuche. Man sucht verdeckte Leitungen, bestückt den Sicherungskasten mit FI Typ B, bohrt Dosen, verlegt Kabel, klemmt Kreuzschaltung und Bewegungsmelder, stellt die Leiter auf und erstellt ein Prüfprotokoll. Mit Leben, Zeitwertung, Sternen und Werkstatt-Shop. Handwerker-Simulation, Baustellen-Spiel.">
 <meta name="theme-color" content="#121417">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,7 +26,9 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #job li{font-size:12px;padding:1px 6px;border-radius:3px;background:rgba(255,255,255,.08);color:#9a9a9a}
 #job li.d{background:rgba(61,220,132,.18);color:var(--grn)}
 #job li.c{background:var(--y);color:#111;font-weight:600}
-#lives{margin-left:auto;background:var(--pan);border-radius:6px;padding:9px 10px;display:flex;gap:5px}
+#clock{margin-left:auto;background:var(--pan);border-radius:6px;padding:4px 10px;font-family:'Barlow Condensed',sans-serif;font-size:22px;font-variant-numeric:tabular-nums}
+#clock.over{color:#ff8a7a}
+#lives{background:var(--pan);border-radius:6px;padding:9px 10px;display:flex;gap:5px}
 #lives i,#deadL i{width:18px;height:16px;display:inline-block;background:#ff4d3d;clip-path:path('M9 16L1.5 8.5A4.3 4.3 0 019 3a4.3 4.3 0 017.5 5.5z')}
 #lives i.x,#deadL i.x{background:#4a4d52}
 #dead .card{border-top-color:#ff4d3d;text-align:center}
@@ -41,7 +43,9 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;z-index:2}
 #cross.on{width:18px;height:18px;margin:-9px 0 0 -9px;background:transparent;border:2px solid var(--y);box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #tip{position:fixed;top:calc(50% + 18px);left:50%;transform:translateX(-50%);background:var(--pan);padding:3px 10px;border-radius:4px;font-size:14px;white-space:nowrap;pointer-events:none;display:none;z-index:2}
-#tools{position:fixed;bottom:calc(var(--sb) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:2}
+#tools{position:fixed;bottom:calc(var(--sb) + 10px);left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:2;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+#tools::-webkit-scrollbar{display:none}
+#tools button{flex:none}
 #tools button{width:56px;height:56px;border-radius:10px;background:var(--pan);border:2px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0}
 #tools button.on{border-color:var(--y);background:rgba(255,196,0,.2)}
 #tools svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -76,6 +80,17 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #lvls button span{display:block;font-size:13px;color:#aaa59c;margin-top:3px}
 #lvls button.cur{border-color:var(--y)}
 #lvls button[disabled]{opacity:.4}
+.stars{color:var(--y);font-size:20px;letter-spacing:2px}
+#lvls .stars{font-size:16px}
+#endP small{color:#a9a59d}
+#shop .card{width:min(640px,100%)}
+#shopL{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+#shopL button{min-height:86px}
+#shopL button em{color:var(--y);font-style:normal;font-weight:700}
+#shopL button.on{border-color:var(--grn)}
+#shopL button[disabled]:not(.on){opacity:.5}
+.srow{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#bank{color:var(--y);font-weight:600}
 #load{font-size:14px;color:#b9b5ad;margin-top:8px}
 .wcard{width:min(780px,100%);display:flex;gap:14px}
 .wcard svg{flex:1.3;max-height:min(74vh,520px);background:#2a2622;border-radius:10px;touch-action:none}
@@ -114,6 +129,7 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
 
 <div id="top">
   <div id="job"><small id="lvlT">Level</small><b id="jobT">Auftrag</b><div class="now" id="jobNow">…</div><ol id="jobP"></ol></div>
+  <div id="clock" aria-label="Zeit">0:00</div>
   <div id="lives" aria-label="Leben"></div>
   <div id="money">0 €</div>
   <button class="tb on" id="lampBtn" aria-label="Stirnlampe"><svg viewBox="0 0 24 24"><path d="M4 13a8 5 0 0016 0M7 13V10a5 5 0 0110 0v3M12 5V2M18 6l1.5-1.5M6 6L4.5 4.5"/></svg></button>
@@ -127,8 +143,9 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
 
 <div class="ov show" id="start"><div class="in">
   <h1>Unter <span>Spannung</span></h1>
-  <p>Elektriker-Simulator. Vom Altbauzimmer bis zur Büroetage: Verteiler bestücken, Dosen bohren, Kabel ziehen, Wechselschaltungen klemmen, Herd anschließen, Prüfprotokoll erstellen.</p>
+  <p>Elektriker-Simulator. Vom Altbauzimmer bis zum Haus mit Wallbox: Leitungen suchen, Verteiler bestücken, Dosen bohren, Kabel ziehen, Kreuzschaltungen klemmen, Prüfprotokoll erstellen – und nachts Störungen finden.</p>
   <div id="lvls"></div>
+  <div class="srow"><button class="btn g" id="shopB">Werkstatt-Shop</button><span id="bank"></span></div>
   <div id="load">Modelle werden geladen …</div>
 </div></div>
 
@@ -186,6 +203,13 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
   <p id="deadP"></p>
   <p id="deadTip" style="color:#ffc400"></p>
   <div class="row" style="justify-content:center"><button class="btn" id="deadB">Wieder aufstehen</button></div>
+</div></div>
+
+<div class="ov" id="shop"><div class="card">
+  <h2>Werkstatt-Shop</h2>
+  <p id="shopM"></p>
+  <div class="parts" id="shopL"></div>
+  <div class="row"><button class="btn g" id="shopX">Zurück</button></div>
 </div></div>
 
 <div class="ov" id="end"><div class="card">

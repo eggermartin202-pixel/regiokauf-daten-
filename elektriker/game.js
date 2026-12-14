@@ -62,7 +62,7 @@ const M={
   hit:new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),
 };
 const wireMat={br:new T.MeshStandardMaterial({color:0x6b3b1c,roughness:.4}),bl:new T.MeshStandardMaterial({color:0x2459c9,roughness:.4}),
-  gy:new T.MeshStandardMaterial({color:0x3fa34a,roughness:.4}),sw:new T.MeshStandardMaterial({color:0x161616,roughness:.4}),gr:new T.MeshStandardMaterial({color:0x8b8e91,roughness:.4})};
+  gy:new T.MeshStandardMaterial({color:0x3fa34a,roughness:.4}),sw:new T.MeshStandardMaterial({color:0x161616,roughness:.4}),gr:new T.MeshStandardMaterial({color:0x8b8e91,roughness:.4})};wireMat.sw2=wireMat.sw;wireMat.gr2=wireMat.gr;
 function mesh(g,m,{cast=true,recv=true}={}){const o=new T.Mesh(g,m);o.castShadow=cast;o.receiveShadow=recv;return o}
 function scaleUV(g,sx,sy){const a=g.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,a.getX(i)*sx,a.getY(i)*sy);return g}
 function boxUV(w,h,d){const g=new T.BoxGeometry(w,h,d),a=g.attributes.uv,dm=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
@@ -71,6 +71,7 @@ function rrShape(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.li
 function plate(w,h,d,r,m){return mesh(new T.ExtrudeGeometry(rrShape(w-.004,h-.004,r),{depth:d,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2,curveSegments:6}),m)}
 
 /* Himmel + Umgebung (bleibt über alle Level) */
+let skyMat,envTex;
 {const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');
  const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#5d93cf');g.addColorStop(.75,'#bcd8ee');g.addColorStop(1,'#e8f0f2');x.fillStyle=g;x.fillRect(0,0,2048,512);
  x.fillStyle='#6f7a5a';x.fillRect(0,512,2048,512);
@@ -79,22 +80,27 @@ function plate(w,h,d,r,m){return mesh(new T.ExtrudeGeometry(rrShape(w-.004,h-.00
    x.fillStyle=r()<.5?'#8a4a3a':'#5b5f66';x.beginPath();x.moveTo(bx-4,512-bh);x.lineTo(bx+bw/2,512-bh-18-r()*14);x.lineTo(bx+bw+4,512-bh);x.fill()}
  for(let i=0;i<40;i++){x.fillStyle=`hsl(${95+r()*35},30%,${26+r()*12}%)`;const tx=r()*2048;x.beginPath();x.ellipse(tx,505,16+r()*18,26+r()*24,0,0,7);x.fill()}
  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
- const sky=new T.Mesh(new T.SphereGeometry(80,48,24),new T.MeshBasicMaterial({map:t,side:T.BackSide,color:new T.Color(1.15,1.15,1.15),fog:false}));scene.add(sky);
+ skyMat=new T.MeshBasicMaterial({map:t,side:T.BackSide,color:new T.Color(1.15,1.15,1.15),fog:false});const sky=new T.Mesh(new T.SphereGeometry(80,48,24),skyMat);scene.add(sky);
  const gr=mesh(scaleUV(new T.PlaneGeometry(160,160),160,160),M.grass,{cast:false});gr.rotation.x=-Math.PI/2;gr.position.y=-.04;scene.add(gr);}
 const hemi=new T.HemisphereLight(0xdfe9ff,0x6b5a48,.36);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0da,3.0);scene.add(sun,sun.target);sun.castShadow=true;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;
 const head=new T.SpotLight(0xfff2dc,1.4,14,.55,.6,1.6);head.position.set(.08,.06,0);head.target.position.set(0,-.05,-1);cam.add(head,head.target);
 {const es=new T.Scene();const rm=new T.Mesh(new T.BoxGeometry(8,3,8),new T.MeshBasicMaterial({color:0x8a8780,side:T.BackSide}));rm.position.y=1.5;es.add(rm);
  const wl=new T.Mesh(new T.PlaneGeometry(3,1.6),new T.MeshBasicMaterial({color:new T.Color(6,6,6.4)}));wl.position.set(-3.9,1.6,0);wl.rotation.y=Math.PI/2;es.add(wl);
- const pm=new T.PMREMGenerator(R);scene.environment=pm.fromScene(es,.03).texture;pm.dispose()}
+ const pm=new T.PMREMGenerator(R);envTex=scene.environment=pm.fromScene(es,.03).texture;pm.dispose()}
+const TIMES={day:{sun:3,sc:0xfff0da,hemi:.36,sky:[1.15,1.15,1.15],bg:0x9cc4e4,exp:1.05,env:1},
+  dusk:{sun:1.5,sc:0xff9a55,hemi:.2,sky:[1.05,.62,.48],bg:0xc98a6a,exp:1.08,env:1},
+  night:{sun:.06,sc:0x8aa0ff,hemi:.05,sky:[.07,.08,.16],bg:0x0b0e18,exp:1.2,env:0}};
+function applyTime(k){const t=TIMES[k]||TIMES.day;sun.intensity=t.sun;sun.color.set(t.sc);hemi.intensity=t.hemi;skyMat.color.setRGB(...t.sky);scene.background.set(t.bg);R.toneMappingExposure=t.exp;
+  const want=t.env?envTex:null;if(scene.environment!==want){scene.environment=want;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)})}}
 
 /* ================= Blender-Modelle ================= */
 const A={};
-const ASSET_NAMES=['LS','LS_lever','LS_ind','FI','FI_lever','FI_ind','HS','HS_lever','HS_ind','LS3','LS3_lever','LS3_ind','Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel'];
+const ASSET_NAMES=['LS','LS_lever','LS_ind','FI','FI_lever','FI_ind','HS','HS_lever','HS_ind','LS3','LS3_lever','LS3_ind','Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto'];
 function prepAssets(root){
   for(const n of ASSET_NAMES){const o=root.getObjectByName(n);if(o)A[n]=o}
   for(const m of ['LS','FI','HS','LS3']){const b=A[m];if(!b)continue;const off=b.position.clone();for(const k of [m,m+'_lever',m+'_ind'])if(A[k])A[k].position.sub(off)}
-  for(const k of ['Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel'])if(A[k])A[k].position.set(0,0,0);
+  for(const k of ['Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto'])if(A[k])A[k].position.set(0,0,0);
   for(const k in A){A[k].parent&&A[k].parent.remove(A[k]);A[k].traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.envMapIntensity=.8}}})}
 }
 function inst(name,fallback){const a=A[name];if(a){const c=a.clone(true);return c}return fallback?fallback():new T.Group()}
@@ -109,7 +115,7 @@ const LEVELS=[
   panel:{p:[-2,1.55,-2.5],n:'+z',rows:2,existing:[{k:'FI',row:0,slot:0},{k:'LS',r:'B16',c:0,row:0,slot:4},{k:'LS',r:'B10',c:1,row:0,slot:5},{k:'LS',r:'B16',c:2,row:0,slot:6},{k:'LS',r:'B16',c:null,row:0,slot:7,lbl:'Bestand'},{k:'LS',r:'B16',c:null,row:0,slot:8,lbl:'Bestand'}]},
   dev:[dv('o1','outlet',-.4,.3,-2.5,'+z','panel','Steckdose'),dv('s1','switch',1.85,1.05,-2.5,'+z','panel','Lichtschalter'),lamp('l1',1,-.7,'s1'),dv('o2','double',3,1.1,-.2,'-x','panel','Doppelsteckdose')],
   jobs:[{n:'Steckdose Wohnzimmer',short:'Steckd.',type:'steck',dev:['o1']},{n:'Licht: Schalter + Deckenleuchte',short:'Licht',type:'licht',dev:['s1','l1'],sw:['s1'],lamps:['l1']},{n:'Doppelsteckdose Küchenzeile',short:'Küche',type:'steck',dev:['o2']}],
-  start:[0,1.6,0],sunDir:[-8.5,6.2,2.2],props:'room'},
+  start:[0,1.6,0],sunDir:[-8.5,6.2,2.2],props:'room',par:420},
  {name:'Neubau-Wohnung',sub:'3 Räume · Verteiler selbst bauen · Wechselschaltung',H:2.6,out:[-5,-3,5,3],
   ext:{N:[op(-2,1.6),op(3,1.4)],S:[op(3.5,1,'door')],W:[op(0,2)],E:[op(-1.3,1.2)]},
   walls:[{a:[1,-3],b:[1,3],ops:[op(1.6,.9,'door')]},{a:[1,.4],b:[5,.4],ops:[op(3,.9,'door')]}],
@@ -117,16 +123,16 @@ const LEVELS=[
   dev:[dv('wo1','outlet',-5,.3,1.8,'+x','panel','Steckdose Wohnen'),dv('wo2','double',-2.5,.3,-3,'+z','wo1','Doppelsteckdose Wohnen',{mark:1}),
        dv('wsw','switch',.94,1.05,2.4,'-x','panel','Lichtschalter Wohnen'),lamp('wl',-2,0,'wsw'),
        dv('ws1','wswitch',3.7,1.05,.34,'-z','panel','Wechselschalter Tür'),dv('ws2','wswitch',5,1.05,-2.4,'-x','ws1','Wechselschalter Bett',{mark:1}),lamp('sl',3,-1.3,'ws2'),
-       dv('so1','double',1.06,.3,-1.5,'+x','panel','Doppelsteckdose Schlafen',{mark:1})],
+       dv('so1','double',1.06,.3,-1.5,'+x','panel','Doppelsteckdose Schlafen',{mark:1,hidden:1})],
   jobs:[{n:'Steckdosen Wohnzimmer',short:'Wohnen St.',type:'steck',dev:['wo1','wo2']},{n:'Licht Wohnzimmer',short:'Wohnen L.',type:'licht',dev:['wsw','wl'],sw:['wsw'],lamps:['wl']},
         {n:'Schlafzimmer: Wechselschaltung',short:'Schlafen L.',type:'wechsel',dev:['ws1','ws2','sl'],sw:['ws1','ws2'],lamps:['sl']},{n:'Steckdosen Schlafzimmer',short:'Schlafen St.',type:'steck',dev:['so1']}],
-  start:[3,2.3,0],sunDir:[-7,7,-4],props:'flat'},
+  start:[3,2.3,0],sunDir:[-7,7,-4],props:'flat',par:600},
  {name:'Einfamilienhaus EG',sub:'6 Räume · 7 Stromkreise · Herdanschluss · 2 FI',H:2.6,out:[-7,-4.5,7,4.5],
   ext:{N:[op(-4,2.2),op(-1,1.4),op(4,1.6)],S:[op(3.5,1,'door'),op(-2,.9,'winH')],W:[op(-2,2),op(2.5,.8,'winH')],E:[op(-2,1.4),op(2.5,1)]},
   walls:[{a:[1,-4.5],b:[1,.5],ops:[]},{a:[-7,.5],b:[7,.5],ops:[op(-5.5,.9,'door'),op(.5,.9,'door'),op(4,.9,'door')]},{a:[-4,.5],b:[-4,4.5],ops:[]},{a:[0,.5],b:[0,4.5],ops:[op(1.4,.9,'door')]}],
   panel:{p:[-4.06,1.5,2.6],n:'-x',rows:3},
   dev:[dv('herd','stove',2.2,.5,-4.5,'+z','panel','Herdanschlussdose'),
-       dv('kd1','double',5.6,1.1,-4.5,'+z','panel','Arbeitsplatte links'),dv('kd2','double',7,1.1,-3.5,'-x','kd1','Arbeitsplatte rechts',{mark:1}),
+       dv('kd1','double',5.6,1.1,-4.5,'+z','panel','Arbeitsplatte links'),dv('kd2','double',7,1.1,-3.5,'-x','kd1','Arbeitsplatte rechts',{mark:1,hidden:1}),
        dv('ks','switch',4.75,1.05,.44,'-z','panel','Lichtschalter Küche'),lamp('kl1',2.6,-2,'ks'),lamp('kl2',5.2,-2,'kl1'),
        dv('wsw','switch',-.35,1.05,.44,'-z','panel','Lichtschalter Wohnen'),lamp('wl1',-5,-2,'wsw'),lamp('wl2',-2,-2,'wl1'),
        dv('wd1','outlet',-7,.3,-.3,'+x','panel','Steckdose Sofa'),dv('wd2','double',-6,.3,-4.5,'+z','wd1','Doppelsteckdose TV',{mark:1}),
@@ -138,14 +144,14 @@ const LEVELS=[
         {n:'Steckdosen Wohnen',short:'Wohnen St.',type:'steck',dev:['wd1','wd2']},
         {n:'Flur: Wechselschaltung',short:'Flur L.',type:'wechsel',dev:['fw1','fw2','fl'],sw:['fw1','fw2'],lamps:['fl']},
         {n:'Bad: Steckdose Waschtisch',short:'Bad',type:'steck',dev:['bd1']}],
-  start:[3.5,3.6,0],sunDir:[6,7,-6],props:'house'},
+  start:[3.5,3.6,0],sunDir:[6,7,-6],props:'house',par:1100},
  {name:'Büroetage',sub:'8 Räume · 9 Stromkreise · LED-Felder · Teeküche',H:2.8,out:[-10,-6,10,6],
   ext:{N:[op(-8,1.6),op(-4.5,1.6),op(-1,1.6),op(2.5,1.6),op(7,2)],S:[op(-7,1.6),op(-2,1.6),op(7,1.6)],W:[op(1,1.2,'door'),op(-3,2),op(4,1.4)],E:[op(1,1),op(-3,1.4),op(4,1.4)]},
   walls:[{a:[-10,0],b:[10,0],ops:[op(-3,.9,'door'),op(7,.9,'door')]},{a:[4,-6],b:[4,0],ops:[]},{a:[-10,2],b:[10,2],ops:[op(-7,.9,'door'),op(-2,.9,'door'),op(2,.9,'door'),op(7,.9,'door')]},
          {a:[-4,2],b:[-4,6],ops:[]},{a:[0,2],b:[0,6],ops:[]},{a:[4,2],b:[4,6],ops:[]}],
   panel:{p:[2,1.5,6],n:'-z',rows:3},
   dev:[dv('gsw','switch',-1.9,1.05,-.06,'-z','panel','Lichtschalter Großraum'),lamp('g1',-8,-3,'gsw','led','LED-Feld'),lamp('g2',-5,-3,'g1','led','LED-Feld'),lamp('g3',-2,-3,'g2','led','LED-Feld'),lamp('g4',1,-3,'g3','led','LED-Feld'),
-       dv('gs1','double',-6.2,.3,-6,'+z','panel','Arbeitsplatz 1'),dv('gs2','double',.8,.3,-6,'+z','gs1','Arbeitsplatz 2',{mark:1}),dv('gs3','double',-10,.3,-.8,'+x','gs1','Drucker',{mark:1}),
+       dv('gs1','double',-6.2,.3,-6,'+z','panel','Arbeitsplatz 1'),dv('gs2','double',.8,.3,-6,'+z','gs1','Arbeitsplatz 2',{mark:1,hidden:1}),dv('gs3','double',-10,.3,-.8,'+x','gs1','Drucker',{mark:1}),
        dv('cw1','wswitch',-9.3,1.05,.06,'+z','panel','Wechselschalter Eingang'),dv('cw2','wswitch',10,1.05,.3,'-x','cw1','Wechselschalter Flurende',{mark:1}),lamp('c1',-5,1,'cw2','led','LED-Feld Flur'),lamp('c2',4,1,'c1','led','LED-Feld Flur'),
        dv('bsw','switch',8,1.05,-.06,'-z','panel','Lichtschalter Besprechung'),lamp('bl',7,-3,'bsw'),
        dv('bs1','double',10,.3,-1.2,'-x','panel','Besprechung Medien'),
@@ -162,8 +168,33 @@ const LEVELS=[
         {n:'Steckdosen Teeküche',short:'Teek. St.',type:'steck',dev:['ts1']},
         {n:'Serverschrank (eigener Kreis)',short:'Server',type:'steck',dev:['sv1']},
         {n:'Steckdosen Büro 1',short:'Büro 1',type:'steck',dev:['b1','b2']}],
-  start:[-9,1,-Math.PI/2],sunDir:[-6,8,7],props:'office'},
+  start:[-9,1,-Math.PI/2],sunDir:[-6,8,7],props:'office',par:1500},
+ {name:'Haus mit Garage & PV',sub:'Abenddämmerung · Wallbox · Wechselrichter · Kreuzschaltung · Bewegungsmelder',H:2.6,out:[-7,-4,7,4],time:'dusk',eave:[-7.3,1,4.3,5.4],
+  ext:{N:[op(-4,1.4),op(4.5,1.2,'winH')],S:[op(-5,1,'door'),op(-1.5,1.4)],W:[op(2,1.2)],E:[op(0,2.6,'door')]},
+  walls:[{a:[1,-4],b:[1,4],ops:[op(2.8,.9,'door')]},{a:[-7,0],b:[1,0],ops:[op(-3,.9,'door')]}],
+  panel:{p:[-5,1.5,-.06],n:'-z',rows:3},
+  dev:[dv('wb','wallbox',1.06,1.2,-2,'+x','panel','Wallbox Garage'),
+       dv('inv','inverter',-2,1.3,-4,'+z','panel','PV-Wechselrichter'),
+       dv('k1','wswitch',-3.9,1.05,4,'-z','panel','Wechselschalter Terrassentür'),dv('kx','kswitch',-2.1,1.05,.06,'+z','k1','Kreuzschalter Flurtür',{mark:1,hidden:1}),
+       dv('k2','wswitch',.94,1.05,1.5,'-x','kx','Wechselschalter Garagentür',{mark:1}),lamp('kl',-3,2,'k2'),
+       dv('pir','pir',-6.3,2.2,4.3,'+z','panel','Bewegungsmelder'),dv('wl','wlamp',-3.9,2.1,4.3,'+z','pir','Außenleuchte Terrasse'),
+       dv('ext','ext',-2.7,.5,4.3,'+z','panel','Außensteckdose IP44',{mark:1}),
+       dv('gsw','switch',1.06,1.05,3.7,'+x','panel','Lichtschalter Garage'),lamp('g1',4,-1.5,'gsw','led','LED-Feld Garage'),lamp('g2',4,2,'g1','led','LED-Feld Garage'),
+       dv('gd','double',7,1.1,-2.6,'-x','panel','Werkbank-Steckdose',{mark:1,hidden:1})],
+  jobs:[{n:'Wallbox 11 kW (FI Typ B!)',short:'Wallbox',type:'wallbox',dev:['wb']},
+        {n:'PV-Wechselrichter einspeisen',short:'PV',type:'inverter',dev:['inv']},
+        {n:'Kreuzschaltung: 3 Schalter, 1 Leuchte',short:'Kreuz',type:'kreuz',dev:['k1','kx','k2','kl'],sw:['k1','kx','k2'],lamps:['kl']},
+        {n:'Außenlicht mit Bewegungsmelder',short:'PIR',type:'pir',dev:['pir','wl'],sw:['pir'],lamps:['wl']},
+        {n:'Außensteckdose Terrasse',short:'Terrasse',type:'steck',dev:['ext']},
+        {n:'Licht Garage (2 LED-Felder)',short:'Garage L.',type:'licht',dev:['gsw','g1','g2'],sw:['gsw'],lamps:['g1','g2']},
+        {n:'Werkbank-Steckdose Garage',short:'Werkbank',type:'steck',dev:['gd']}],
+  start:[-5,6,0],sunDir:[-9,3.2,5],props:'garage',par:1400},
 ];
+{const L2=LEVELS[1];LEVELS.push({...L2,name:'Kundendienst – Nachtschicht',sub:'Fehlersuche · 3 Störungstickets · Taschenlampe',time:'night',service:true,par:900,
+  panel:{p:L2.panel.p,n:L2.panel.n,rows:2,existing:[{k:'HS',row:0,slot:0},{k:'FI',row:0,slot:3,off:1},{k:'LS',r:'B16',c:0,row:0,slot:7},{k:'LS',r:'B10',c:1,row:0,slot:8},{k:'LS',r:'B10',c:2,row:0,slot:9},{k:'LS',r:'B16',c:3,row:0,slot:10}]},
+  tickets:[{n:'Ticket 1/3: „Der FI fliegt immer raus“',type:'npe',dev:'so1',map:{br:'L',bl:'PE',gy:'N'}},
+           {n:'Ticket 2/3: „TV-Steckdose ist tot“',type:'loose',dev:'wo1',rep:'wo2'},
+           {n:'Ticket 3/3: „Schlafzimmerlicht geht nicht mehr“',type:'wsbad',dev:'ws2',map:{br:'1',sw:'P',gr:'2'}}]})}
 const NRM={'+x':new V3(1,0,0),'-x':new V3(-1,0,0),'+z':new V3(0,0,1),'-z':new V3(0,0,-1)};
 
 const DEV={
@@ -173,20 +204,29 @@ const DEV={
   wswitch:{w:['br','sw','gr'],t:['P','1','2'],ok:{br:'P',sw:'1',gr:'2'},name:'Wechselschalter',role:{br:'Phase bzw. Schaltdraht (Wurzel)',sw:'Korrespondierende 1',gr:'Korrespondierende 2'}},
   lamp:{w:['sw','bl','gy'],t:['L','N','PE'],ok:{sw:'L',bl:'N',gy:'PE'},name:'Leuchte (Klemme)',role:{sw:'geschalteter Außenleiter',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
   stove:{w:['br','sw','gr','bl','gy'],t:['L1','L2','L3','N','PE'],ok:{br:'L1',sw:'L2',gr:'L3',bl:'N',gy:'PE'},name:'Herdanschlussdose 400 V',role:{br:'Außenleiter L1',sw:'Außenleiter L2',gr:'Außenleiter L3',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
+  kswitch:{w:['sw','gr','sw2','gr2'],t:['1','2','3','4'],ok:{sw:'1',gr:'2',sw2:'3',gr2:'4'},name:'Kreuzschalter',role:{sw:'Korrespondierende 1 (kommend)',gr:'Korrespondierende 2 (kommend)',sw2:'Korrespondierende 1 (abgehend)',gr2:'Korrespondierende 2 (abgehend)'}},
+  pir:{w:['br','bl','sw'],t:['L','N','↑'],ok:{br:'L',bl:'N',sw:'↑'},name:'Bewegungsmelder 180°',role:{br:'Außenleiter L (Dauerphase)',bl:'Neutralleiter N',sw:'geschalteter Ausgang zur Leuchte'}},
+  wlamp:{w:['sw','bl','gy'],t:['L','N','PE'],ok:{sw:'L',bl:'N',gy:'PE'},name:'Außenleuchte IP44',role:{sw:'geschalteter Außenleiter',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
+  ext:{w:['br','bl','gy'],t:['L','N','PE'],ok:{br:'L',bl:'N',gy:'PE'},name:'Außensteckdose IP44',role:{br:'Außenleiter L',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
+  wallbox:{w:['br','sw','gr','bl','gy'],t:['L1','L2','L3','N','PE'],ok:{br:'L1',sw:'L2',gr:'L3',bl:'N',gy:'PE'},name:'Wallbox 11 kW',role:{br:'Außenleiter L1',sw:'Außenleiter L2',gr:'Außenleiter L3',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
+  inverter:{w:['br','sw','gr','bl','gy'],t:['L1','L2','L3','N','PE'],ok:{br:'L1',sw:'L2',gr:'L3',bl:'N',gy:'PE'},name:'PV-Wechselrichter (AC-Seite)',role:{br:'Außenleiter L1',sw:'Außenleiter L2',gr:'Außenleiter L3',bl:'Neutralleiter N',gy:'Schutzleiter PE'}},
 };
-const WCOL={br:'#7a4422',bl:'#2a62d8',gy:'url(#gy)',sw:'#1a1a1a',gr:'#8b8e91'};
-const WNAME={br:'Braun',bl:'Blau',gy:'Grün-Gelb',sw:'Schwarz',gr:'Grau'};
+const FIVE=new Set(['stove','wallbox','inverter']),J3=new Set(['herd','wallbox','inverter']),SWK=new Set(['switch','wswitch','kswitch']),LAMPK=new Set(['lamp','wlamp']);
+const WCOL={br:'#7a4422',bl:'#2a62d8',gy:'url(#gy)',sw:'#1a1a1a',gr:'#8b8e91',sw2:'#1a1a1a',gr2:'#8b8e91'};
+const WNAME={br:'Braun',bl:'Blau',gy:'Grün-Gelb',sw:'Schwarz',gr:'Grau',sw2:'Schwarz ②',gr2:'Grau ②'};
 const PARTS={HS:{te:3,n:'Hauptschalter',d:'3-polig 63 A',cost:49},FI:{te:4,n:'FI 40 A',d:'30 mA, 4-polig',cost:39},
   B10:{te:1,k:'LS',r:'B10',n:'LS B10',d:'1-polig',cost:6},B16:{te:1,k:'LS',r:'B16',n:'LS B16',d:'1-polig',cost:6},B20:{te:1,k:'LS',r:'B20',n:'LS B20',d:'1-polig',cost:6},
-  LS3:{te:3,k:'LS3',r:'B16',n:'LS 3-pol. B16',d:'für Herd',cost:19}};
+  LS3:{te:3,k:'LS3',r:'B16',n:'LS 3-pol. B16',d:'Herd/Wallbox/PV',cost:19},
+  FIB:{te:4,k:'FI',n:'FI Typ B',d:'allstromsensitiv, Wallbox',cost:149}};
 const TE=.0176;
 
 /* ================= Zustand ================= */
 let prog={unlocked:0,money:0};try{const s=JSON.parse(localStorage.getItem('us_prog')||'null');if(s&&typeof s.unlocked==='number')prog=s}catch(e){}
+prog.stars=prog.stars||{};prog.up=prog.up||{};const UP=k=>!!prog.up[k];const maxLives=()=>UP('aid')?4:3;
 const saveProg=()=>{try{localStorage.setItem('us_prog',JSON.stringify(prog))}catch(e){}};
 const S={};let LV=null,world=null,obstacles=[],interactables=[],DV={},panelG=null,lampLights=[];
 let paused=true,shake=0;
-const P={x:0,z:0,yaw:0,pitch:-.05,vx:0,vz:0,bob:0};
+const P={x:0,z:0,yaw:0,pitch:-.05,vx:0,vz:0,bob:0,lift:0};
 
 /* ================= Welt bauen ================= */
 function clearWorld(){if(!world)return;scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose()});world=null}
@@ -228,8 +268,13 @@ function buildLevel(i){
   const ext=Math.max(W,D)/2+3;Object.assign(sun.shadow.camera,{left:-ext,right:ext,top:ext,bottom:-ext,near:.5,far:sd.length()+ext*2});sun.shadow.camera.updateProjectionMatrix();
   const ms=HQ?(ext>8?2048:1024):1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   for(let k=0;k<4;k++){const l=new T.PointLight(0xffd7a0,0,10,2);world.add(l);lampLights.push(l)}
+  if(LV.eave){const[a0,a1,b0,b1]=LV.eave,ev=mesh(boxUV(a1-a0,.18,b1-b0),M.ceil);ev.position.set((a0+a1)/2,H+.09,(b0+b1)/2);world.add(ev);
+    [[a0+.12,b1-.12],[a1-.12,b1-.12]].forEach(([x,z])=>{const p=mesh(new T.BoxGeometry(.12,H,.12),M.wood);p.position.set(x,H/2,z);world.add(p);obstacles.push({x0:x-.08,x1:x+.08,z0:z-.08,z1:z+.08})});
+    const tf=mesh(boxUV(a1-a0,.04,b1-b0-.1),M.wood);tf.position.set((a0+a1)/2,.02,(b0+b1)/2+.05);world.add(tf)}
+  applyTime(LV.time);
   props(LV.props,LV);
   buildPanel();
+  S.hidG=new T.Group();S.hidG.visible=S.tool==='finder';world.add(S.hidG);S.ladder=null;
   for(const d of LV.dev)buildDevice(d);
   LV.jobs.forEach((j,ci)=>{j.i=ci;j.dev.forEach(id=>DV[id].c=ci)});
   world.traverse(o=>{if(o.userData.it)interactables.push(o)});
@@ -260,6 +305,11 @@ function props(kind,L){const [X0,Z0,X1,Z1]=L.out;
   if(kind==='room'){bench(1.85,1.75,Math.PI);ladder(-1.6,Z1-.05,0);crate(.5,.36,.4,2.55,-1.9,.15);crate(.4,.3,.34,2.6,-1.4,-.2);obstacles.push({x0:2.2,x1:3,z0:-2.3,z1:-1.1});bucket(-2.55,1.9,'GIPS');tripod(-1.7,1.2,-.6,-2.5)}
   if(kind==='flat'){bench(-2.5,1.8,0);drum(-1,2.2);crate(.5,.4,.4,4.4,-2.5,.3);obstacles.push({x0:4.1,x1:4.7,z0:-2.8,z1:-2.2});bucket(2,2.5,'GIPS');tripod(-4.2,-2.2,-1,0);ladder(2.2,Z0+.05,Math.PI)}
   if(kind==='house'){bench(-2.5,-1,0);drum(2.5,3.8);crate(.6,.5,.5,6.2,3.8,.2);crate(.5,.4,.4,6.3,3.2,-.3);obstacles.push({x0:5.8,x1:6.7,z0:2.8,z1:4.2});bucket(-5.8,3.6,'FLIESENKLEBER');tripod(3,-3.5,5,-4.5);tripod(-6,-3.6,-4,-4.5)}
+  if(kind==='garage'){bench(5.8,-3.3,0);drum(-6.2,-1);crate(.5,.4,.4,-6.4,-3.4,.3);bucket(-1,-3.5,'GIPS');tripod(-1.2,-1.2,-2,-3.8);tripod(2.2,-3.3,1.2,-2);
+    const car=inst('Auto',()=>{const g=new T.Group(),pm=new T.MeshStandardMaterial({color:0x2d4f6e,roughness:.25,metalness:.6});
+      const b=mesh(new T.BoxGeometry(1.8,.6,4.2),pm);b.position.y=.55;g.add(b);const c=mesh(new T.BoxGeometry(1.6,.5,2.2),new T.MeshStandardMaterial({color:0x1d2a33,roughness:.1,metalness:.3}));c.position.set(0,1.05,-.2);g.add(c);
+      [[-.85,-1.35],[.85,-1.35],[-.85,1.35],[.85,1.35]].forEach(([x,z])=>{const w=mesh(new T.CylinderGeometry(.33,.33,.24,24),M.black);w.rotation.z=Math.PI/2;w.position.set(x,.33,z);g.add(w)});return g});
+    car.position.set(4.3,0,.45);car.rotation.y=Math.PI/2;world.add(car);obstacles.push({x0:2.15,x1:6.45,z0:-.5,z1:1.4})}
   if(kind==='office'){bench(-6,-1.4,0);drum(-8.5,1.5);crate(.6,.5,.5,8.8,-5.2,.2);crate(.6,.5,.5,8.2,-5.3,-.1);obstacles.push({x0:7.8,x1:9.3,z0:-5.8,z1:-4.8});bucket(1.5,5.2,'GIPS');tripod(-3,-5,-1,-3);tripod(6,-4.8,7,-3);ladder(2.5,Z0+.05,Math.PI)}
 }
 
@@ -286,7 +336,7 @@ function buildMods(){const g=S.modsG;while(g.children.length)g.remove(g.children
     mg.add(inst(name,()=>mesh(new T.BoxGeometry(te*TE-.001,.09,.07).translate(0,0,.035),M.white)));
     const lv=inst(name+'_lever',()=>mesh(new T.BoxGeometry(.008,.016,.012),M.black));const base=lv.position.clone();mg.add(lv);
     const ind=inst(name+'_ind',()=>mesh(new T.BoxGeometry(.005,.005,.001),M.red));ind.traverse(o=>{if(o.isMesh)o.material=o.material.clone()});mg.add(ind);
-    const lbl=m.k==='HS'?'Haupt':m.k==='FI'?'FI 30mA':`${m.r}`+(m.c!=null?` F${m.c+1}`:'');
+    const lbl=m.k==='HS'?'Haupt':m.k==='FI'?(m.p==='FIB'?'FI Typ B':'FI 30mA'):`${m.r}`+(m.c!=null?` F${m.c+1}`:'');
     const lt=new T.Mesh(new T.PlaneGeometry(te*TE-.001,.012),new T.MeshStandardMaterial({map:labelTex([lbl],128,40,{size:lbl.length>6?17:22}),roughness:.7}));lt.position.set(0,.056,.0455);mg.add(lt);
     const h=new T.Mesh(new T.BoxGeometry(Math.max(te*TE,.03),.11,.09),M.hit);h.position.z=.045;h.userData.it={type:'mod',i};mg.add(h);
     m.o={g:mg,lv,ind,base};setLever(m)});
@@ -295,23 +345,26 @@ function setLever(m){if(!m.o)return;const{lv,ind,base}=m.o;lv.position.copy(base
   ind.traverse(o=>{if(o.isMesh)o.material.color.set(m.on?0xd02020:0x20a040)})}
 
 /* Dosen / Geräte */
-function buildDevice(spec){const d={...spec,stage:spec.mark?-1:0,map:null,fault:false,verified:false,tested:false,on:false};DV[d.id]=d;
+function buildDevice(spec){const d={...spec,stage:LV.service?3:spec.mark?-1:0,map:null,fault:false,verified:false,tested:false,on:false};DV[d.id]=d;if(LV.service)d.map={...DEV[d.kind].ok};
   const g=new T.Group();d.g=g;world.add(g);
-  if(d.kind==='lamp'){d.n=new V3(0,-1,0);g.position.set(d.xz[0],LV.H-.001,d.xz[1]);d.stage=0}
+  if(d.kind==='lamp'){d.n=new V3(0,-1,0);g.position.set(d.xz[0],LV.H-.001,d.xz[1]);if(!LV.service)d.stage=0}
   else{d.n=NRM[d.n].clone();g.position.set(...d.p)}
   g.quaternion.setFromUnitVectors(new V3(0,0,1),d.n);
-  const big=d.kind==='double'||d.kind==='stove';
+  const big=d.kind==='double'||FIVE.has(d.kind),huge=d.kind==='wallbox'||d.kind==='inverter';
   d.base=new T.Group();g.add(d.base);d.vis=new T.Group();g.add(d.vis);
-  const hit=new T.Mesh(new T.BoxGeometry(big?.24:.17,.17,.1),M.hit);hit.userData.it={type:'dev',id:d.id};g.add(hit);
+  if(d.hidden){const tan=new V3(0,1,0).cross(d.n);const st=new T.Mesh(new T.PlaneGeometry(.035,LV.H),new T.MeshBasicMaterial({color:0xff3a20,transparent:true,opacity:.55,depthWrite:false}));
+    st.position.copy(g.position).addScaledVector(d.n,.006);st.position.y=LV.H/2;st.quaternion.copy(g.quaternion);S.hidG.add(st);
+    const c=new V3((LV.out[0]+LV.out[2])/2,0,(LV.out[1]+LV.out[3])/2).sub(g.position);d.tan=tan.multiplyScalar(tan.dot(c)>=0?1:-1)}
+  const hit=new T.Mesh(huge?new T.BoxGeometry(.4,.5,.16):new T.BoxGeometry(big?.24:.17,.17,.1),M.hit);hit.userData.it={type:'dev',id:d.id};g.add(hit);
   rebuildBase(d);rebuild(d)}
 function rebuildBase(d){const b=d.base;while(b.children.length)b.remove(b.children[0]);
-  const offs=d.kind==='double'?[-.0355,.0355]:[0],rad=d.kind==='stove'?.042:.0345;
+  const offs=d.kind==='double'?[-.0355,.0355]:[0],rad=FIVE.has(d.kind)?.042:.0345;
   if(d.stage===-1){// Bleistift-Markierung
     offs.forEach(x=>{const ring=new T.Mesh(new T.RingGeometry(rad-.0012,rad+.0004,40),M.pencil);ring.position.set(x,0,.001);b.add(ring);
       [0,Math.PI/2].forEach(a=>{const l=new T.Mesh(new T.PlaneGeometry(.06,.0012),M.pencil);l.rotation.z=a;l.position.set(x,0,.001);b.add(l)})});return}
   const pt=new T.Mesh(new T.CircleGeometry(d.kind==='double'?.11:.075,40),M.patch);pt.position.z=.0008;pt.receiveShadow=true;if(d.kind==='double')pt.scale.set(1.25,.75,1);b.add(pt);
   offs.forEach(x=>{const ring=mesh(new T.TorusGeometry(rad,.0035,8,36),M.box);ring.position.set(x,0,.0015);b.add(ring);const h=new T.Mesh(new T.CircleGeometry(rad-.002,32),M.hole);h.position.set(x,0,.0012);b.add(h)})}
-function stub(d,stripped){const v=d.vis,thick=d.kind==='stove'?.0062:.0048;const pts=[new V3(0,.01,-.01),new V3(0,0,.025),new V3(.01,-.035,.05)];
+function stub(d,stripped){const v=d.vis,thick=FIVE.has(d.kind)?.0062:.0048;const pts=[new V3(0,.01,-.01),new V3(0,0,.025),new V3(.01,-.035,.05)];
   v.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3(stripped?[pts[0],new V3(0,.007,.006),new V3(0,.004,.012)]:pts),12,thick,8),M.cable));
   if(stripped){const ws=DEV[d.kind].w;ws.forEach((w,i)=>{const a=(i-(ws.length-1)/2)*.5;const e=new V3(Math.sin(a)*.045,-.03-Math.cos(a)*.02,.06+i*.004);
     const c=new T.CatmullRomCurve3([new V3(0,.004,.012),new V3(Math.sin(a)*.012,-.004,.035),e]);v.add(mesh(new T.TubeGeometry(c,12,.0017,6),wireMat[w]));
@@ -320,9 +373,23 @@ function device3D(d){const v=d.vis;
   if(d.kind==='outlet')v.add(inst('Steckdose',()=>plate(.08,.08,.008,.012,M.white)));
   else if(d.kind==='double')v.add(inst('Steckdose2',()=>plate(.151,.08,.008,.012,M.white)));
   else if(d.kind==='stove')v.add(inst('Herddose',()=>mesh(new T.CylinderGeometry(.042,.042,.018,32).rotateX(Math.PI/2).translate(0,0,.009),M.white)));
-  else if(d.kind==='switch'||d.kind==='wswitch'){v.add(inst('Schalterrahmen',()=>plate(.08,.08,.008,.012,M.white)));
+  else if(d.kind==='wallbox')v.add(inst('Wallbox',()=>{const g=new T.Group();const b=plate(.3,.4,.12,.03,new T.MeshStandardMaterial({color:0x2c3034,roughness:.35,metalness:.3}));g.add(b);
+      const f=plate(.24,.3,.01,.02,new T.MeshStandardMaterial({color:0xe9ecee,roughness:.2}));f.position.set(0,.02,.12);g.add(f);
+      const led=new T.Mesh(new T.PlaneGeometry(.12,.012),new T.MeshBasicMaterial({color:new T.Color(.2,2.2,.8)}));led.position.set(0,.12,.132);g.add(led);
+      const h=mesh(new T.CylinderGeometry(.035,.035,.06,20),M.black);h.rotation.x=Math.PI/2;h.position.set(0,-.12,.15);g.add(h);return g}));
+  else if(d.kind==='inverter')v.add(inst('Wechselrichter',()=>{const g=new T.Group();g.add(plate(.42,.52,.15,.02,M.whiteM));
+      const s=new T.Mesh(new T.PlaneGeometry(.1,.06),new T.MeshBasicMaterial({color:new T.Color(.3,.9,1.4)}));s.position.set(0,.12,.152);g.add(s);
+      for(let k=0;k<6;k++){const r=mesh(new T.BoxGeometry(.36,.012,.02),M.grey);r.position.set(0,-.05-k*.03,.15);g.add(r)}return g}));
+  else if(d.kind==='ext')v.add(inst('Aussensteckdose',()=>{const g=new T.Group();g.add(plate(.09,.1,.04,.012,new T.MeshStandardMaterial({color:0x8d9296,roughness:.5})));
+      const l=plate(.075,.075,.01,.01,new T.MeshStandardMaterial({color:0xa4a9ad,roughness:.4}));l.position.z=.042;g.add(l);return g}));
+  else if(d.kind==='pir'){v.add(inst('Bewegungsmelder',()=>{const g=new T.Group();g.add(plate(.08,.1,.035,.015,M.white));
+      const dm=mesh(new T.SphereGeometry(.03,24,12,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:0xf6f3ea,roughness:.15}));dm.rotation.x=Math.PI/2;dm.position.set(0,-.01,.035);g.add(dm);return g}));
+    d.bulb=new T.Mesh(new T.CircleGeometry(.004,10),new T.MeshStandardMaterial({color:0x300,emissive:0xff2010,emissiveIntensity:0}));d.bulb.position.set(.025,.035,.0365);v.add(d.bulb)}
+  else if(d.kind==='wlamp'){v.add(inst('Wandleuchte',()=>{const g=new T.Group();const hs=mesh(new T.BoxGeometry(.14,.2,.09),new T.MeshStandardMaterial({color:0x2a2c2e,roughness:.4,metalness:.5}));hs.position.z=.045;g.add(hs);return g}));
+    d.bulb=new T.Mesh(new T.PlaneGeometry(.1,.13),new T.MeshStandardMaterial({color:0xfaf2e0,roughness:.3,emissive:0xffcf8a,emissiveIntensity:0}));d.bulb.position.z=.0915;v.add(d.bulb)}
+  else if(SWK.has(d.kind)){v.add(inst('Schalterrahmen',()=>plate(.08,.08,.008,.012,M.white)));
     const r=inst('Wippe',()=>mesh(new T.BoxGeometry(.054,.054,.008),M.white));r.position.z=.0;const rg=new T.Group();rg.position.z=.006;rg.add(r);v.add(rg);d.rocker=rg;
-    if(d.kind==='wswitch'){const ar=new T.Mesh(new T.PlaneGeometry(.012,.006),new T.MeshBasicMaterial({color:0x9a9a9a}));ar.position.set(0,.015,.0105);rg.add(ar)}
+    if(d.kind!=='switch'){const ar=new T.Mesh(new T.PlaneGeometry(.012,.006),new T.MeshBasicMaterial({color:0x9a9a9a}));ar.position.set(0,.015,.0105);rg.add(ar);if(d.kind==='kswitch'){const a2=ar.clone();a2.position.y=-.015;rg.add(a2)}}
     updRocker(d)}
   else if(d.kind==='lamp'){
     if(d.style==='led'){const fr=mesh(new T.BoxGeometry(.62,.62,.03),M.white);fr.position.z=.015;v.add(fr);
@@ -357,16 +424,16 @@ function rounded(pts,r=.05){const cp=new T.CurvePath();let prev=pts[0];
       if(p1.distanceTo(prev)>1e-4)cp.add(new T.LineCurve3(prev.clone(),p1));cp.add(new T.QuadraticBezierCurve3(p1,p.clone(),p2));prev=p2}
     else cp.add(new T.LineCurve3(prev.clone(),p.clone()))}return cp}
 const anims=[];let cableCount=0;
-function layCable(d){const path=rounded(route(d,cableCount++));const len=path.getLength(),seg=Math.ceil(len*40),thick=d.kind==='stove'?.0062:.0048;
+function layCable(d){const path=rounded(route(d,cableCount++));const len=path.getLength(),seg=Math.ceil(len*40),thick=FIVE.has(d.kind)?.0062:.0048;
   const geo=new T.TubeGeometry(path,seg,thick,8,false);const m=mesh(geo,M.cable);world.add(m);const total=geo.index.count;geo.setDrawRange(0,0);
   const clips=[];for(let s=.15;s<len-.1;s+=.32){const c=mesh(new T.BoxGeometry(.02,.02,.02),M.white);c.position.copy(path.getPointAt(s/len));c.visible=false;world.add(c);clips.push([s/len,c])}
-  S.busy=true;sfx.cable();const type=d.kind==='stove'?'5×2,5':'3×1,5';
-  anims.push({t:0,dur:clamp(len*.22,.8,3),f(k){geo.setDrawRange(0,Math.floor(total*k/48)*48);clips.forEach(([u,c])=>c.visible=u<k);
+  d.cab={m,clips};S.busy=true;sfx.cable();const type=FIVE.has(d.kind)?'5×2,5':d.kind==='kswitch'?'5×1,5':'3×1,5';
+  anims.push({t:0,dur:clamp(len*.22,.8,3)*(UP('reel')?.5:1),f(k){geo.setDrawRange(0,Math.floor(total*k/48)*48);clips.forEach(([u,c])=>c.visible=u<k);
     if(k>=1){d.stage=1;rebuild(d);S.busy=false;sfx.ok();S.cableM+=len;toast(`Kabel verlegt: ${len.toFixed(1).replace('.',',')} m NYM-J ${type}`,'good');refresh()}}})}
 function drillBox(d){S.busy=true;sfx.drill();buzz([60,30,60,30,60]);shake=.5;
   const n=40,p=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){p.set([d.g.position.x,d.g.position.y,d.g.position.z],i*3);vel.push(d.n.clone().multiplyScalar(.4+Math.random()*.6).add(new V3((Math.random()-.5)*.8,Math.random()*.5,(Math.random()-.5)*.8)))}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));const pts=new T.Points(g,new T.PointsMaterial({color:0xd8d2c4,size:.012}));world.add(pts);
-  anims.push({t:0,dur:1.4,f(k,dt){for(let i=0;i<n;i++){vel[i].y-=9.8*dt;p[i*3]+=vel[i].x*dt;p[i*3+1]=Math.max(0,p[i*3+1]+vel[i].y*dt);p[i*3+2]+=vel[i].z*dt}g.attributes.position.needsUpdate=true;
+  anims.push({t:0,dur:UP('drill')?.7:1.4,f(k,dt){for(let i=0;i<n;i++){vel[i].y-=9.8*dt;p[i*3]+=vel[i].x*dt;p[i*3+1]=Math.max(0,p[i*3+1]+vel[i].y*dt);p[i*3+2]+=vel[i].z*dt}g.attributes.position.needsUpdate=true;
     if(k>=1){world.remove(pts);d.stage=0;rebuildBase(d);S.busy=false;toast('Dose gesetzt und eingegipst ✓','good');refresh()}}})}
 
 /* ================= Werkzeuge in der Hand ================= */
@@ -379,7 +446,8 @@ function buildVM(){for(const k in VM)cam.remove(VM[k]);
   const t=mk('tester','W_Pruefer',[.19,-.19,-.4],[-.8,-.2,.25],()=>mesh(new T.BoxGeometry(.035,.15,.024),M.yellow));
   const scr=new T.Mesh(new T.PlaneGeometry(.022,.03),new T.MeshBasicMaterial({color:0x1a2a20}));scr.position.set(0,.03,.0135);t.parent.add(scr);VM.tester.screen=scr;
   mk('meter','W_Messgeraet',[.2,-.2,-.42],[-.6,-.25,.15],()=>mesh(new T.BoxGeometry(.08,.155,.035),M.yellow));
-  mk('drill','W_Bohrer',[.22,-.24,-.36],[0,Math.PI+.15,0],()=>mesh(new T.BoxGeometry(.06,.06,.2),M.yellow))}
+  mk('drill','W_Bohrer',[.22,-.24,-.36],[0,Math.PI+.15,0],()=>mesh(new T.BoxGeometry(.06,.06,.2),M.yellow));
+  const f=mk('finder','W_Sucher',[.19,-.19,-.4],[-.75,-.2,.2],()=>{const g=new T.Group();g.add(plate(.065,.14,.028,.015,M.yellow));const s=new T.Mesh(new T.PlaneGeometry(.04,.03),new T.MeshBasicMaterial({color:0x1a2a20}));s.position.set(0,.03,.03);g.add(s);return g})}
 
 /* ================= Audio ================= */
 let AC;const ac=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC};
@@ -395,6 +463,8 @@ const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 /* ================= UI ================= */
 const TOOLS=[
  {id:'hand',n:'Hand',i:'<path d="M8 13V6a1.5 1.5 0 013 0v5M11 11V4.5a1.5 1.5 0 013 0V11M14 11V5.5a1.5 1.5 0 013 0V12M17 12V8.5a1.5 1.5 0 013 0V15a7 7 0 01-7 7h-1a6 6 0 01-5-2.7L4 15a1.5 1.5 0 012.5-1.7L8 15"/>'},
+ {id:'ladder',n:'Leiter',i:'<path d="M7 22L10.5 2M17 22L13.5 2M8.4 14h7.2M9.4 8h5.2M7.6 19h8.8"/>'},
+ {id:'finder',n:'Sucher',i:'<rect x="6" y="2" width="12" height="20" rx="3"/><rect x="8.5" y="5" width="7" height="4.5"/><path d="M9 16.5a3 3 0 016 0M7.6 14a6 6 0 018.8 0"/>'},
  {id:'drill',n:'Bohrer',i:'<path d="M3 8h12v6H9l-1 7H5l1-7H3zM15 10h3M18 9v3M18 10.5h4"/>'},
  {id:'cable',n:'Kabel',i:'<circle cx="11" cy="12" r="8"/><circle cx="11" cy="12" r="3"/><path d="M19 12h4"/>'},
  {id:'strip',n:'Zange',i:'<path d="M9 2l3 9 3-9M12 11l-5 11M12 11l5 11"/>'},
@@ -404,13 +474,16 @@ const TOOLS=[
 ];
 $('#tools').innerHTML=TOOLS.map(t=>`<button data-t="${t.id}" aria-label="${t.n}"><svg viewBox="0 0 24 24">${t.i}</svg><small>${t.n}</small></button>`).join('');
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)});
-function setTool(id){S.tool=id;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));for(const k in VM)VM[k].visible=k===id;sfx.beep()}
-let toastT;function toast(msg,cls=''){const t=$('#toast');t.textContent=msg;t.className='show '+cls;clearTimeout(toastT);toastT=setTimeout(()=>t.className=cls,3000)}
+function setTool(id){S.tool=id;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));for(const k in VM)VM[k].visible=k===id;if(S.hidG)S.hidG.visible=id==='finder';sfx.beep()}
+let toastT;function toast(msg,cls=''){const t=$('#toast');t.textContent=msg;t.className='show '+cls;clearTimeout(toastT);toastT=setTimeout(()=>t.className=cls,3200)}
 const money=()=>$('#money').textContent=`${S.money} €`;
 const fmt=(n,d=1)=>n.toFixed(d).replace('.',',');
+const fmtT=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 
 /* ================= Logik ================= */
-const job=()=>LV.jobs[S.job];
+const job=()=>LV.service?null:LV.jobs[S.job];
+const tk=()=>LV.service?LV.tickets[S.tk]:null;
 function hsMod(){return S.mods.find(m=>m.k==='HS')}
 function ordered(){return S.mods.slice().sort((a,b)=>a.row-b.row||a.slot-b.slot)}
 function fiOf(m){let fi=null;for(const x of ordered()){if(x===m)return fi;if(x.k==='FI')fi=x}return null}
@@ -418,18 +491,62 @@ function lsOf(c){return S.mods.find(m=>(m.k==='LS'||m.k==='LS3')&&m.c===c)}
 function circLive(c){const ls=lsOf(c);if(!ls||!ls.on)return false;const hs=hsMod();if(hs&&!hs.on)return false;const fi=fiOf(ls);return!!(fi&&fi.on)}
 function chainCabled(d){let x=d;while(x){if(x.stage<1)return false;if(x.src==='panel')return true;x=DV[x.src]}return false}
 function chainMounted(d){let x=d;while(x){if(x.stage<3||x.fault)return false;if(x.src==='panel')return true;x=DV[x.src]}return false}
-function devLive(d){return S.built&&circLive(d.c)&&chainCabled(d)}
+function fed(d){let x=DV[d.src];while(x){if(x.loose)return false;x=DV[x.src]}return true}
+function devLive(d){return S.built&&circLive(d.c)&&chainCabled(d)&&fed(d)}
 function evalDev(d){const D=DEV[d.kind],m=d.map||{};if(D.t.includes('PE')&&m.gy!=='PE')return'fault';
-  if(d.kind==='stove')return m.bl!=='N'?'fault':'ok';if(d.kind==='wswitch')return m.br==='P'?'ok':'bad';if(d.kind==='switch')return'ok';
+  if(FIVE.has(d.kind))return m.bl!=='N'?'fault':'ok';if(d.kind==='wswitch')return m.br==='P'?'ok':'bad';if(d.kind==='switch')return'ok';
+  if(d.kind==='kswitch')return[m.sw,m.gr].sort().join()==='1,2'&&[m.sw2,m.gr2].sort().join()==='3,4'?'ok':'bad';
+  if(d.kind==='pir')return m.br==='L'&&m.bl==='N'&&m.sw==='↑'?'ok':'bad';
   return D.w.every(w=>m[w]===D.ok[w])?'ok':'swap'}
-function lampsOn(j){if(!circLive(j.i))return false;const sws=j.sw.map(id=>DV[id]);if(sws.some(s=>s.stage<3||s.fault||evalDev(s)==='bad'||!chainMounted(s)))return false;
-  return j.type==='wechsel'?sws[0].on!==sws[1].on:sws[0].on}
+function badMsg(b){return b.kind==='kswitch'?`Licht reagiert nicht: ${b.label} – kommende Korrespondierende auf 1/2, abgehende auf 3/4.`:b.kind==='pir'?`${b.label} schaltet nicht: Braun auf L, Blau auf N, Schwarz auf ↑ (Ausgang zur Leuchte).`:`Licht reagiert nicht: ${b.label} – Braun gehört auf P (Wurzel).`}
+function faultMsg(d){if(FIVE.has(d.kind)&&d.map.bl!=='N')return`${d.label} falsch angeklemmt: Neutralleiter auf einer Phase – 400 V am Gehäuse. Du hast es berührt.`;
+  return`${d.label} falsch angeklemmt: Der Schutzleiter liegt nicht auf PE. Beim Einschalten stand das Gehäuse unter Spannung – du hattest die Hand dran.`}
+function lampsOn(j){if(!circLive(j.i))return false;const sws=j.sw.map(id=>DV[id]);if(sws.some(s=>s.stage<3||s.fault||evalDev(s)==='bad'||!chainMounted(s)||!fed(s)))return false;
+  if(j.type==='wechsel')return sws[0].on!==sws[1].on;if(j.type==='kreuz')return sws.filter(s=>s.on).length%2===1;if(j.type==='pir')return!!S.pirNear;return sws[0].on}
 function updLamps(){let li=0;for(const j of LV.jobs){if(!j.lamps)continue;const on=lampsOn(j);
-  for(const id of j.lamps){const d=DV[id];const lit=on&&chainMounted(d)&&evalDev(d)!=='fault';d.lit=lit;if(d.bulb)d.bulb.material.emissiveIntensity=lit?(d.style==='led'?1.6:2.4):0;
-    if(li<lampLights.length){const l=lampLights[li++];l.position.copy(d.g.position).add(new V3(0,d.style==='led'?-.15:-.75,0));l.intensity=lit?(d.style==='led'?1.1:1.5):0;l.color.set(d.style==='led'?0xeaf0ff:0xffd7a0)}}}}
-function modName(m){return m.k==='HS'?'Hauptschalter':m.k==='FI'?'FI-Schutzschalter':`LS F${m.c!=null?m.c+1:'?'} (${m.r})`}
+  if(j.type==='pir'){const p=DV[j.sw[0]];if(p.bulb)p.bulb.material.emissiveIntensity=on?3:0}
+  for(const id of j.lamps){const d=DV[id];const lit=on&&chainMounted(d)&&fed(d)&&evalDev(d)!=='fault';d.lit=lit;const led=d.style==='led',wl=d.kind==='wlamp';
+    if(d.bulb)d.bulb.material.emissiveIntensity=lit?(led?1.6:wl?2:2.4):0;
+    if(li<lampLights.length){const l=lampLights[li++];l.position.copy(d.g.position);if(wl){l.position.addScaledVector(d.n,.4);l.position.y-=.15}else l.position.y-=led?.15:.75;
+      l.intensity=lit?(led?1.1:wl?1.4:1.5):0;l.color.set(led?0xeaf0ff:0xffd7a0)}}}}
+function modName(m){return m.k==='HS'?'Hauptschalter':m.k==='FI'?(m.p==='FIB'?'FI Typ B':'FI-Schutzschalter'):`LS F${m.c!=null?m.c+1:'?'} (${m.r})`}
+/* Leiter */
+const high=d=>d.kind==='lamp'||(!!d.p&&d.p[1]>1.8);
+function footOf(d){return d.kind==='lamp'?new V3(d.xz[0],0,d.xz[1]):d.g.position.clone().addScaledVector(d.n,.45).setY(0)}
+const onLadder=()=>!!S.ladder&&Math.hypot(P.x-S.ladder.x,P.z-S.ladder.z)<.6;
+const ladderAt=d=>{if(!S.ladder)return false;const f=footOf(d);return Math.hypot(S.ladder.x-f.x,S.ladder.z-f.z)<.8};
+const reachOk=d=>!high(d)||LV.service||(ladderAt(d)&&onLadder());
+function placeLadder(d){const f=footOf(d);if(S.ladder)world.remove(S.ladder.g);
+  const g=inst('Stehleiter',()=>{const g=new T.Group(),fr=new T.Group(),bk=new T.Group();fr.position.z=.2;fr.rotation.x=-.24;bk.position.z=-.2;bk.rotation.x=.24;g.add(fr,bk);
+    [-.21,.21].forEach(x=>{const a=mesh(new T.BoxGeometry(.045,.82,.03),M.alu);a.position.set(x,.41,0);fr.add(a);const b=a.clone();bk.add(b)});
+    for(let k=0;k<3;k++){const s=mesh(new T.BoxGeometry(.42,.025,.09),M.alu);s.position.set(0,.2+k*.21,0);fr.add(s)}
+    const top=mesh(new T.BoxGeometry(.46,.04,.3),new T.MeshStandardMaterial({color:0xe2701d,roughness:.5}));top.position.y=.8;g.add(top);return g});
+  g.position.set(f.x,0,f.z);g.rotation.y=P.yaw;world.add(g);S.ladder={x:f.x,z:f.z,g};sfx.click();buzz(20);toast('Stehleiter steht ✓ – hinlaufen, um hochzusteigen.','good');refresh()}
 const PH=['Freischalten','Dosen','Kabel','Abisolieren','Anklemmen','Prüfen'];
+function ensureOn(c,title){const ls=lsOf(c),hs=hsMod(),fi=fiOf(ls);if(hs&&!hs.on)return{p:5,t:'Hauptschalter einschalten',tg:hs.o.g,title};
+  if(fi&&!fi.on)return{p:5,t:`${modName(fi)} einschalten`,tg:fi.o.g,title};if(!ls.on)return{p:5,t:`LS F${c+1} einschalten`,tg:ls.o.g,title};return null}
+function ladderHint(d){const p=d.stage===1?3:4;if(!ladderAt(d))return{p,t:`${d.label} ist zu hoch: „Leiter“ wählen und ${d.label} antippen`,tg:d.g};return{p,t:'Auf die Stehleiter steigen (hinlaufen)',tg:S.ladder.g}}
+function svcNext(){const t=tk();if(!t)return null;const d=DV[t.dev],c=d.c,ls=lsOf(c),fi=fiOf(ls),title=t.n,LSn=`LS F${c+1}`;
+  if(t.type==='npe'){
+    if(d.fault){
+      if(S.svcFound){if(ls.on&&circLive(c))return{p:0,t:`${LSn} ausschalten, dann neu anklemmen`,tg:ls.o.g,title};return{p:4,t:`${d.label}: N und PE richtig anklemmen („Schrauber“)`,tg:d.g,title}}
+      if(S.svcCirc!=null){const dd=LV.jobs[S.svcCirc].dev.map(id=>DV[id]).find(x=>x.fault)||d;if(circLive(S.svcCirc))return{p:0,t:`LS F${S.svcCirc+1} ausschalten – der Fehler liegt in diesem Kreis`,tg:lsOf(S.svcCirc).o.g,title};
+        return{p:3,t:`Isolationsmessung (spannungsfrei) an ${dd.label}: „Messgerät“`,tg:dd.g,title}}
+      const onL=ordered().filter(m=>m.c!=null&&m.on);
+      if(!fi.on&&onL.length)return{p:0,t:'FI ist ausgelöst. Erst alle LS ausschalten, dann FI ein und LS einzeln zuschalten',tg:onL[0].o.g,title};
+      if(!fi.on)return{p:0,t:'FI-Schutzschalter wieder einschalten',tg:fi.o.g,title};
+      const off=ordered().find(m=>m.c!=null&&!m.on);return{p:1,t:`LS einzeln zuschalten – bei welchem fliegt der FI? ${modName(off)}`,tg:off.o.g,title}}
+    const off=ordered().find(m=>(m.k==='HS'||m.k==='FI'||m.c!=null)&&!m.on);if(off)return{p:5,t:`${modName(off)} wieder einschalten`,tg:off.o.g,title};return{p:5,t:'Alles wieder in Betrieb nehmen',tg:panelG,title}}
+  if(t.type==='loose'){const r=DV[t.rep];
+    if(d.loose){if(!S.svcSeen){const e=ensureOn(r.c,title);if(e)return e;return{p:5,t:`Mit „Prüfer“ an ${r.label} messen`,tg:r.g,title}}
+      if(circLive(c))return{p:0,t:`${r.label} hängt an ${d.label}. Erst ${LSn} ausschalten`,tg:ls.o.g,title};return{p:4,t:`Klemmen in ${d.label} prüfen: „Schrauber“`,tg:d.g,title}}
+    const e=ensureOn(r.c,title);if(e)return e;return{p:5,t:`${r.label} mit „Prüfer“ nachmessen`,tg:r.g,title}}
+  const j=LV.jobs[c];
+  if(d.fault){if(circLive(c))return{p:0,t:`${LSn} ausschalten`,tg:ls.o.g,title};return{p:4,t:`${d.label} neu anklemmen („Schrauber“)`,tg:d.g,title}}
+  const e=ensureOn(c,title);if(e)return e;
+  const nx=j.sw.find(id=>!(S.onBy||new Set()).has(id))||j.sw[0];return{p:5,t:S.svcTried?`Licht von beiden Schaltern schalten: ${DV[nx].label}`:`Ausprobieren: ${DV[nx].label} betätigen („Hand“)`,tg:DV[nx].g,title}}
 function next(){
+  if(LV.service)return svcNext();
   if(!S.built)return{p:-1,t:'Leeren Verteiler mit „Hand“ antippen und bestücken',tg:panelG,title:'Verteiler bestücken'};
   const j=job();
   if(!j){if(S.phase==='iso'){const hs=hsMod();const live=LV.jobs.some(x=>circLive(x.i));
@@ -440,84 +557,115 @@ function next(){
     return null}
   const ds=j.dev.map(id=>DV[id]),ls=lsOf(j.i),lsN=`LS F${j.i+1}`;
   const f=ds.find(d=>d.fault);
-  if(f){if(circLive(j.i))return{p:0,t:`Fehler an ${f.label}! Erst ${lsN} ausschalten.`,tg:ls.o.g};return{p:4,t:`${f.label} mit „Schrauber“ neu anklemmen`,tg:f.g}}
+  if(f){if(circLive(j.i))return{p:0,t:`Fehler an ${f.label}! Erst ${lsN} ausschalten.`,tg:ls.o.g};if(!reachOk(f))return ladderHint(f);return{p:4,t:`${f.label} mit „Schrauber“ neu anklemmen`,tg:f.g}}
   if(!ds.every(d=>d.stage===3)){
     if(circLive(j.i))return{p:0,t:`Am Verteiler ${lsN} ausschalten`,tg:ls.o.g};
-    for(const d of ds)if(d.stage===-1)return{p:1,t:`Dose für ${d.label} bohren: Werkzeug „Bohrer“`,tg:d.g};
-    for(const d of ds)if(d.stage===0){const s=d.src!=='panel'?DV[d.src]:null;if(s&&s.stage<1)continue;return{p:2,t:`Kabel zu ${d.label} verlegen: Werkzeug „Kabel“`,tg:d.g}}
-    for(const d of ds)if(d.stage===1)return{p:3,t:`${d.label} abisolieren: „Zange“`+(!d.verified?' · Tipp: vorher mit „Prüfer“ Spannungsfreiheit feststellen (+10 €)':''),tg:d.g};
-    for(const d of ds)if(d.stage===2)return{p:4,t:`${d.label} anklemmen: „Schrauber“`,tg:d.g}}
-  const hs=hsMod();if(hs&&!hs.on)return{p:5,t:'Hauptschalter einschalten',tg:hs.o.g};
-  const fi=fiOf(ls);if(fi&&!fi.on)return{p:5,t:'FI-Schutzschalter einschalten',tg:fi.o.g};
-  if(!ls.on)return{p:5,t:`${lsN} einschalten`,tg:ls.o.g};
+    for(const d of ds)if(d.stage===-1)return d.scanned?{p:1,t:`Dose für ${d.label} bohren: „Bohrer“`,tg:d.g}:{p:1,t:`Erst Wand an „${d.label}“ mit „Sucher“ auf Leitungen prüfen`,tg:d.g};
+    for(const d of ds)if(d.stage===0){const s=d.src!=='panel'?DV[d.src]:null;if(s&&s.stage<1)continue;return{p:2,t:`Kabel zu ${d.label} verlegen: „Kabel“`,tg:d.g}}
+    for(const d of ds)if(d.stage===1){if(!reachOk(d))return ladderHint(d);return{p:3,t:`${d.label} abisolieren: „Zange“`+(!d.verified?' · Tipp: vorher mit „Prüfer“ Spannungsfreiheit feststellen (+10 €)':''),tg:d.g}}
+    for(const d of ds)if(d.stage===2){if(!reachOk(d))return ladderHint(d);return{p:4,t:`${d.label} anklemmen: „Schrauber“`,tg:d.g}}}
+  const e=ensureOn(j.i);if(e)return e;
   if(j.type==='licht')return{p:5,t:`${DV[j.sw[0]].label} mit „Hand“ betätigen`,tg:DV[j.sw[0]].g};
-  if(j.type==='wechsel'){const nx=j.sw.find(id=>!(S.onBy||new Set()).has(id))||j.sw[0];return{p:5,t:`Licht von beiden Schaltern schalten: ${DV[nx].label} („Hand“)`,tg:DV[nx].g}}
+  if(j.type==='wechsel'||j.type==='kreuz'){const nx=j.sw.find(id=>!(S.onBy||new Set()).has(id))||j.sw[0];return{p:5,t:`Licht von ${j.sw.length>2?'allen drei':'beiden'} Schaltern einschalten: ${DV[nx].label} („Hand“)`,tg:DV[nx].g}}
+  if(j.type==='pir')return{p:5,t:'Draußen vor dem Bewegungsmelder vorbeilaufen',tg:DV[j.sw[0]].g};
   const un=ds.find(d=>!d.tested)||ds[0];return{p:5,t:`${un.label} mit „Prüfer“ messen`,tg:un.g}}
-function refresh(){money();const n=next();$('#lvlT').textContent=`Level ${S.lv+1} · ${LV.name}`+(job()?` · Stromkreis ${S.job+1}/${LV.jobs.length}`:'');
+function refresh(){money();const n=next();$('#lvlT').textContent=`Level ${S.lv+1} · ${LV.name}`+(LV.service?'':job()?` · Stromkreis ${S.job+1}/${LV.jobs.length}`:'');
   if(!n){$('#jobT').textContent='Fertig';$('#jobNow').textContent='';$('#jobP').innerHTML='';S.target=null;return}
   $('#jobT').textContent=n.title||job().n;$('#jobNow').textContent=n.t;
-  $('#jobP').innerHTML=n.p<0?'':PH.map((p,i)=>`<li class="${i<n.p?'d':i===n.p?'c':''}">${p}</li>`).join('');S.target=n.tg}
+  $('#jobP').innerHTML=n.p<0||LV.service?'':PH.map((p,i)=>`<li class="${i<n.p?'d':i===n.p?'c':''}">${p}</li>`).join('');S.target=n.tg}
 function shock(){die('Du hast an einer Dose unter Spannung gearbeitet. 230 V gingen quer durch deinen Körper.','Regel 1: Freischalten. Regel 3: Spannungsfreiheit feststellen – erst dann arbeiten.')}
-function hearts(){$('#lives').innerHTML=[0,1,2].map(i=>`<i class="${i<S.lives?'':'x'}"></i>`).join('')}
-function die(why,tip){if(S.dying)return;$('#toast').className='';S.lives--;hearts();S.pen+=50;S.money-=50;money();sfx.zap();setTimeout(()=>{tone(70,1.2,'sawtooth',.18);nz(1,.4,900,.4)},120);buzz([300,80,500,80,700]);
+const heartRow=()=>[...Array(maxLives()).keys()].map(i=>`<i class="${i<S.lives?'':'x'}"></i>`).join('');
+function hearts(){$('#lives').innerHTML=heartRow()}
+function die(why,tip){if(S.dying)return;$('#toast').className='';S.lives--;S.deaths++;hearts();S.pen+=50;S.money-=50;money();sfx.zap();setTimeout(()=>{tone(70,1.2,'sawtooth',.18);nz(1,.4,900,.4)},120);buzz([300,80,500,80,700]);
   const f=$('#flash');f.style.transition='none';f.style.opacity=.9;requestAnimationFrame(()=>{f.style.transition='opacity 1.6s';f.style.opacity=.35});
   shake=1.2;S.dying={t:0};paused=true;joy=null;look=null;$('#joy').style.display='none';
   setTimeout(()=>{const over=S.lives<=0;$('#deadT').textContent=over?'GEGRILLT – Schicht vorbei':'GEGRILLT!';
-    $('#deadP').textContent=why;$('#deadTip').textContent=tip;$('#deadL').innerHTML=[0,1,2].map(i=>`<i class="${i<S.lives?'':'x'}"></i>`).join('')+`<span>${over?'Keine Leben mehr':S.lives===1?'Noch 1 Leben':'Noch '+S.lives+' Leben'} · −50 € Krankenhaus</span>`;
+    $('#deadP').textContent=why;$('#deadTip').textContent=tip;$('#deadL').innerHTML=heartRow()+`<span>${over?'Keine Leben mehr':S.lives===1?'Noch 1 Leben':'Noch '+S.lives+' Leben'} · −50 € Krankenhaus</span>`;
     $('#deadB').textContent=over?'Level neu starten':'Wieder aufstehen';ov('#dead',true)},1700)}
 $('#deadB').onclick=()=>{$('#flash').style.opacity=0;ov('#dead',false);if(S.lives<=0){S.dying=null;return startLevel(S.lv)}
   S.dying={t:1,up:0};paused=true;setTimeout(()=>{S.dying=null;paused=document.querySelector('.ov.show')!==null},900)};
 function toggleMod(i){const m=S.mods[i];m.on=!m.on;setLever(m);sfx.click();buzz(15);
-  if(m.on)checkFaults();updLamps();if(!m.on&&m.k!=='FI')toast(`${modName(m)} aus – gegen Wiedereinschalten sichern ✓`);refresh()}
-function checkFaults(){for(const j of LV.jobs){if(!circLive(j.i))continue;for(const id of j.dev){const d=DV[id];if(d.stage===3&&chainCabled(d)&&evalDev(d)==='fault'){
-  d.fault=true;const fi=fiOf(lsOf(j.i));if(fi){fi.on=false;setLever(fi)}updLamps();refresh();
-  setTimeout(()=>die(d.kind==='stove'&&d.map.bl!=='N'?`Herd falsch angeklemmt: Neutralleiter auf einer Phase – 400 V am Gehäuse. Du hast es berührt.`:`${d.label} falsch angeklemmt: Der Schutzleiter liegt nicht auf PE. Beim Einschalten stand das Gehäuse unter Spannung – du hattest die Hand dran.`,
-    'Grün-Gelb gehört immer auf PE (⏚). Der FI hat danach ausgelöst – aber zu spät für dich. Sicherung aus, neu anklemmen.'),250);return}}}}
+  if(m.on)checkFaults(m);updLamps();if(!m.on&&m.k!=='FI')toast(`${modName(m)} aus – gegen Wiedereinschalten sichern ✓`);refresh();svcCheck()}
+function checkFaults(trig){for(const j of LV.jobs){if(!circLive(j.i))continue;for(const id of j.dev){const d=DV[id];if(d.stage===3&&chainCabled(d)&&evalDev(d)==='fault'){
+  d.fault=true;const fi=fiOf(lsOf(j.i));if(fi){fi.on=false;setLever(fi)}updLamps();
+  if(LV.service){S.trips=(S.trips||0)+1;sfx.bad();shake=.25;buzz([80,40,80]);const on=S.mods.filter(x=>x.c!=null&&x.on&&fiOf(x)===fi);
+    const c=trig&&trig.c!=null?trig.c:on.length===1?on[0].c:null;
+    if(c!=null){S.svcCirc=c;toast(`Klack! Der FI fällt beim Zuschalten von LS F${c+1} → Fehler im Kreis „${LV.jobs[c].n}“.`,'bad')}
+    else toast('Klack! Der FI löst sofort wieder aus. Alle LS aus, FI ein, dann LS einzeln zuschalten.','bad');refresh();return}
+  refresh();setTimeout(()=>die(faultMsg(d),'Grün-Gelb gehört immer auf PE (⏚), Blau auf N. Der FI hat danach ausgelöst – aber zu spät für dich. Sicherung aus, neu anklemmen.'),250);return}}}}
+function svcCheck(){const t=tk();if(!t||t.type!=='npe')return;const d=DV[t.dev];if(!d.fault&&circLive(d.c)&&S.mods.every(m=>!(m.k==='HS'||m.k==='FI'||m.c!=null)||m.on))completeTicket('FI hält ✓ – alle Stromkreise wieder in Betrieb.')}
 function interact(obj){if(S.busy)return;const it=obj.userData.it;
   if(it.type==='mod'){if(S.tool==='meter'&&measurable())return meter();return toggleMod(it.i)}
   if(it.type==='panel'){if(!S.built){if(S.tool!=='hand')return toast('Mit „Hand“ den Verteiler öffnen.');return openFB()}if(S.tool==='meter')return meter();return toast('Hebel direkt antippen zum Schalten.')}
   if(it.type==='dev')return devAction(DV[it.id])}
+function scan(d){if(d.stage!==-1)return toast(d.stage>=1?'Leitungssucher: Leitung zur Dose erkannt – das ist deine eigene.':'Hier ist schon gebohrt.');if(d.scanned)return toast('Schon geprüft – frei zum Bohren.');
+  d.scanned=true;S.bonus+=5;S.money+=5;money();
+  if(d.hidden){[0,.13,.26].forEach(t=>tone(1900,.08,'square',.06,t));buzz([40,40,40,40,40]);d.g.position.addScaledVector(d.tan,.28);d.moved=true;
+    toast('Piep-piep-piep! Verdeckte Leitung genau hinter der Markierung. Markierung 28 cm versetzt ✓ +5 €','good')}
+  else{sfx.beep();toast('Leitungssucher: keine Leitung, kein Metall – frei zum Bohren ✓ +5 €','good')}refresh()}
 function devAction(d){const t=S.tool,mine=d.c===S.job;
   if(t==='tester')return test(d);
-  if(t==='meter')return toast(d.stage===3&&devLive(d)?`Messgerät: ${d.kind==='stove'?'400':'230'} V AC · Für das Prüfprotokoll am Verteiler messen.`:'Messgerät: 0,0 V');
-  if(t==='hand'){if((d.kind==='switch'||d.kind==='wswitch')&&d.stage===3)return pressSwitch(d);return toast('Wähle unten ein Werkzeug.')}
+  if(t==='finder')return scan(d);
+  if(t==='ladder'){if(!high(d))return toast('Die Leiter brauchst du nur für hohe Stellen – Decke, Außenleuchte, Melder.');if(LV.service)return toast('Hier kommst du auch so ran.');return placeLadder(d)}
+  if(t==='meter'){if(LV.service&&d.stage===3){if(devLive(d))return toast('Isolationsmessung nur spannungsfrei! Erst den LS ausschalten.','bad');
+      const tt=tk();if(tt&&tt.type==='npe'&&d.id===tt.dev&&d.fault){S.svcFound=true;sfx.bad();toast('Isolation N–PE: 0,00 MΩ! N und PE sind vertauscht – Strom fließt über PE zurück, deshalb löst der FI aus.','bad');return refresh()}
+      return toast('Isolationsmessung 500 V: > 500 MΩ ✓ – hier ist alles in Ordnung.')}
+    return toast(d.stage===3&&devLive(d)?`Messgerät: ${FIVE.has(d.kind)?'400':'230'} V AC · Für das Prüfprotokoll am Verteiler messen.`:'Messgerät: 0,0 V')}
+  if(t==='hand'){if(SWK.has(d.kind)&&d.stage===3)return pressSwitch(d);if(d.kind==='pir')return toast('Der Bewegungsmelder schaltet von selbst – davor vorbeilaufen.');return toast('Wähle unten ein Werkzeug.')}
   if(!mine&&d.stage<3)return toast(d.c>S.job?'Das kommt in einem späteren Stromkreis dran.':'Schon erledigt.');
-  if(t==='drill'){if(d.stage>-1)return toast(d.kind==='lamp'?'Deckenauslass ist vorhanden.':'Hier sitzt schon eine Dose.');return drillBox(d)}
-  if(t==='cable'){if(d.stage===-1)return toast('Erst die Dose bohren und setzen („Bohrer“).');if(d.stage>0)return toast('Hier liegt schon ein Kabel.');
+  if(t==='drill'){if(d.stage>-1)return toast(d.kind==='lamp'?'Deckenauslass ist vorhanden.':'Hier sitzt schon eine Dose.');
+    if(d.hidden&&!d.scanned)return die(`Beim Bohren an „${d.label}“ eine verdeckte Leitung angebohrt. Der Bohrer stand voll unter Spannung.`,'Vor jedem Bohren mit dem Leitungssucher prüfen – Leitungen laufen senkrecht und waagerecht in den Installationszonen über und neben Dosen.');
+    return drillBox(d)}
+  if(t==='cable'){if(d.stage===-1)return toast(d.scanned?'Erst die Dose bohren und setzen („Bohrer“).':'Erst mit dem Leitungssucher prüfen, dann bohren.');if(d.stage>0)return toast('Hier liegt schon ein Kabel.');
     if(!S.built)return toast('Erst den Verteiler bestücken.');
     if(d.src!=='panel'&&DV[d.src].stage<1)return toast(`Zuerst Kabel zu ${DV[d.src].label} verlegen.`);return layCable(d)}
-  if(t==='strip'){if(d.stage<1)return toast('Erst ein Kabel verlegen.');if(d.stage>=2&&!d.fault)return toast('Schon abisoliert.');if(devLive(d))return shock();if(d.stage===1)return openStrip(d);return}
-  if(t==='driver'){if(d.stage<2)return toast(d.stage<1?'Erst ein Kabel verlegen.':'Erst abisolieren.');if(devLive(d))return shock();return openWire(d)}}
+  if(t==='strip'){if(d.stage<1)return toast('Erst ein Kabel verlegen.');if(d.stage>=2&&!d.fault)return toast('Schon abisoliert.');
+    if(!reachOk(d))return toast(ladderAt(d)?'Erst auf die Leiter steigen.':'Zu hoch – mit „Leiter“ eine Stehleiter darunter stellen.');if(devLive(d))return shock();if(d.stage===1)return openStrip(d);return}
+  if(t==='driver'){if(d.stage<2)return toast(d.stage<1?'Erst ein Kabel verlegen.':'Erst abisolieren.');
+    if(!reachOk(d))return toast(ladderAt(d)?'Erst auf die Leiter steigen.':'Zu hoch – mit „Leiter“ eine Stehleiter darunter stellen.');if(devLive(d))return shock();
+    if(d.loose){d.loose=false;sfx.screw();buzz(20);toast('Durchgangsklemme war locker – Ader nachgezogen ✓','good');return refresh()}
+    return openWire(d)}}
 function pressSwitch(d){d.on=!d.on;updRocker(d);sfx.click();const j=LV.jobs[d.c];const was=j.lamps.some(id=>DV[id].lit);updLamps();const on=j.lamps.every(id=>DV[id].lit);
   if(!circLive(j.i))return toast('Kein Strom: Hauptschalter, FI und LS prüfen.');
-  if(d.kind==='wswitch'&&evalDev(d)==='bad'||j.sw.some(id=>evalDev(DV[id])==='bad')){const b=j.sw.map(id=>DV[id]).find(x=>evalDev(x)==='bad');if(b){b.fault=true;refresh();return toast(`Licht reagiert nicht: ${b.label} – Braun gehört auf P (Wurzel).`,'bad')}}
+  const b=j.sw.map(id=>DV[id]).find(x=>x.stage===3&&evalDev(x)==='bad');if(b){b.fault=true;S.svcTried=true;refresh();return toast(badMsg(b),'bad')}
   if(j.lamps.some(id=>{const x=DV[id];return x.stage===3&&evalDev(x)==='fault'}))return toast('Leuchte bleibt dunkel – Klemmung prüfen.','bad');
-  if(j.i!==S.job)return;
+  const cur=LV.service?!!(tk()&&tk().type==='wsbad'&&DV[tk().dev].c===j.i):j.i===S.job;if(!cur)return;
   if(j.type==='licht'&&on){const sw=j.lamps.some(id=>evalDev(DV[id])==='swap');if(sw){S.pen+=30;S.notes.push(`${j.n}: L/N an Leuchte vertauscht`)}return complete(sw?'Licht geht – aber die Phase liegt am Lampengewinde! −30 €':'Es werde Licht!')}
-  if(j.type==='wechsel'){S.onBy=S.onBy||new Set();if(on&&!was){S.onBy.add(d.id);if(S.onBy.size>=2){const sw=j.lamps.some(id=>evalDev(DV[id])==='swap');if(sw){S.pen+=30;S.notes.push(`${j.n}: L/N vertauscht`)}return complete('Wechselschaltung funktioniert von beiden Seiten!')}
-      toast('Licht an ✓ – jetzt vom anderen Schalter aus schalten.','good');refresh()}else if(!on)toast('Licht aus.');refresh()}}
+  if(j.type==='wechsel'||j.type==='kreuz'){S.onBy=S.onBy||new Set();if(on&&!was){S.onBy.add(d.id);if(S.onBy.size>=j.sw.length){const sw=j.lamps.some(id=>evalDev(DV[id])==='swap');if(sw){S.pen+=30;S.notes.push(`${j.n}: L/N vertauscht`)}
+        return complete(j.type==='kreuz'?'Kreuzschaltung funktioniert von allen drei Schaltern!':'Wechselschaltung funktioniert von beiden Seiten!')}
+      toast(`Licht an ✓ – jetzt von ${j.sw.length-S.onBy.size>1?'den anderen Schaltern':'dem anderen Schalter'} aus schalten.`,'good');refresh()}else if(!on)toast('Licht aus.');refresh()}}
 function test(d){sfx.beep();const scr=VM.tester&&VM.tester.screen&&VM.tester.screen.material.color;const set=c=>scr&&scr.set(c);
   if(d.stage<1){set(0x1a2a20);return toast(d.stage===-1?'Nur eine Bleistiftmarkierung.':'Leere Dose – keine Leitung.')}
-  const lv=devLive(d);
-  if(d.stage<3||d.kind==='switch'||d.kind==='wswitch'||d.kind==='lamp'){
-    if(lv){set(0xff3020);return toast(`⚡ ${d.kind==='stove'?'400':'230'} V gemessen – LEBENSGEFAHR!`,'bad')}
+  const lv=devLive(d),V=FIVE.has(d.kind)?'400':'230';
+  if(LV.service){set(lv?0xff3020:0x30ff80);const t=tk();
+    if(t&&t.type==='loose'){if(d.id===t.rep){if(!lv){S.svcSeen=true;toast(`0 V an ${d.label}. Die Leitung kommt von ${DV[t.dev].label} – dort hat es Spannung?`,'bad');return refresh()}if(!DV[t.dev].loose)return complete('230 V an der TV-Steckdose ✓ – Kunde zufrieden')}
+      if(d.id===t.dev&&lv)return toast(`230 V an ${d.label} – hier kommt Strom an. Aber geht er auch weiter?`)}
+    return toast(lv?`⚡ ${V} V gemessen – unter Spannung.`:'0 V – spannungsfrei.')}
+  if(d.stage<3||SWK.has(d.kind)||LAMPK.has(d.kind)||d.kind==='pir'){
+    if(lv){set(0xff3020);return toast(`⚡ ${V} V gemessen – LEBENSGEFAHR!`,'bad')}
     set(0x30ff80);if(!d.verified&&d.stage<3){d.verified=true;S.bonus+=10;S.money+=10;money();return toast('0 V – Spannungsfreiheit festgestellt ✓ +10 €','good')}return toast('0 V – spannungsfrei.')}
   if(!lv){set(0x30ff80);return toast('0 V – keine Spannung. Hauptschalter/FI/LS an?')}
   set(0xff3020);const e=evalDev(d);
-  if(d.kind==='stove'){if(d.c===S.job)return complete('400 V zwischen L1-L2-L3 · 230 V gegen N · PE ok ✓');return toast('400 V · Drehfeld rechts ✓')}
+  if(FIVE.has(d.kind)){if(d.c===S.job)return complete({stove:'400 V zwischen L1-L2-L3 · 230 V gegen N · PE ok ✓',wallbox:'Wallbox: Selbsttest ok, Drehfeld rechts – bereit zum Laden mit 11 kW ✓',inverter:'Wechselrichter synchronisiert: 400 V, 50,0 Hz – die PV-Anlage speist ein ✓'}[d.kind]);return toast('400 V · Drehfeld rechts ✓')}
   if(d.c!==S.job)return toast('230 V · PE in Ordnung.');
   if(!d.tested){d.tested=true;if(e==='swap'){S.pen+=20;S.notes.push(`${d.label}: L/N vertauscht`);toast('230 V – aber L und N vertauscht. −20 €','bad')}else toast('230 V zwischen L und N · PE in Ordnung ✓','good')}
   const j=job();if(j.dev.every(id=>DV[id].tested))complete(`${j.n}: alle Steckdosen geprüft ✓`);else refresh()}
-function payFor(j){return j.type==='herd'?260:j.type==='wechsel'?200+60*j.lamps.length:j.type==='licht'?90+50*j.lamps.length:70+50*j.dev.length}
-function complete(msg){const j=job(),pay=payFor(j);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);toast(`${msg}  ·  +${pay} €`,'good');S.job++;S.onBy=null;
+function payFor(j){return{herd:260,wallbox:380,inverter:340,pir:240,kreuz:300}[j.type]||(j.type==='wechsel'?200+60*j.lamps.length:j.type==='licht'?90+50*j.lamps.length:70+50*j.dev.length)}
+function plaster(j){j.dev.forEach(id=>{const c=DV[id].cab;if(!c)return;c.m.material=M.patch;c.m.scale.set(1,1,1);c.clips.forEach(([,k])=>k.visible=false)})}
+function complete(msg){if(LV.service)return completeTicket(msg);const j=job(),pay=payFor(j);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);const pl=j.dev.some(id=>DV[id].cab);
+  toast(`${msg}  ·  +${pay} €`+(pl?' · Schlitze verputzt':''),'good');setTimeout(()=>plaster(j),900);S.job++;S.onBy=null;
   if(!job()){S.phase='iso';setTimeout(()=>toast('Alle Stromkreise fertig – jetzt das Prüfprotokoll.'),3200)}refresh()}
+function setupTicket(t){const d=DV[t.dev];if(t.map){d.map={...t.map};d.fault=t.type==='npe'}if(t.type==='loose')d.loose=true;updLamps()}
+function completeTicket(msg){const pay=140;S.money+=pay;S.earned+=pay;sfx.win();buzz(60);toast(`${msg}  ·  +${pay} €`,'good');
+  Object.assign(S,{tk:S.tk+1,onBy:null,svcFound:false,svcCirc:null,svcSeen:false,svcTried:false});
+  const t=tk();if(t){setupTicket(t);setTimeout(()=>toast(`Nächster Anruf: ${t.n.replace(/^Ticket \d\/\d: /,'')}`),3300)}refresh();if(!t){S.phase='done';setTimeout(finishLevel,2400)}}
 
 /* ================= Minispiel: Abisolieren ================= */
 const ST={};function openStrip(d){Object.assign(ST,{d,step:0,t:0,sp:1.6});newZone();ov('#strip',true);stripLabel()}
-function newZone(){const w=ST.step===0?.2:.13;ST.z0=.1+Math.random()*(.8-w);ST.z1=ST.z0+w;$('#zone').style.left=ST.z0*100+'%';$('#zone').style.width=w*100+'%';ST.sp=1.5+ST.step*.6}
-function stripLabel(){$('#stT').textContent=ST.step===0?`Abmanteln (${ST.d.kind==='stove'?'NYM 5×2,5':'NYM 3×1,5'})`:'Adern abisolieren (10 mm)';$('#stP').textContent='Tippe „Schneiden“, wenn die Markierung im grünen Bereich ist. Zu tief beschädigt die Ader.'}
+function newZone(){const w=(ST.step===0?.2:.13)+(UP('strip')?.1:0);ST.z0=.1+Math.random()*(.8-w);ST.z1=ST.z0+w;$('#zone').style.left=ST.z0*100+'%';$('#zone').style.width=w*100+'%';ST.sp=1.5+ST.step*.6}
+function stripLabel(){$('#stT').textContent=UP('strip')?'Automatik-Abisolierzange: Mantel + Adern in einem Zug':ST.step===0?`Abmanteln (${FIVE.has(ST.d.kind)?'NYM 5×2,5':'NYM 3×1,5'})`:'Adern abisolieren (10 mm)';$('#stP').textContent='Tippe „Schneiden“, wenn die Markierung im grünen Bereich ist. Zu tief beschädigt die Ader.'}
 $('#cut').onclick=()=>{const x=ST.x;sfx.cut();buzz(20);
-  if(x>=ST.z0&&x<=ST.z1){ST.step++;if(ST.step>=2){ST.d.stage=2;rebuild(ST.d);ov('#strip',false);sfx.ok();toast('Sauber abisoliert ✓','good');refresh()}else{newZone();stripLabel()}}
+  if(x>=ST.z0&&x<=ST.z1){ST.step++;if(ST.step>=2||UP('strip')){ST.d.stage=2;rebuild(ST.d);ov('#strip',false);sfx.ok();toast('Sauber abisoliert ✓','good');refresh()}else{newZone();stripLabel()}}
   else{S.money-=5;S.pen+=5;money();sfx.bad();toast('Ader eingeschnitten – nochmal. −5 €','bad');newZone()}};
 $('#stX').onclick=()=>ov('#strip',false);
 function ov(id,on){$(id).classList.toggle('show',on);paused=on||document.querySelector('.ov.show')!==null}
@@ -534,7 +682,7 @@ const anc=(i,n)=>({x:170+(i-(n-1)/2)*Math.min(44,200/n),y:340});
 function wireTip(w,i){const D=WS.D;if(WS.drag===w&&WS.pt)return WS.pt;const t=WS.map[w];if(t){const p=term(D.t.indexOf(t),D.t.length);return{x:p.x,y:p.y+24}}const a=anc(i,D.w.length);return{x:a.x+(i-(D.w.length-1)/2)*24,y:250}}
 function drawWire(){const D=WS.D,n=D.t.length,bw=Math.min(52,tsp(n)-10);let s=`<defs><pattern id="gy" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="12" height="12" fill="#2fa84f"/><rect width="6" height="12" fill="#f0d020"/></pattern>
   <linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f2ec"/><stop offset="1" stop-color="#d9d6cf"/></linearGradient></defs>
-  <rect x="14" y="20" width="312" height="150" rx="16" fill="url(#pl)"/><text x="170" y="160" text-anchor="middle" font-size="12" fill="#7a766e" font-family="Barlow">${WS.d.kind==='stove'?'400 V 3~ 32 A':'250 V~ 16 A'}</text>`;
+  <rect x="14" y="20" width="312" height="150" rx="16" fill="url(#pl)"/><text x="170" y="160" text-anchor="middle" font-size="12" fill="#7a766e" font-family="Barlow">${FIVE.has(WS.d.kind)?'400 V 3~ 32 A':'250 V~ 16 A'}</text>`;
   D.t.forEach((t,i)=>{const p=term(i,n);s+=`<rect x="${p.x-bw/2}" y="${p.y-26}" width="${bw}" height="58" rx="6" fill="#d9a83a"/><rect x="${p.x-bw/4}" y="${p.y+12}" width="${bw/2}" height="16" rx="3" fill="#5a4410"/>
     <circle cx="${p.x}" cy="${p.y-8}" r="${Math.min(11,bw/4)}" fill="#cfcfcf" stroke="#888"/><path d="M${p.x-6} ${p.y-8}h12" stroke="#666" stroke-width="3"/>
     <text x="${p.x}" y="${p.y+62}" text-anchor="middle" font-size="${n>3?17:22}" font-weight="700" fill="#2a2622" font-family="Barlow Condensed">${t==='PE'?'⏚ PE':t}</text>`});
@@ -550,7 +698,7 @@ svg.addEventListener('pointermove',e=>{if(!WS.drag)return;const p=svgPt(e,svg);W
 const drop=()=>{if(!WS.drag)return;const p=WS.pt,D=WS.D;let k=-1,bd=Math.max(30,tsp(D.t.length)*.6);D.t.forEach((t,i)=>{const q=term(i,D.t.length),dd=Math.hypot(q.x-p.x,q.y+24-p.y);if(dd<bd){bd=dd;k=i}});
   if(k>=0){const t=D.t[k];for(const w in WS.map)if(WS.map[w]===t)delete WS.map[w];WS.map[WS.drag]=t;sfx.screw();buzz(10)}WS.drag=null;WS.pt=null;drawWire()};
 svg.addEventListener('pointerup',drop);svg.addEventListener('pointercancel',drop);
-$('#wOk').onclick=()=>{const d=WS.d;d.map=Object.assign({},WS.map);d.fault=false;d.stage=3;rebuild(d);ov('#wire',false);sfx.screw();toast(`${DEV[d.kind].name} montiert ✓`,'good');updLamps();refresh()};
+$('#wOk').onclick=()=>{const d=WS.d;d.map=Object.assign({},WS.map);d.fault=false;d.stage=3;rebuild(d);ov('#wire',false);sfx.screw();toast(`${DEV[d.kind].name} montiert ✓`,'good');updLamps();refresh();svcCheck()};
 $('#wX').onclick=()=>ov('#wire',false);
 
 /* ================= Verteiler-Baukasten ================= */
@@ -568,10 +716,10 @@ function drawFB(){const rows=FB.rows;let s=`<rect x="8" y="8" width="384" height
   for(const m of FB.mods){const p=PARTS[m.p],x=FX+m.slot*FW,y=22+m.row*96,w=p.te*FW-2;
     const lev=m.k==='HS'?'#c8231b':m.k==='FI'?'#2453b5':'#1c1d20';
     s+=`<rect x="${x+1}" y="${y+4}" width="${w}" height="64" rx="4" fill="#f4f2ec" stroke="#888"/><rect x="${x+w/2-Math.min(10,w/3)+1}" y="${y+18}" width="${Math.min(20,w*.66)}" height="16" rx="3" fill="${lev}"/>
-      <text x="${x+w/2+1}" y="${y+52}" text-anchor="middle" font-size="${p.te>1?11:9}" font-family="Barlow" font-weight="700" fill="#333">${m.k==='HS'?'HS':m.k==='FI'?'FI 30mA':m.r}</text>
+      <text x="${x+w/2+1}" y="${y+52}" text-anchor="middle" font-size="${p.te>1?11:9}" font-family="Barlow" font-weight="700" fill="#333">${m.k==='HS'?'HS':m.k==='FI'?(m.p==='FIB'?'FI Typ B':'FI 30mA'):m.r}</text>
       <rect x="${x+1}" y="${y+72}" width="${w}" height="16" rx="2" fill="${m.c!=null?'#ffe9a0':'#e9e6df'}"/><text x="${x+w/2+1}" y="${y+84}" text-anchor="middle" font-size="9" font-family="Barlow" fill="#222">${m.c!=null?'F'+(m.c+1):m.k==='LS'||m.k==='LS3'?'?':''}</text>`}
   fsvg.innerHTML=s;
-  $('#fCirc').innerHTML=LV.jobs.map((j,i)=>{const ls=FB.mods.filter(m=>m.c===i);return`<li class="${ls.length===1?'ok':''}">F${i+1} ${j.n} · NYM-J ${j.type==='herd'?'5×2,5':'3×1,5'} ${ls.length?'→ '+ls.map(m=>PARTS[m.p].n).join(', '):''}</li>`}).join('');
+  $('#fCirc').innerHTML=LV.jobs.map((j,i)=>{const ls=FB.mods.filter(m=>m.c===i);return`<li class="${ls.length===1?'ok':''}">F${i+1} ${j.n} · NYM-J ${J3.has(j.type)?'5×2,5':j.type==='kreuz'?'3×1,5 + 5×1,5':'3×1,5'} ${ls.length?'→ '+ls.map(m=>PARTS[m.p].n).join(', '):''}</li>`}).join('');
   const cost=FB.mods.reduce((a,m)=>a+PARTS[m.p].cost,0);$('#fOk').textContent=`Fertig (${cost} €)`}
 fsvg.addEventListener('pointerdown',e=>{const p=svgPt(e,fsvg);const row=Math.floor((p.y-22)/96),slot=Math.floor((p.x-FX)/FW);if(row<0||row>=FB.rows||slot<0||slot>11)return;
   const hit=FB.mods.find(m=>m.row===row&&slot>=m.slot&&slot<m.slot+PARTS[m.p].te);
@@ -588,7 +736,8 @@ function validate(mods){const e=[],o=mods.slice().sort((a,b)=>a.row-b.row||a.slo
   for(const m of o){if(m.k==='FI'){fi=m;cnt.set(m,0)}if(m.k==='LS'||m.k==='LS3'){if(!fi){e.push(`${PARTS[m.p].n} sitzt vor dem FI – nicht fehlerstromgeschützt.`);continue}if(m.c!=null)cnt.set(fi,cnt.get(fi)+1)}}
   for(const [,n] of cnt)if(n>6)e.push(`${n} Stromkreise hinter einem FI – höchstens 6, sonst legt ein Fehler das halbe Haus lahm. Zweiten FI setzen.`);
   LV.jobs.forEach((j,i)=>{const ls=o.filter(m=>m.c===i);if(ls.length!==1){e.push(`F${i+1} ${j.n}: ${ls.length?'mehrere LS zugeordnet':'kein LS zugeordnet'}.`);return}const m=ls[0];
-    if(j.type==='herd'){if(m.k!=='LS3')e.push(`F${i+1} Herd: braucht einen 3-poligen LS (400 V).`)}
+    if(J3.has(j.type)){if(m.k!=='LS3')e.push(`F${i+1} ${j.short}: braucht einen 3-poligen LS (400 V).`);
+      if(j.type==='wallbox'){let f=null;for(const x of o){if(x===m)break;if(x.k==='FI')f=x}if(f&&f.p!=='FIB')e.push(`F${i+1} Wallbox: E-Autos können glatte Gleichfehlerströme erzeugen – davor gehört ein FI Typ B (allstromsensitiv).`)}}
     else{if(m.k==='LS3')e.push(`F${i+1}: 3-poliger LS für einen 230-V-Kreis ist falsch.`);else if(m.r==='B20')e.push(`F${i+1}: B20 schützt 1,5 mm² nicht – Leitungsbrand möglich.`);
       else if(j.type==='steck'&&m.r!=='B16')e.push(`F${i+1}: Steckdosenkreis mit B10 löst schon beim Wasserkocher aus – B16 nehmen.`)}});
   return e}
@@ -615,30 +764,41 @@ function runMess(kind){const r=rng(S.lv*100+(kind==='iso'?1:2));
     const tr=document.createElement('tr');rows[k].forEach((c,i)=>{const td=document.createElement('td');td.textContent=i===3?'✓':c;if(i===3)td.className='ok';tr.appendChild(td)});tb.appendChild(tr);sfx.beep();k++;setTimeout(step,260)};step();
   if(kind==='zs'){S.mods.filter(m=>m.k==='FI').forEach(f=>{f.on=false;setLever(f)});setTimeout(()=>{sfx.click();updLamps()},300)}}
 function finishLevel(){S.phase='done';sfx.win();const bonus=S.pen===0?150:0;S.money+=bonus;
+  const st=1+(S.deaths===0&&S.pen<=50?1:0)+(S.t<=LV.par?1:0);prog.stars[S.lv]=Math.max(prog.stars[S.lv]||0,st);
   prog.unlocked=Math.max(prog.unlocked,Math.min(LEVELS.length-1,S.lv+1));prog.money=S.money;saveProg();
   $('#endT').textContent=S.lv>=LEVELS.length-1?'Alle Level geschafft – Meisterbrief!':'Level geschafft!';
-  $('#endP').innerHTML=`<b>${LV.name}</b> abgenommen.<br>Lohn: ${S.earned} € · Material: −${S.parts} € · Sicherheitsbonus: ${S.bonus} €${bonus?' · Fehlerfrei-Bonus: '+bonus+' €':''} · Abzüge: −${S.pen} €<br>Kabel verlegt: ${fmt(S.cableM)} m<br>Kontostand: <b>${S.money} €</b>`+(S.notes.length?`<br>Mängel: ${S.notes.map(x=>x.replace(/</g,'&lt;')).join(', ')}`:'');
+  $('#endP').innerHTML=`<span class="stars">${starStr(st)}</span><br><small>★ geschafft · ★ ohne Stromschlag, max. 50 € Abzug · ★ Zeit ${fmtT(S.t)} (Ziel ${fmtT(LV.par)})</small><br><b>${LV.name}</b> ${LV.service?'– alle Tickets erledigt':'abgenommen'}.<br>Lohn: ${S.earned} € · Material: −${S.parts} € · Sicherheitsbonus: ${S.bonus} €${bonus?' · Fehlerfrei-Bonus: '+bonus+' €':''} · Abzüge: −${S.pen} €<br>${LV.service?'':`Kabel verlegt: ${fmt(S.cableM)} m<br>`}Kontostand: <b>${S.money} €</b>`+(S.notes.length?`<br>Mängel: ${S.notes.map(x=>x.replace(/</g,'&lt;')).join(', ')}`:'');
   $('#nextL').style.display=S.lv>=LEVELS.length-1?'none':'';ov('#end',true);refresh()}
 $('#nextL').onclick=()=>{ov('#end',false);startLevel(S.lv+1)};
 $('#endMenu').onclick=()=>{ov('#end',false);showStart()};
 
 /* ================= Level starten ================= */
+function headOn(on){head.intensity=on?(UP('lamp')?2.6:1.4):0;head.distance=UP('lamp')?22:14;head.angle=UP('lamp')?.62:.55;$('#lampBtn').classList.toggle('on',on)}
 function startLevel(i){const keepMoney=prog.money||0;
-  Object.assign(S,{lv:i,job:0,phase:'jobs',money:keepMoney,pen:0,bonus:0,earned:0,lives:3,dying:null,parts:0,notes:[],busy:false,cableM:0,onBy:null,target:null,tool:S.tool||'hand'});
+  Object.assign(S,{lv:i,job:0,tk:0,phase:'jobs',money:keepMoney,pen:0,bonus:0,earned:0,lives:maxLives(),deaths:0,t:0,dying:null,parts:0,notes:[],busy:false,cableM:0,onBy:null,target:null,tool:S.tool||'hand',
+    pirNear:false,svcFound:false,svcCirc:null,svcSeen:false,svcTried:false,trips:0});
   cableCount=0;anims.length=0;buildLevel(i);
-  const pd=LV.panel;if(pd.existing){S.built=true;S.mods=pd.existing.map(m=>({...m,p:m.k==='LS'?m.r:m.k,on:true}));buildMods()}
+  const pd=LV.panel;if(pd.existing){S.built=true;S.mods=pd.existing.map(m=>({...m,p:m.k==='LS'?m.r:m.k,on:!m.off}));buildMods()}
   else{S.built=false;S.mods=[];FB.mods=[];FB.sel='HS'}
   P.x=LV.start[0];P.z=LV.start[1];P.yaw=LV.start[2];P.pitch=-.05;P.vx=P.vz=0;
-  head.intensity=i>0?1.4:0;$('#lampBtn').classList.toggle('on',i>0);
+  headOn(i>0);if(LV.service)setupTicket(LV.tickets[0]);
   setTool('hand');updLamps();refresh();hearts();
-  document.body.classList.remove('menu');ov('#start',false);paused=false;
-  toast(i===0?'Altbau: Verteiler hängt links an der Wand. Erst freischalten!':`${LV.name}: Zuerst den leeren Verteiler bestücken.`)}
-function showStart(){$('#lvls').innerHTML=LEVELS.map((l,i)=>`<button data-l="${i}" ${i>prog.unlocked?'disabled':''} class="${i===prog.unlocked?'cur':''}"><b>${i+1}. ${l.name}</b><span>${l.sub}</span><span>${i>prog.unlocked?'gesperrt':'Raumgröße '+((l.out[2]-l.out[0])*(l.out[3]-l.out[1]))+' m² · '+l.jobs.length+' Stromkreise'}</span></button>`).join('');
+  document.body.classList.remove('menu');ov('#start',false);ov('#shop',false);paused=false;
+  toast(i===0?'Altbau: Verteiler hängt links an der Wand. Erst freischalten!':LV.service?'Nachtschicht, 23:40 Uhr. Kunde: „Der FI fliegt immer raus, alles dunkel!“ Verteiler im Flur.':`${LV.name}: Zuerst den leeren Verteiler bestücken.`)}
+function showStart(){$('#lvls').innerHTML=LEVELS.map((l,i)=>`<button data-l="${i}" ${i>prog.unlocked?'disabled':''} class="${i===prog.unlocked?'cur':''}"><b>${i+1}. ${l.name}</b><span>${l.sub}</span><span>${i>prog.unlocked?'gesperrt':l.service?l.tickets.length+' Störungen · Ziel '+fmtT(l.par):'Fläche '+((l.out[2]-l.out[0])*(l.out[3]-l.out[1]))+' m² · '+l.jobs.length+' Stromkreise · Ziel '+fmtT(l.par)}</span><span class="stars">${i>prog.unlocked?'':starStr(prog.stars[i]||0)}</span></button>`).join('');
+  $('#bank').textContent=`Kontostand: ${prog.money||0} €`;
   document.body.classList.add('menu');ov('#start',true)}
 $('#lvls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!ready)return;ac();sfx.ok();goFull();startLevel(+b.dataset.l)});
+/* Werkstatt-Shop */
+const SHOP=[{k:'strip',n:'Automatik-Abisolierzange',d:'Ein Schnitt statt zwei, größerer Treffbereich',c:180},{k:'drill',n:'Profi-Bohrhammer',d:'Dosen in halber Zeit gebohrt',c:140},
+  {k:'reel',n:'Kabelabroller',d:'Kabel doppelt so schnell gezogen',c:90},{k:'aid',n:'Erste-Hilfe-Kasten',d:'4 statt 3 Leben pro Einsatz',c:250},{k:'lamp',n:'LED-Stirnlampe Pro',d:'Heller und weiter – für Nachtschichten',c:70}];
+function drawShop(){$('#shopM').textContent=`Kontostand: ${prog.money||0} €`;
+  $('#shopL').innerHTML=SHOP.map(u=>`<button data-u="${u.k}" ${UP(u.k)||(prog.money||0)<u.c?'disabled':''} class="${UP(u.k)?'on':''}"><b>${u.n}</b>${u.d}<br><em>${UP(u.k)?'✓ gekauft':u.c+' €'}</em></button>`).join('')}
+$('#shopL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const u=SHOP.find(x=>x.k===b.dataset.u);prog.money-=u.c;prog.up[u.k]=1;saveProg();sfx.win();drawShop();showStart();ov('#shop',true)});
+$('#shopB').onclick=()=>{ac();sfx.beep();drawShop();ov('#shop',true)};$('#shopX').onclick=()=>ov('#shop',false);
 
 /* ================= Eingabe ================= */
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space')useCenter();const n=+e.key;if(n>=1&&n<=7)setTool(TOOLS[n-1].id);if(e.code==='Escape')openMenu()});
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space')useCenter();const n=+e.key;if(n>=1&&n<=TOOLS.length)setTool(TOOLS[n-1].id);if(e.code==='Escape')openMenu()});
 addEventListener('keyup',e=>keys[e.code]=false);
 let joy=null,look=null;const joyEl=$('#joy'),joyI=$('#joy i');
 cv.addEventListener('pointerdown',e=>{if(paused)return;ac();const left=e.pointerType!=='mouse'&&e.clientX<innerWidth*.42;
@@ -657,10 +817,10 @@ function tapAt(x,y){const o=pick(x/innerWidth*2-1,-(y/innerHeight)*2+1);if(o)int
 function useCenter(){if(paused)return;ac();const o=pick(0,0);if(o)interact(o)}
 $('#use').addEventListener('click',useCenter);
 function describe(o){const it=o.userData.it;if(it.type==='mod'){const m=S.mods[it.i];return`${modName(m)} · ${m.on?'EIN':'AUS'}`}
-  if(it.type==='panel')return S.built?'Verteiler':'Verteiler (leer)';const d=DV[it.id];return`${d.label} · ${['markiert','leer','Kabel','abisoliert','montiert'][d.stage+1]}`}
+  if(it.type==='panel')return S.built?'Verteiler':'Verteiler (leer)';const d=DV[it.id];return`${d.label} · ${LV.service?'in Betrieb':d.stage===-1&&d.scanned?'geprüft':['markiert','leer','Kabel','abisoliert','montiert'][d.stage+1]}`}
 function openMenu(){if($('#start').classList.contains('show')||document.querySelector('.ov.show'))return;ov('#menu',true)}
 $('#pause').onclick=openMenu;$('#resume').onclick=()=>ov('#menu',false);$('#toMenu').onclick=()=>{ov('#menu',false);showStart()};
-$('#lampBtn').onclick=()=>{const on=head.intensity===0;head.intensity=on?1.4:0;$('#lampBtn').classList.toggle('on',on);sfx.click()};
+$('#lampBtn').onclick=()=>{headOn(head.intensity===0);sfx.click()};
 function goFull(){const d=document.documentElement;try{const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;p&&p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 $('#fs').onclick=goFull;
 let HQ=true;$('#q').onclick=()=>{HQ=!HQ;$('#q').textContent='Grafik: '+(HQ?'Hoch':'Schnell');PR=HQ?Math.min(devicePixelRatio,1.75):1;R.setPixelRatio(PR);
@@ -684,13 +844,20 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
     P.vx+=(tx-P.vx)*Math.min(1,dt*10);P.vz+=(tz-P.vz)*Math.min(1,dt*10);P.x+=P.vx*dt;P.z+=P.vz*dt;collide();P.bob+=Math.hypot(P.vx,P.vz)*dt*5.5}
   const spd=Math.min(1,Math.hypot(P.vx,P.vz)),bob=Math.sin(P.bob*2)*.018*spd;shake=Math.max(0,shake-dt);const sh=shake>0?(Math.random()-.5)*shake*.05:0;
   let fall=0;if(S.dying){S.dying.t+=dt*(S.dying.up!=null?-1.2:1.3);S.dying.t=clamp(S.dying.t,0,1);const k=S.dying.t;fall=k<1?1-Math.pow(1-k,3):1;if(S.dying.up!=null&&k<=0)fall=0}
-  cam.position.set(P.x+sh,1.64+bob-fall*1.32,P.z+sh);cam.rotation.set(P.pitch+sh+fall*.5,P.yaw,Math.sin(P.bob)*.004+fall*1.35,'YXZ');
+  P.lift+=((LV&&onLadder()?1:0)-P.lift)*Math.min(1,dt*5);
+  cam.position.set(P.x+sh,1.64+P.lift*.72+bob-fall*1.32,P.z+sh);cam.rotation.set(P.pitch+sh+fall*.5,P.yaw,Math.sin(P.bob)*.004+fall*1.35,'YXZ');
   for(const k in VM){const v=VM[k];if(v.visible){const b=v.userData.base;v.position.set(b.x+Math.sin(P.bob)*.006,b.y+bob*.6+Math.sin(clock*1.6)*.003,b.z)}}
   for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt;const k=Math.min(1,a.t/a.dur);a.f(k,dt);if(k>=1)anims.splice(i,1)}
-  if(S.target&&!paused&&LV){marker.visible=true;const tp=new V3().setFromMatrixPosition(S.target.matrixWorld);const d=Object.values(DV).find(x=>x.g===S.target);
+  if(S.target&&S.ladder&&S.target===S.ladder.g&&!paused){marker.visible=true;marker.position.set(S.ladder.x,1.2+Math.sin(clock*4)*.03,S.ladder.z);marker.rotation.set(Math.PI,clock*2,0)}
+  else if(S.target&&!paused&&LV){marker.visible=true;const tp=new V3().setFromMatrixPosition(S.target.matrixWorld);const d=Object.values(DV).find(x=>x.g===S.target);
     const n=d?d.n:new V3(0,0,1).applyQuaternion(S.target.getWorldQuaternion(new T.Quaternion()));const ceil=n.y<-.5;
     marker.position.copy(tp).addScaledVector(n,ceil?0:.12).add(new V3(0,ceil?-.25:.16,0)).add(new V3(0,Math.sin(clock*4)*.02,0));marker.rotation.set(ceil?0:Math.PI,clock*2,0)}else marker.visible=false;
   if(!paused&&frame%3===0){const o=pick(0,0);$('#cross').classList.toggle('on',!!o);const tip=$('#tip');if(o){tip.style.display='block';tip.textContent=describe(o)}else tip.style.display='none';$('#use').setAttribute('aria-disabled',o?'false':'true')}
+  if(LV&&!paused&&!S.dying&&S.phase!=='done'){S.t+=dt;if(frame%20===0){const c=$('#clock');c.textContent=fmtT(S.t);c.classList.toggle('over',S.t>LV.par)}}
+  if(LV&&!paused&&frame%15===0){const j=LV.jobs.find(x=>x.type==='pir');if(j){const p=DV[j.sw[0]];const near=Math.hypot(P.x-p.g.position.x,P.z-p.g.position.z)<6.5&&P.z>LV.out[3]+.3;
+    if(near!==!!S.pirNear){S.pirNear=near;updLamps()}
+    if(near&&p.stage===3&&circLive(j.i)&&chainMounted(p)&&evalDev(p)==='bad'&&!p.fault){p.fault=true;toast(badMsg(p),'bad');refresh()}
+    if(near&&j.i===S.job&&j.lamps.every(id=>DV[id].lit))complete('Bewegungsmelder erkennt dich – Außenlicht geht an ✓')}}
   if(ST.d&&$('#strip').classList.contains('show')){ST.t+=dt*ST.sp;ST.x=(Math.sin(ST.t*2.2)+1)/2;$('#mark').style.left=ST.x*100+'%'}
   if(!LV){cam.position.set(Math.sin(clock*.1)*2,1.6,Math.cos(clock*.1)*2)}
   R.render(scene,cam);

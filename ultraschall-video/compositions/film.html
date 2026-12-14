@@ -1,0 +1,908 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #8fd3ff; overflow: hidden; }
+    #film-canvas { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    .film-lbl { position: absolute; left: 0; width: 1080px; top: 330px; text-align: center; }
+    .film-lbl span {
+      display: inline-block; font-family: "Archivo Black", sans-serif; font-size: 68px; line-height: 1;
+      color: #fff; padding: 18px 38px 20px; border-radius: 22px; border: 6px solid #111;
+      box-shadow: 0 10px 0 #111; letter-spacing: 0.02em;
+    }
+    #film-lbl-r1 span { background: #ffb400; color: #111; }
+    #film-lbl-fin span { background: #ff3b5c; }
+    #film-lbl-bz span { background: #e0213f; }
+    #film-lbl-tx span { background: #1d8bff; }
+    #film-lbl-rx span { background: #19b25a; }
+  </style>
+  <div id="root" data-composition-id="film" data-width="1080" data-height="1920">
+    <canvas id="film-canvas" width="1080" height="1920"></canvas>
+    <div id="film-lbl-r1" class="film-lbl clip" data-start="9.05" data-duration="1.4"><span>RUNDE 1</span></div>
+    <div id="film-lbl-fin" class="film-lbl clip" data-start="10.6" data-duration="1.4"><span>FINALE</span></div>
+    <div id="film-lbl-bz" class="film-lbl clip" data-start="19.95" data-duration="1.0"><span>BLINDZONE</span></div>
+    <div id="film-lbl-tx" class="film-lbl clip" data-start="22.25" data-duration="0.75"><span>SENDER</span></div>
+    <div id="film-lbl-rx" class="film-lbl clip" data-start="23.1" data-duration="0.9"><span>EMPFÄNGER</span></div>
+  </div>
+  <script>
+    (function () {
+      const W = 1080, H = 1920, DUR = 30;
+      const T = THREE;
+      // ---------- helpers ----------
+      const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const sm = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+      const eo = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+      const ei = (x) => Math.pow(clamp(x, 0, 1), 3);
+      const eio = (x) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+      const back = (x) => { x = clamp(x, 0, 1); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+      const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+      function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let r = Math.imul(seed ^ (seed >>> 15), 1 | seed); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+      const V = (x, y, z) => new T.Vector3(x, y, z);
+
+      // ---------- renderer ----------
+      const canvas = document.getElementById("film-canvas");
+      const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, H, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFShadowMap;
+      renderer.outputColorSpace = T.SRGBColorSpace;
+      const scene = new T.Scene();
+      const camera = new T.PerspectiveCamera(40, W / H, 0.03, 220);
+
+      function canvasTex(w, h, draw, repeat) {
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        draw(c.getContext("2d"), w, h);
+        const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
+        if (repeat) { tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(repeat[0], repeat[1]); }
+        return tx;
+      }
+      const skyTex = canvasTex(4, 512, (g, w, h) => {
+        const gr = g.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, "#3f9cff"); gr.addColorStop(0.55, "#8fd3ff"); gr.addColorStop(1, "#fff1c9");
+        g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      });
+      const labBg = new T.Color("#0b1a3d");
+
+      const gradMap = new T.DataTexture(new Uint8Array([90, 175, 255]), 3, 1, T.RedFormat);
+      gradMap.minFilter = gradMap.magFilter = T.NearestFilter; gradMap.needsUpdate = true;
+      const toon = (c, extra) => new T.MeshToonMaterial(Object.assign({ color: c, gradientMap: gradMap }, extra || {}));
+      const black = new T.MeshBasicMaterial({ color: 0x111111 });
+      const outlineMat = new T.MeshBasicMaterial({ color: 0x111111, side: T.BackSide });
+      function outline(mesh, s) { const o = new T.Mesh(mesh.geometry, outlineMat); o.scale.setScalar(s || 1.05); mesh.add(o); return o; }
+      function mesh(geo, mat, parent, pos, shadow) {
+        const m = new T.Mesh(geo, mat);
+        if (pos) m.position.copy(pos);
+        if (shadow !== false) { m.castShadow = true; m.receiveShadow = true; }
+        if (parent) parent.add(m);
+        return m;
+      }
+
+      // ---------- lights ----------
+      const hemi = new T.HemisphereLight(0xe6f4ff, 0x8a7a5a, 1.6); scene.add(hemi);
+      const key = new T.DirectionalLight(0xfff0d8, 2.4);
+      key.position.set(8, 14, 10); key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      Object.assign(key.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
+      key.shadow.bias = -0.0008; key.shadow.normalBias = 0.02;
+      scene.add(key); scene.add(key.target);
+
+      // ================= ARENA =================
+      const arena = new T.Group(); scene.add(arena);
+      const grassTex = canvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#79d35a"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#6cc64f"; for (let i = 0; i < 8; i++) g.fillRect(0, i * 32, w, 16);
+      }, [40, 40]);
+      const ground = mesh(new T.PlaneGeometry(220, 220), toon(0xffffff, { map: grassTex }), arena);
+      ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
+      const trackTex = canvasTex(256, 1024, (g, w, h) => {
+        g.fillStyle = "#4a5a8c"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#ffffff"; g.fillRect(124, 0, 8, h);
+        g.fillStyle = "#ffd23f"; g.fillRect(6, 0, 10, h); g.fillRect(w - 16, 0, 10, h);
+        g.fillStyle = "rgba(255,255,255,.07)"; for (let i = 0; i < 40; i++) g.fillRect(0, i * 26, w, 3);
+      });
+      const track = mesh(new T.PlaneGeometry(6, 44), toon(0xffffff, { map: trackTex }), arena, V(0, 0.01, -14));
+      track.rotation.x = -Math.PI / 2; track.castShadow = false;
+      const checkTex = canvasTex(256, 32, (g, w, h) => {
+        for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { g.fillStyle = (x + y) % 2 ? "#111" : "#fff"; g.fillRect(x * 16, y * 16, 16, 16); }
+      });
+      const startLine = mesh(new T.PlaneGeometry(6, 0.5), toon(0xffffff, { map: checkTex }), arena, V(0, 0.02, 1.6));
+      startLine.rotation.x = -Math.PI / 2; startLine.castShadow = false;
+
+      // arch with sign
+      const archMat = toon(0xff4f8b);
+      const archL = mesh(new T.BoxGeometry(0.4, 5, 0.4), archMat, arena, V(-3.6, 2.5, 2.6)); outline(archL, 1.06);
+      const archR = mesh(new T.BoxGeometry(0.4, 5, 0.4), archMat, arena, V(3.6, 2.5, 2.6)); outline(archR, 1.06);
+      const signTex = canvasTex(1024, 256, (g, w, h) => {
+        g.fillStyle = "#ffd23f"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#111"; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 14, w, 14);
+        g.font = "900 150px 'Archivo Black', Impact, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("SENSOR-CUP", w / 2, h / 2 + 8);
+      });
+      const sign = mesh(new T.BoxGeometry(7.6, 1.6, 0.3), [toon(0xffd23f), toon(0xffd23f), toon(0xffd23f), toon(0xffd23f), toon(0xffffff, { map: signTex }), toon(0xffffff, { map: signTex })], arena, V(0, 5, 2.6));
+      outline(sign, 1.03);
+
+      // bleachers + crowd
+      const stepCols = [0xff5a5f, 0xffc43d, 0x2ec4b6];
+      for (let r = 0; r < 3; r++) {
+        const b = mesh(new T.BoxGeometry(1.4, 0.6 * (r + 1), 16), toon(stepCols[r]), arena, V(5.6 + r * 1.4, 0.3 * (r + 1), -4));
+        outline(b, 1.01);
+      }
+      // cones, balloons, trees, boxes
+      const prng = rng(7);
+      const coneGeo = new T.ConeGeometry(0.22, 0.6, 12);
+      const coneMat = toon(0xff7a1a);
+      for (let i = 0; i < 9; i++) {
+        mesh(coneGeo, coneMat, arena, V(-3.4, 0.3, 1 - i * 3.2)); mesh(coneGeo, coneMat, arena, V(3.4, 0.3, 1 - i * 3.2));
+      }
+      const balloonCols = [0xff3b5c, 0xffd23f, 0x3aa0ff, 0x9b5de5, 0x19c37d, 0xff8fab];
+      const balloonGeo = new T.SphereGeometry(0.42, 20, 14);
+      [[-4.6, 2.8], [4.6, 2.8], [-4.4, -8], [4.4, -12]].forEach(([x, z], k) => {
+        for (let j = 0; j < 4; j++) {
+          const bx = x + (prng() - 0.5) * 1.0, by = 3.4 + prng() * 1.4, bz = z + (prng() - 0.5) * 1.0;
+          const b = mesh(balloonGeo, toon(balloonCols[(k * 4 + j) % 6]), arena, V(bx, by, bz)); b.scale.set(1, 1.18, 1); outline(b, 1.05);
+          const s = mesh(new T.CylinderGeometry(0.008, 0.008, by, 4), black, arena, V((bx + x) / 2, by / 2, (bz + z) / 2), false);
+          s.lookAt(V(x, 0, z)); s.rotateX(Math.PI / 2);
+        }
+      });
+      const treeTrunk = toon(0x8a5a2b), treeTop = toon(0x2fbf71), treeTop2 = toon(0x1fa35c);
+      for (let i = 0; i < 26; i++) {
+        const a = i / 26 * Math.PI * 2, rr = 26 + prng() * 10;
+        const x = Math.cos(a) * rr, z = Math.sin(a) * rr - 6;
+        mesh(new T.CylinderGeometry(0.25, 0.3, 1.6, 8), treeTrunk, arena, V(x, 0.8, z));
+        const s = 1.6 + prng() * 1.4;
+        const tp = mesh(new T.SphereGeometry(s, 16, 12), i % 2 ? treeTop : treeTop2, arena, V(x, 1.6 + s * 0.8, z)); outline(tp, 1.03);
+      }
+      const hillMat = toon(0x58c27d);
+      for (let i = 0; i < 7; i++) { const h = mesh(new T.SphereGeometry(14 + i * 2, 24, 16), hillMat, arena, V(-60 + i * 22, -8, -70 - (i % 2) * 10), false); }
+      const cloudMat = toon(0xffffff);
+      for (let i = 0; i < 9; i++) {
+        const cg = new T.Group(); cg.position.set(-40 + i * 11 + prng() * 4, 16 + prng() * 8, -40 - prng() * 20); arena.add(cg);
+        for (let j = 0; j < 4; j++) mesh(new T.SphereGeometry(1.6 + prng() * 1.4, 14, 10), cloudMat, cg, V(j * 1.8, prng(), prng()), false);
+      }
+      // bunting
+      const flagGeo = new T.BufferGeometry().setFromPoints([V(-0.22, 0, 0), V(0.22, 0, 0), V(0, -0.45, 0)]); flagGeo.computeVertexNormals();
+      for (const x of [-3.9, 3.9]) {
+        for (let i = 0; i < 26; i++) {
+          const f = mesh(flagGeo, new T.MeshBasicMaterial({ color: balloonCols[i % 6], side: T.DoubleSide }), arena, V(x, 2.4 + Math.sin(i * 0.5) * 0.08, 2 - i * 0.6), false);
+          f.rotation.y = Math.PI / 2;
+        }
+        mesh(new T.CylinderGeometry(0.01, 0.01, 15.6, 4), black, arena, V(x, 2.42, -5.5), false).rotation.x = Math.PI / 2;
+      }
+      // tent (workshop)
+      const tentTex = canvasTex(256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#fff" : "#ff4f8b"; g.fillRect(i * 32, 0, 32, h); } });
+      const tent = mesh(new T.ConeGeometry(3.4, 2.2, 8, 1, true), toon(0xffffff, { map: tentTex, side: T.DoubleSide }), arena, V(-7.4, 3.6, 7.5));
+      for (const [x, z] of [[-10, 5.5], [-4.8, 5.5], [-10, 9.5], [-4.8, 9.5]]) mesh(new T.CylinderGeometry(0.08, 0.08, 2.6, 8), toon(0xffffff), arena, V(x, 1.3, z));
+      const toolbox = mesh(new T.BoxGeometry(0.9, 0.5, 0.5), toon(0xe63946), arena, V(-8.6, 0.25, 4.6)); outline(toolbox, 1.05);
+      const crate1 = mesh(new T.BoxGeometry(1, 1, 1), toon(0x9b5de5), arena, V(-9.6, 0.5, 6.4)); outline(crate1, 1.04);
+      const crate2 = mesh(new T.BoxGeometry(0.8, 0.8, 0.8), toon(0x3aa0ff), arena, V(-9.4, 1.4, 6.3)); crate2.rotation.y = 0.4; outline(crate2, 1.04);
+
+      // ================= LAB (blueprint) =================
+      const LX = 60;
+      const lab = new T.Group(); scene.add(lab);
+      const gridTex = canvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#123272"; g.fillRect(0, 0, w, h);
+        g.strokeStyle = "rgba(120,200,255,.35)"; g.lineWidth = 2;
+        for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); }
+        g.strokeStyle = "rgba(160,225,255,.8)"; g.lineWidth = 4; g.strokeRect(0, 0, w, h);
+      }, [12, 12]);
+      const labFloor = mesh(new T.PlaneGeometry(40, 40), new T.MeshBasicMaterial({ map: gridTex }), lab, V(LX, 0, 0), false);
+      labFloor.rotation.x = -Math.PI / 2; labFloor.receiveShadow = true;
+      const labBack = mesh(new T.PlaneGeometry(40, 20), new T.MeshBasicMaterial({ map: gridTex.clone() }), lab, V(LX, 10, 8), false);
+      labBack.rotation.y = Math.PI; labBack.material.map.repeat.set(12, 6);
+      const labBack2 = mesh(new T.PlaneGeometry(40, 20), new T.MeshBasicMaterial({ map: labBack.material.map }), lab, V(LX - 12, 10, 0), false);
+      labBack2.rotation.y = Math.PI / 2;
+
+      // ================= STICK FIGURES =================
+      const faceCache = {};
+      const EXPR = {
+        neutral: { eyes: "dot", mouth: "smile" },
+        focus: { eyes: "dot", mouth: "flat", brows: "angry" },
+        laugh: { eyes: "laugh", mouth: "big", brows: "up", blush: 1 },
+        embar: { eyes: "dot", mouth: "wavy", brows: "worried", blush: 1, sweat: 1 },
+        sad: { eyes: "dot", mouth: "frown", brows: "worried" },
+        smug: { eyes: "shades", mouth: "smirk" },
+        rexcheer: { eyes: "shades", mouth: "big" },
+        cheer: { eyes: "happy", mouth: "big", brows: "up" },
+        shock: { eyes: "wide", mouth: "o", brows: "up", sweat: 1 },
+        proud: { eyes: "happy", mouth: "grin", blush: 1 },
+        blink: { eyes: "closed", mouth: "smile" },
+      };
+      function faceTex(name) {
+        if (faceCache[name]) return faceCache[name];
+        const e = EXPR[name];
+        const tx = canvasTex(1024, 512, (g, w, h) => {
+          g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+          const cx = 256, ey = 218, my = 300, dx = 50;
+          g.strokeStyle = "#111"; g.fillStyle = "#111"; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = 11;
+          if (e.blush) { g.fillStyle = "rgba(255,110,140,.55)"; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 86, ey + 52, 26, 14, 0, 0, 7); g.fill(); } g.fillStyle = "#111"; }
+          for (const s of [-1, 1]) {
+            const x = cx + s * dx;
+            if (e.eyes === "dot") { g.beginPath(); g.ellipse(x, ey, 12, 17, 0, 0, 7); g.fill(); }
+            if (e.eyes === "closed") { g.beginPath(); g.moveTo(x - 16, ey); g.lineTo(x + 16, ey); g.stroke(); }
+            if (e.eyes === "happy") { g.beginPath(); g.arc(x, ey + 8, 18, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+            if (e.eyes === "laugh") { g.beginPath(); g.moveTo(x - 16 * s, ey - 14); g.lineTo(x + 14 * s, ey); g.lineTo(x - 16 * s, ey + 14); g.stroke(); }
+            if (e.eyes === "wide") { g.fillStyle = "#fff"; g.beginPath(); g.arc(x, ey - 4, 26, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#111"; g.beginPath(); g.arc(x, ey - 2, 8, 0, 7); g.fill(); }
+            if (e.brows === "up") { g.beginPath(); g.moveTo(x - 20, ey - 48); g.quadraticCurveTo(x, ey - 62, x + 20, ey - 48); g.stroke(); }
+            if (e.brows === "angry") { g.beginPath(); g.moveTo(x - 22 * s, ey - 46); g.lineTo(x + 20 * s, ey - 32); g.stroke(); }
+            if (e.brows === "worried") { g.beginPath(); g.moveTo(x - 22 * s, ey - 32); g.lineTo(x + 20 * s, ey - 48); g.stroke(); }
+          }
+          if (e.eyes === "shades") {
+            g.beginPath(); g.roundRect(cx - 104, ey - 26, 92, 50, 16); g.fill(); g.beginPath(); g.roundRect(cx + 12, ey - 26, 92, 50, 16); g.fill();
+            g.lineWidth = 9; g.beginPath(); g.moveTo(cx - 14, ey - 12); g.lineTo(cx + 14, ey - 12); g.stroke();
+            g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 7; g.beginPath(); g.moveTo(cx - 88, ey - 10); g.lineTo(cx - 70, ey - 16); g.stroke(); g.beginPath(); g.moveTo(cx + 28, ey - 10); g.lineTo(cx + 46, ey - 16); g.stroke();
+            g.strokeStyle = "#111"; g.lineWidth = 11;
+          }
+          const m = e.mouth;
+          if (m === "smile") { g.beginPath(); g.arc(cx, my - 30, 40, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); }
+          if (m === "flat") { g.beginPath(); g.moveTo(cx - 28, my); g.lineTo(cx + 28, my); g.stroke(); }
+          if (m === "frown") { g.beginPath(); g.arc(cx, my + 30, 34, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); }
+          if (m === "smirk") { g.beginPath(); g.moveTo(cx - 34, my + 2); g.quadraticCurveTo(cx + 10, my + 14, cx + 42, my - 16); g.stroke(); }
+          if (m === "wavy") { g.beginPath(); g.moveTo(cx - 40, my); for (let i = 1; i <= 8; i++) g.lineTo(cx - 40 + i * 10, my + (i % 2 ? -8 : 8)); g.stroke(); }
+          if (m === "o") { g.beginPath(); g.ellipse(cx, my + 4, 20, 28, 0, 0, 7); g.fill(); }
+          if (m === "big" || m === "grin") {
+            const rr = m === "big" ? 58 : 46;
+            g.beginPath(); g.moveTo(cx - rr, my - 18); g.quadraticCurveTo(cx, my - 6, cx + rr, my - 18); g.quadraticCurveTo(cx + rr * 0.8, my + rr * 1.25, cx, my + rr * 1.15); g.quadraticCurveTo(cx - rr * 0.8, my + rr * 1.25, cx - rr, my - 18); g.closePath(); g.fill();
+            g.save(); g.clip(); g.fillStyle = "#ff5d73"; g.beginPath(); g.ellipse(cx, my + rr * 1.1, rr * 0.6, rr * 0.45, 0, 0, 7); g.fill();
+            g.fillStyle = "#fff"; g.fillRect(cx - rr, my - 22, rr * 2, 16); g.restore();
+          }
+          if (e.sweat) { g.fillStyle = "#4fc3ff"; g.beginPath(); g.moveTo(cx + 120, ey - 60); g.quadraticCurveTo(cx + 140, ey - 24, cx + 120, ey - 14); g.quadraticCurveTo(cx + 100, ey - 24, cx + 120, ey - 60); g.fill(); }
+        });
+        faceCache[name] = tx; return tx;
+      }
+      // equirect: face centered at u=0.25 (faces +Z). Canvas 1024 wide => x=256.
+      const limbGeoCache = {};
+      function limbGeo(len, up) {
+        const k = len + (up ? "u" : "d");
+        if (!limbGeoCache[k]) { const g = new T.CylinderGeometry(0.045, 0.045, len, 8); g.translate(0, up ? len / 2 : -len / 2, 0); limbGeoCache[k] = g; }
+        return limbGeoCache[k];
+      }
+      const jointGeo = new T.SphereGeometry(0.05, 8, 6);
+      const handGeo = new T.SphereGeometry(0.085, 10, 8);
+      const footGeo = new T.SphereGeometry(0.1, 10, 8);
+      function makeStick(opt) {
+        opt = opt || {};
+        const c = { root: new T.Group(), expr: "neutral" };
+        const hips = new T.Group(); hips.position.y = 1.0; c.root.add(hips); c.hips = hips;
+        const torso = new T.Group(); hips.add(torso); c.torso = torso;
+        mesh(limbGeo(0.9, true), black, torso);
+        const neck = new T.Group(); neck.position.y = 0.9; torso.add(neck); c.neck = neck;
+        mesh(limbGeo(0.12, true), black, neck);
+        const headMat = toon(0xffffff, { map: faceTex("neutral") });
+        const head = mesh(new T.SphereGeometry(0.44, 40, 28), headMat, neck, V(0, 0.52, 0)); outline(head, 1.07);
+        c.head = head; c.headMat = headMat;
+        function arm(side) {
+          const sh = new T.Group(); sh.position.set(0, 0.78, 0); torso.add(sh);
+          mesh(limbGeo(0.46), black, sh);
+          const el = new T.Group(); el.position.y = -0.46; sh.add(el); mesh(jointGeo, black, el);
+          mesh(limbGeo(0.44), black, el);
+          const hand = new T.Group(); hand.position.y = -0.44; el.add(hand); mesh(handGeo, black, hand);
+          return { sh, el, hand, side };
+        }
+        function leg(side) {
+          const hp = new T.Group(); hp.position.set(side * 0.1, 0, 0); hips.add(hp);
+          mesh(limbGeo(0.5), black, hp);
+          const kn = new T.Group(); kn.position.y = -0.5; hp.add(kn); mesh(jointGeo, black, kn);
+          mesh(limbGeo(0.5), black, kn);
+          const ft = mesh(footGeo, black, kn, V(0, -0.5, 0.06)); ft.scale.set(0.9, 0.6, 1.5);
+          return { hp, kn };
+        }
+        c.armA = arm(1); c.armB = arm(-1); c.legA = leg(1); c.legB = leg(-1);
+        if (opt.hat === "cap") {
+          const cap = mesh(new T.SphereGeometry(0.46, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xffd23f), head, V(0, 0.06, 0)); outline(cap, 1.05);
+          const brim = mesh(new T.CylinderGeometry(0.3, 0.3, 0.05, 20, 1, false, -Math.PI / 2, Math.PI), toon(0xffd23f), head, V(0, 0.08, 0.3)); brim.scale.set(1.2, 1, 1);
+        }
+        if (opt.hat === "spike") {
+          const hm = toon(0x9b5de5);
+          for (let i = 0; i < 5; i++) { const sp = mesh(new T.ConeGeometry(0.13, 0.42, 10), hm, head, V((i - 2) * 0.15, 0.44, -0.05 - Math.abs(i - 2) * 0.05)); sp.rotation.z = -(i - 2) * 0.32; sp.rotation.x = -0.25; outline(sp, 1.08); }
+          const sc = mesh(new T.TorusGeometry(0.14, 0.05, 8, 20), toon(0xff3b5c), neck, V(0, 0.04, 0)); sc.rotation.x = Math.PI / 2;
+        }
+        if (opt.hat === "beanie") {
+          const bn = mesh(new T.SphereGeometry(0.46, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.4), toon(opt.color), head, V(0, 0.04, 0)); outline(bn, 1.05);
+          mesh(new T.SphereGeometry(0.11, 10, 8), toon(0xffffff), head, V(0, 0.5, 0));
+        }
+        if (opt.hat === "bow") {
+          const bw = toon(opt.color);
+          mesh(new T.ConeGeometry(0.12, 0.22, 10), bw, head, V(0.14, 0.42, 0)).rotation.z = Math.PI / 2;
+          mesh(new T.ConeGeometry(0.12, 0.22, 10), bw, head, V(-0.14, 0.42, 0)).rotation.z = -Math.PI / 2;
+        }
+        return c;
+      }
+      // pose: {y, hipsY, lean, side, headUp, headTurn, headTilt, a:[out,fwd,bend,twist], b:[...], la:[swing,bend], lb:[...], rotY}
+      function pose(c, p) {
+        c.hips.position.y = p.hipsY != null ? p.hipsY : 1.0;
+        c.root.position.y = p.y || 0;
+        c.torso.rotation.set(p.lean || 0, 0, p.side || 0);
+        c.neck.rotation.set(-(p.headUp || 0), p.headTurn || 0, p.headTilt || 0);
+        const A = p.a || [0.15, 0, 0.1], B = p.b || [0.15, 0, 0.1];
+        c.armA.sh.rotation.set(-(A[1] || 0), A[3] || 0, A[0] || 0);
+        c.armA.el.rotation.set(-(A[2] || 0), 0, 0);
+        c.armB.sh.rotation.set(-(B[1] || 0), -(B[3] || 0), -(B[0] || 0));
+        c.armB.el.rotation.set(-(B[2] || 0), 0, 0);
+        const LA = p.la || [0, 0], LB = p.lb || [0, 0];
+        c.legA.hp.rotation.set(-LA[0], 0, LA[2] || 0.04); c.legA.kn.rotation.set(LA[1], 0, 0);
+        c.legB.hp.rotation.set(-LB[0], 0, -(LB[2] || 0.04)); c.legB.kn.rotation.set(LB[1], 0, 0);
+      }
+      function face(c, name, t, seed) {
+        let n = name;
+        if (EXPR[name].eyes === "dot" && t != null) {
+          const ph = (t * 0.9 + (seed || 0) * 0.37) % 2.6;
+          if (ph < 0.12) n = "blink";
+        }
+        if (c.expr !== n) { c.headMat.map = faceTex(n); c.headMat.needsUpdate = true; c.expr = n; }
+      }
+      function place(c, x, z, rotY) { c.root.visible = true; c.root.position.x = x; c.root.position.z = z; c.root.rotation.set(0, rotY || 0, 0); }
+      // canned poses
+      const P = {
+        stand: (t, s) => ({ headTilt: Math.sin(t * 2 + s) * 0.05, a: [0.18 + Math.sin(t * 2.2 + s) * 0.04, 0.05, 0.15], b: [0.18, 0.05, 0.15], la: [0, 0, 0.06], lb: [0, 0, 0.06] }),
+        walk: (t, s, sp) => { const ph = t * (sp || 9) + (s || 0); const k = Math.sin(ph); return { y: Math.abs(Math.cos(ph)) * 0.06, lean: 0.08, a: [0.15, -k * 0.6, 0.4], b: [0.15, k * 0.6, 0.4], la: [k * 0.55, Math.max(0, -k) * 0.9], lb: [-k * 0.55, Math.max(0, k) * 0.9] }; },
+        laugh: (t, s) => { const k = Math.sin(t * 16 + s); return { y: Math.abs(k) * 0.07, lean: -0.15 + k * 0.05, headUp: 0.35 + k * 0.1, headTilt: Math.sin(t * 5 + s) * 0.15, a: [0.5, 1.45, 0.05], b: [0.4, 0.5 + k * 0.1, 1.9], la: [0, 0, 0.12], lb: [0, 0, 0.12] }; },
+        cheer: (t, s) => { const k = Math.sin(t * 12 + s); return { y: Math.max(0, k) * 0.35, headUp: 0.2, a: [2.6 + k * 0.25, 0, 0.3], b: [2.6 - k * 0.25, 0, 0.3], la: [0, Math.max(0, -k) * 0.4, 0.1], lb: [0, Math.max(0, -k) * 0.4, 0.1] }; },
+        sit: (t, s) => ({ hipsY: 0.5, a: [0.3, 0.5, 1.0], b: [0.3, 0.5, 1.0], la: [1.5, 1.5, 0.12], lb: [1.5, 1.5, 0.12], headTilt: Math.sin(t * 2 + s) * 0.06 }),
+        kneel: (t, s) => ({ hipsY: 0.58, lean: 0.25, a: [0.2, 0.6, 0.8], b: [0.2, 0.7, 0.9], la: [1.4, 1.45, 0.05], lb: [-0.1, 1.62, 0.05] }),
+        shock: (t, s) => ({ lean: -0.18, y: 0, headUp: 0.05, a: [2.3, 0.4, 2.2], b: [2.3, 0.4, 2.2], la: [0.1, 0.05, 0.2], lb: [-0.1, 0.05, 0.2] }),
+      };
+      function mixPose(p, q, k) {
+        const o = {};
+        const keys = new Set([...Object.keys(p), ...Object.keys(q)]);
+        keys.forEach((kk) => {
+          const a = p[kk], b = q[kk];
+          if (Array.isArray(a) || Array.isArray(b)) { const aa = a || [0, 0, 0, 0], bb = b || [0, 0, 0, 0]; o[kk] = aa.map((v, i) => lerp(v || 0, bb[i] || 0, k)); }
+          else o[kk] = lerp(a != null ? a : kk === "hipsY" ? 1 : 0, b != null ? b : kk === "hipsY" ? 1 : 0, k);
+        });
+        return o;
+      }
+
+      const max = makeStick({ hat: "cap" }); scene.add(max.root);
+      const rex = makeStick({ hat: "spike" }); scene.add(rex.root);
+      const crowd = [];
+      const crowdCols = [0xff3b5c, 0x3aa0ff, 0x19c37d, 0xff8fab, 0xffb400, 0x9b5de5];
+      const crng = rng(42);
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) {
+        const hatKind = ["beanie", "bow", "none"][(r * 6 + i) % 3];
+        const c = makeStick({ hat: hatKind, color: crowdCols[(i + r * 2) % 6] });
+        c.base = V(5.6 + r * 1.4, 0.6 * (r + 1), -10.5 + i * 2.4 + r * 0.6 + (crng() - 0.5) * 0.5);
+        c.seed = crng() * 10;
+        c.root.position.copy(c.base); c.root.rotation.y = -Math.PI / 2;
+        arena.add(c.root); crowd.push(c);
+      }
+      function crowdMood(mood, t, k) {
+        crowd.forEach((c, i) => {
+          const tt = t + c.seed;
+          let p, f;
+          if (mood === "laugh") { p = P.laugh(tt, i); f = "laugh"; }
+          else if (mood === "cheer") { p = P.cheer(tt, i); f = "cheer"; }
+          else if (mood === "shock") { p = P.shock(tt, i); f = "shock"; }
+          else { p = P.stand(tt, i); f = i % 4 === 0 ? "focus" : "neutral"; }
+          c.root.position.y = c.base.y;
+          pose(c, p); c.root.position.y += p.y || 0;
+          face(c, f, tt, i);
+        });
+      }
+
+      // ================= ROBOTS =================
+      const meshCapTex = canvasTex(128, 128, (g, w, h) => {
+        g.fillStyle = "#2b2f36"; g.fillRect(0, 0, w, h);
+        g.strokeStyle = "#6b7380"; g.lineWidth = 3;
+        for (let i = -w; i < w * 2; i += 12) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + h, h); g.stroke(); g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); }
+      });
+      const mouthCapTex = canvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#cfd5dd"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#111"; g.beginPath(); g.ellipse(128, 128, 92, 70, 0, 0, 7); g.fill();
+        g.fillStyle = "#ff5d73"; g.beginPath(); g.ellipse(128, 160, 60, 32, 0, 0, 7); g.fill();
+        g.fillStyle = "#fff"; g.fillRect(60, 66, 136, 22);
+        g.strokeStyle = "#ff3b5c"; g.lineWidth = 14; g.beginPath(); g.ellipse(128, 128, 96, 74, 0, 0, 7); g.stroke();
+      });
+      const earCapTex = canvasTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#cfd5dd"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#ffc9a8"; g.strokeStyle = "#111"; g.lineWidth = 12; g.lineCap = "round";
+        g.beginPath(); g.moveTo(96, 200); g.bezierCurveTo(40, 150, 50, 40, 130, 36); g.bezierCurveTo(210, 34, 220, 130, 170, 160); g.bezierCurveTo(140, 180, 150, 220, 110, 222); g.closePath(); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(110, 150); g.bezierCurveTo(90, 100, 120, 70, 150, 90); g.bezierCurveTo(170, 110, 150, 130, 135, 130); g.stroke();
+      });
+      function makeSensorBoard() {
+        const b = new T.Group();
+        const pcb = mesh(new T.BoxGeometry(0.92, 0.44, 0.05), toon(0x1f6fd1), b); outline(pcb, 1.04);
+        const caps = [];
+        for (const s of [1, -1]) {
+          const can = mesh(new T.CylinderGeometry(0.17, 0.17, 0.22, 28), toon(0xd9dde3), b, V(s * 0.23, 0, -0.13)); can.rotation.x = Math.PI / 2; outline(can, 1.05);
+          const capMat = new T.MeshBasicMaterial({ map: meshCapTex });
+          const cap = mesh(new T.CircleGeometry(0.145, 28), capMat, b, V(s * 0.23, 0, -0.243), false); cap.rotation.y = Math.PI;
+          caps.push({ can, cap, capMat });
+        }
+        mesh(new T.BoxGeometry(0.14, 0.07, 0.07), toon(0xc0c6cf), b, V(0, -0.14, -0.06));
+        for (let i = 0; i < 4; i++) mesh(new T.CylinderGeometry(0.015, 0.015, 0.14, 6), toon(0xffd23f), b, V(-0.12 + i * 0.08, 0.27, 0));
+        b.userData.tx = caps[0]; b.userData.rx = caps[1];
+        return b;
+      }
+      function makeMaxBot() {
+        const g = new T.Group();
+        const body = mesh(new T.BoxGeometry(1.1, 0.45, 1.5), toon(0x3aa0ff), g, V(0, 0.45, 0)); outline(body, 1.03);
+        const top = mesh(new T.BoxGeometry(0.7, 0.18, 0.8), toon(0xffd23f), g, V(0, 0.76, 0.2)); outline(top, 1.05);
+        for (const [x, z] of [[0.6, 0.5], [-0.6, 0.5], [0.6, -0.5], [-0.6, -0.5]]) { const w = mesh(new T.CylinderGeometry(0.23, 0.23, 0.16, 18), toon(0x222222), g, V(x, 0.23, z)); w.rotation.z = Math.PI / 2; mesh(new T.CylinderGeometry(0.09, 0.09, 0.17, 12), toon(0xffffff), g, V(x, 0.23, z)).rotation.z = Math.PI / 2; }
+        const board = makeSensorBoard(); board.position.set(0, 0.66, -0.78); g.add(board);
+        const ant = mesh(new T.CylinderGeometry(0.015, 0.015, 0.6, 6), black, g, V(0.3, 1.1, 0.4));
+        mesh(new T.SphereGeometry(0.07, 12, 8), toon(0xff3b5c), ant, V(0, 0.32, 0));
+        g.userData = { board, ant };
+        return g;
+      }
+      function makeRexBot() {
+        const g = new T.Group();
+        const shiny = new T.MeshPhongMaterial({ color: 0xf6f7fb, shininess: 140, specular: 0xffffff });
+        const body = mesh(new T.CapsuleGeometry(0.4, 0.95, 8, 24), shiny, g, V(0, 0.5, 0.05)); body.rotation.x = Math.PI / 2; body.scale.set(1.25, 1, 0.8); outline(body, 1.04);
+        const stripe = mesh(new T.BoxGeometry(0.16, 0.05, 1.5), toon(0xff3b5c), g, V(0, 0.83, 0.05));
+        const fin = mesh(new T.BoxGeometry(0.06, 0.4, 0.5), toon(0xff3b5c), g, V(0, 0.98, 0.6)); fin.rotation.x = -0.4; outline(fin, 1.1);
+        for (const [x, z] of [[0.48, 0.5], [-0.48, 0.5], [0.48, -0.45], [-0.48, -0.45]]) { const w = mesh(new T.CylinderGeometry(0.18, 0.18, 0.14, 18), toon(0x222222), g, V(x, 0.18, z)); w.rotation.z = Math.PI / 2; }
+        const chrome = new T.MeshPhongMaterial({ color: 0xbfd3ea, shininess: 220, specular: 0xffffff, emissive: 0x000000 });
+        const domeG = new T.Group(); domeG.position.set(0, 0.52, -0.62); g.add(domeG);
+        const dome = mesh(new T.SphereGeometry(0.3, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2), chrome, domeG); dome.rotation.x = -Math.PI / 2; outline(dome, 1.05);
+        const bezel = mesh(new T.TorusGeometry(0.31, 0.04, 10, 32), toon(0x333944), domeG);
+        g.userData = { domeG, dome, chrome };
+        return g;
+      }
+      const maxBot = makeMaxBot(); scene.add(maxBot);
+      const rexBot = makeRexBot(); scene.add(rexBot);
+      const propBoard = makeSensorBoard(); scene.add(propBoard);
+      // Rex sensor front world offset: dome tip at local z = -0.62-0.3 = -0.92, y=0.52
+      // Max sensor caps at local z = -0.78-0.243 = -1.023, y=0.66, x = +-0.23
+
+      // wall
+      const wallTex = canvasTex(512, 256, (g, w, h) => {
+        g.fillStyle = "#ff7a1a"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#ffffff"; for (let i = -4; i < 12; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64 + 32, 0); g.lineTo(i * 64 + 32 + 128, h); g.lineTo(i * 64 + 128, h); g.closePath(); g.fill(); }
+        g.fillStyle = "#111"; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
+      });
+      const wall = mesh(new T.BoxGeometry(5, 1.2, 0.5), toon(0xffffff, { map: wallTex }), scene); outline(wall, 1.015);
+      function placeWall(x, front, y) { wall.visible = true; wall.position.set(x, y != null ? y : 0.6, front - 0.25); }
+
+      // frog
+      const frog = new T.Group(); scene.add(frog);
+      { const fb = mesh(new T.SphereGeometry(0.3, 24, 16), toon(0x3ccf4e), frog, V(0, 0.22, 0)); fb.scale.set(1.15, 0.8, 1); outline(fb, 1.06);
+        for (const s of [1, -1]) { const e = mesh(new T.SphereGeometry(0.13, 18, 12), toon(0xffffff), frog, V(s * 0.17, 0.44, -0.12)); outline(e, 1.1); mesh(new T.SphereGeometry(0.06, 12, 8), black, frog, V(s * 0.17, 0.45, -0.24)); const lg = mesh(new T.SphereGeometry(0.12, 12, 8), toon(0x2fae3e), frog, V(s * 0.3, 0.08, 0.08)); lg.scale.set(1, 0.5, 1.6); }
+        const mth = mesh(new T.TorusGeometry(0.16, 0.022, 6, 20, Math.PI), black, frog, V(0, 0.26, -0.27)); mth.rotation.z = Math.PI; }
+
+      // wrench, cloth, trophy, bell, finger
+      const wrench = new T.Group(); max.armA.hand.add(wrench);
+      { const wm = toon(0xb8c0cc); mesh(new T.BoxGeometry(0.06, 0.5, 0.03), wm, wrench, V(0, -0.22, 0)); const hd = mesh(new T.TorusGeometry(0.08, 0.035, 8, 16, Math.PI * 1.5), wm, wrench, V(0, -0.5, 0)); hd.rotation.z = Math.PI * 0.75; outline(hd, 1.15); }
+      const cloth = mesh(new T.BoxGeometry(0.3, 0.05, 0.25), toon(0xff8fab), rex.armA.hand, V(0, -0.05, 0));
+      const gold = toon(0xffc83d);
+      const trophy = new T.Group(); scene.add(trophy);
+      { const pts = []; for (let i = 0; i <= 12; i++) { const k = i / 12; pts.push(new T.Vector2(0.06 + Math.sin(k * Math.PI * 0.5) * 0.34, 0.25 + k * 0.5)); }
+        const cup = mesh(new T.LatheGeometry(pts, 28), gold, trophy); cup.material = toon(0xffc83d, { side: T.DoubleSide }); outline(cup, 1.04);
+        mesh(new T.CylinderGeometry(0.05, 0.08, 0.25, 12), gold, trophy, V(0, 0.13, 0));
+        mesh(new T.BoxGeometry(0.34, 0.1, 0.34), toon(0x6b3e1f), trophy, V(0, 0, 0));
+        for (const s of [1, -1]) { const hd = mesh(new T.TorusGeometry(0.12, 0.03, 8, 16), gold, trophy, V(s * 0.4, 0.58, 0)); hd.rotation.y = Math.PI / 2; } }
+      const bell = new T.Group(); scene.add(bell);
+      const bellSwing = new T.Group(); bellSwing.position.y = 2.1; bell.add(bellSwing);
+      { const pts = [V(0, 0, 0)]; const prof = [[0.05, 0], [0.18, -0.05], [0.24, -0.25], [0.28, -0.5], [0.38, -0.72], [0.5, -0.8], [0.5, -0.84]];
+        const v2 = prof.map(([r, y]) => new T.Vector2(r, y));
+        const b = mesh(new T.LatheGeometry(v2, 32), toon(0xffc83d, { side: T.DoubleSide }), bellSwing); outline(b, 1.05);
+        mesh(new T.SphereGeometry(0.09, 12, 8), toon(0x8a5a2b), bellSwing, V(0, -0.82, 0));
+        mesh(new T.CylinderGeometry(0.02, 0.02, 0.7, 6), black, bellSwing, V(0, -0.45, 0));
+        const beam = mesh(new T.BoxGeometry(1.6, 0.14, 0.14), toon(0x8a5a2b), bell, V(0, 2.15, 0)); outline(beam, 1.08);
+        for (const s of [1, -1]) { const lg = mesh(new T.BoxGeometry(0.12, 2.3, 0.12), toon(0x8a5a2b), bell, V(s * 0.75, 1.05, 0)); lg.rotation.z = s * 0.08; outline(lg, 1.08); } }
+      const finger = new T.Group(); scene.add(finger);
+      mesh(new T.CylinderGeometry(0.045, 0.045, 1.6, 10), black, finger, V(0, 0.8, 0)); mesh(handGeo, black, finger, V(0, 0, 0));
+
+      // ring pool (sound wave fronts)
+      const ringGeo = new T.TorusGeometry(1, 0.075, 6, 56);
+      const rings = []; for (let i = 0; i < 70; i++) { const m = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: 0x3ad1ff, transparent: true, depthWrite: false })); m.visible = false; scene.add(m); rings.push(m); }
+      let ringN = 0;
+      function ring(pos, r, color, op, thick, axis) {
+        if (ringN >= rings.length || op <= 0.01) return;
+        const m = rings[ringN++]; m.visible = true; m.position.copy(pos); m.material.color.set(color); m.material.opacity = clamp(op, 0, 1);
+        m.scale.set(r, r, thick || r); m.rotation.set(0, axis === "x" ? Math.PI / 2 : 0, 0);
+      }
+      // wave from origin traveling along dir (+1/-1 z). returns positions
+      function wave(origin, dirZ, t, t0, speed, maxD, color, n, gap) {
+        for (let k = 0; k < (n || 3); k++) {
+          const tau = t - t0 - k * (gap || 0.08);
+          if (tau < 0) continue;
+          const d = tau * speed; if (d > maxD) continue;
+          const p = origin.clone(); p.z += dirZ * d;
+          ring(p, 0.12 + d * 0.35, color, (1 - d / maxD) * (1 - k * 0.2), 0.6);
+        }
+      }
+
+      // sprites: sparkles, dust, impact, confetti, check, X
+      const starTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = "#fff"; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, r = i % 2 ? 14 : 62; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.closePath(); g.fill(); });
+      const puffTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = "#fff"; g.strokeStyle = "#111"; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 52, 0, 7); g.fill(); g.stroke(); });
+      const bamTex = canvasTex(512, 512, (g, w, h) => {
+        g.fillStyle = "#ffd23f"; g.strokeStyle = "#111"; g.lineWidth = 14; g.beginPath();
+        for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r = i % 2 ? 140 : 240; g.lineTo(256 + Math.cos(a) * r, 256 + Math.sin(a) * r); }
+        g.closePath(); g.fill(); g.stroke();
+        g.font = "900 130px 'Archivo Black', Impact, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ff3b5c"; g.lineWidth = 12; g.strokeText("KRACH", 256, 262); g.fillText("KRACH", 256, 262);
+      });
+      const sprites = []; for (let i = 0; i < 60; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); s.visible = false; scene.add(s); sprites.push(s); }
+      let spN = 0;
+      function sprite(tex, pos, size, color, op, rot) {
+        if (spN >= sprites.length) return;
+        const s = sprites[spN++]; s.visible = true; s.material.map = tex; s.material.color.set(color || 0xffffff); s.material.opacity = op == null ? 1 : op; s.material.rotation = rot || 0; s.position.copy(pos); s.scale.set(size, size, 1);
+      }
+      const confetti = []; const confG = new T.PlaneGeometry(0.12, 0.2);
+      const cfr = rng(99);
+      for (let i = 0; i < 140; i++) { const m = new T.Mesh(confG, new T.MeshBasicMaterial({ color: balloonCols[i % 6], side: T.DoubleSide })); m.userData = { x: (cfr() - 0.5) * 9, z: (cfr() - 0.5) * 7, y0: 5 + cfr() * 5, sp: 1.6 + cfr() * 1.4, r: cfr() * 6, w: 4 + cfr() * 6 }; m.visible = false; scene.add(m); confetti.push(m); }
+      function showConfetti(cx, cz, t, t0) {
+        confetti.forEach((m) => { const u = m.userData, tau = t - t0; m.visible = true; m.position.set(cx + u.x + Math.sin(tau * 2 + u.r) * 0.3, u.y0 - tau * u.sp, cz + u.z); m.rotation.set(u.r + tau * u.w, u.r * 2 + tau * u.w * 0.7, 0); if (m.position.y < 0.02) m.position.y = 0.02; });
+      }
+      const xMark = new T.Group(); scene.add(xMark);
+      { const xm = new T.MeshBasicMaterial({ color: 0xff2244 }); const a = mesh(new T.BoxGeometry(0.7, 0.12, 0.05), xm, xMark, null, false); a.rotation.z = 0.8; const b = mesh(new T.BoxGeometry(0.7, 0.12, 0.05), xm, xMark, null, false); b.rotation.z = -0.8; }
+      const check = new T.Group(); scene.add(check);
+      { const cm = new T.MeshBasicMaterial({ color: 0x19e06a }); const a = mesh(new T.BoxGeometry(0.28, 0.1, 0.05), cm, check, V(-0.12, -0.05, 0), false); a.rotation.z = -0.8; const b = mesh(new T.BoxGeometry(0.6, 0.1, 0.05), cm, check, V(0.12, 0.08, 0), false); b.rotation.z = 0.9; }
+      const blindZone = new T.Group(); scene.add(blindZone);
+      { const bzTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = "rgba(255,40,70,.45)"; g.fillRect(0, 0, w, h); g.fillStyle = "rgba(255,255,255,.35)"; for (let i = -4; i < 8; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32 + 14, 0); g.lineTo(i * 32 + 14 + h, h); g.lineTo(i * 32 + h, h); g.fill(); } }, [2, 1]);
+        const bz = mesh(new T.BoxGeometry(1.6, 1.1, 1), new T.MeshBasicMaterial({ map: bzTex, transparent: true, depthWrite: false, side: T.DoubleSide }), blindZone, V(0, 0, -0.5), false);
+        const ed = new T.LineSegments(new T.EdgesGeometry(bz.geometry), new T.LineBasicMaterial({ color: 0xff2244 })); ed.position.copy(bz.position); blindZone.add(ed); }
+      const debris = []; for (let i = 0; i < 10; i++) { const d = mesh(new T.BoxGeometry(0.12, 0.12, 0.12), i % 2 ? toon(0xff3b5c) : toon(0xf6f7fb), scene); d.visible = false; debris.push(d); }
+
+      // ---------- camera ----------
+      function cam(p0, p1, t0, t1, u, fov, roll, ease) {
+        const k = (ease || sm)(u);
+        camera.position.lerpVectors(p0, p1, k);
+        const tg = new T.Vector3().lerpVectors(t0, t1, k);
+        camera.up.set(0, 1, 0); camera.lookAt(tg);
+        if (roll) camera.rotateZ(roll);
+        camera.fov = fov || 40; camera.updateProjectionMatrix();
+      }
+      function shake(t, amt) { camera.position.x += Math.sin(t * 91) * amt; camera.position.y += Math.sin(t * 77 + 1) * amt; }
+
+      function setArena(on) {
+        arena.visible = on; lab.visible = !on;
+        if (on) { scene.background = skyTex; scene.fog = new T.Fog(0xcfeeff, 30, 90); hemi.intensity = 1.6; key.intensity = 2.4; }
+        else { scene.background = labBg; scene.fog = new T.Fog(0x0b1a3d, 12, 34); hemi.intensity = 1.9; key.intensity = 1.8; }
+      }
+      function keyAt(x, z) { key.position.set(x + 8, 14, z + 10); key.target.position.set(x, 0, z); }
+
+      // Lanes: Max x=-1.3, Rex x=+1.3. Finale wall front at z=-1.7
+      const MAXX = -1.3, REXX = 1.3, WALLF = -1.7;
+      const maxStopZ = WALLF + 0.1 + 1.023; // finger gap ~0.1
+      const MTX = (bot) => V(bot.position.x + 0.23, 0.66, bot.position.z - 1.03);
+      const MRX = (bot) => V(bot.position.x - 0.23, 0.66, bot.position.z - 1.03);
+      const RDOME = (bot) => V(bot.position.x, 0.52, bot.position.z - 0.93);
+      function rexRinging(t, t0, amt) {
+        const d = rexBot.userData; const tau = Math.max(0, t - t0); const dec = Math.exp(-tau * 0.9) * (amt || 1);
+        const w = Math.sin(tau * 70) * 0.09 * dec;
+        d.domeG.scale.set(1 + w, 1 + w, 1 - w * 1.5);
+        d.chrome.emissive.setRGB(0.55 * dec, 0.02, 0.05);
+        const c = RDOME(rexBot); c.z += 0.05;
+        for (let k = 0; k < 3; k++) ring(c, 0.36 + k * 0.08 + Math.abs(Math.sin(tau * 35 + k)) * 0.05 * dec, 0xff3355, 0.9 * dec, 0.5);
+      }
+
+      // ================= SHOTS (one per second) =================
+      const S = [];
+      // 0  Max baut ... (workshop, hook: Max + goofy robot)
+      S[0] = (u, t) => {
+        setArena(true); keyAt(-7, 4);
+        maxBot.visible = true; maxBot.position.set(-7, 0, 4); maxBot.rotation.y = 0;
+        place(max, -5.75, 3.9, -Math.PI * 0.85); wrench.visible = true;
+        const k = Math.sin(t * 14);
+        pose(max, Object.assign(P.kneel(t), { a: [0.3, 1.2 + k * 0.25, 0.6, 0.2], headTurn: 0.25, lean: 0.35 })); face(max, "focus", t, 1);
+        for (let i = 0; i < 3; i++) { const ph = (t * 3 + i * 0.33) % 1; sprite(starTex, V(-6.6 + i * 0.1, 0.85 + ph * 0.5, 3.0 - ph * 0.2), 0.18 * (1 - ph), 0xffd23f, 1 - ph, ph * 3); }
+        cam(V(-5.0, 1.7, 0.3), V(-5.35, 1.6, 0.9), V(-6.3, 1.2, 3.9), V(-6.3, 1.2, 3.9), u, 44, 0.03);
+      };
+      // 1  ... einen Abstandssensor (hands at board close-up)
+      S[1] = (u, t) => {
+        setArena(true); keyAt(-7, 4);
+        maxBot.visible = true; maxBot.position.set(-7, 0, 4);
+        place(max, -6.2, 2.9, -Math.PI * 0.8); wrench.visible = true;
+        const k = Math.sin(t * 16);
+        pose(max, Object.assign(P.kneel(t), { a: [0.15, 1.35 + k * 0.22, 0.35], headTurn: 0.2, lean: 0.45, headUp: -0.2 })); face(max, "focus", t, 1);
+        for (let i = 0; i < 4; i++) { const ph = (t * 4 + i * 0.25) % 1; sprite(starTex, V(-6.8 + (i - 1.5) * 0.12, 0.7 + ph * 0.4, 2.95 - ph * 0.3), 0.14 * (1 - ph), 0xfff36b, 1 - ph, ph * 4); }
+        cam(V(-7.9, 0.75, 1.7), V(-7.55, 0.8, 2.05), V(-6.95, 0.66, 3.2), V(-6.95, 0.66, 3.2), u, 34, -0.05);
+      };
+      // 2  mit zwei grossen Augen (extreme close on the two cans)
+      S[2] = (u, t) => {
+        setArena(true); keyAt(-7, 4);
+        maxBot.visible = true; maxBot.position.set(-7, 0, 4);
+        const bo = Math.sin(t * 18) * Math.exp(-(t - 2) * 2) * 0.35; maxBot.userData.ant.rotation.z = bo;
+        place(max, -6.0, 4.6, -Math.PI * 0.85); pose(max, Object.assign(P.stand(t, 1), { a: [0.35, 1.6, 0.2], b: [0.2, 0.1, 0.1] })); face(max, "proud", t);
+        cam(V(-7.0, 0.72, 1.6), V(-7.0, 0.68, 2.35), V(-7, 0.66, 3.2), V(-7, 0.66, 3.2), u, 38, 0, eo);
+      };
+      // 3  Alle lachen ihn aus (crowd wide)
+      S[3] = (u, t) => {
+        setArena(true); keyAt(5, -4); crowdMood("laugh", t);
+        cam(V(4.3, 1.3, -1.2), V(4.4, 1.45, -2.0), V(6.3, 2.3, -4.6), V(6.3, 2.3, -5.0), u, 52, -0.04);
+      };
+      // 4  Der sieht ja aus wie ein Frosch (frog lands beside goofy sensor, Max embarrassed)
+      S[4] = (u, t) => {
+        setArena(true); keyAt(-7, 4);
+        maxBot.visible = true; maxBot.position.set(-7, 0, 4);
+        frog.visible = true;
+        const hop = seg(t, 4.1, 4.5);
+        frog.position.set(lerp(-8.6, -7.62, hop), lerp(0.0, 0.68, hop) + Math.sin(hop * Math.PI) * 1.0, lerp(3.0, 3.45, hop));
+        frog.rotation.set(0, 0, 0);
+        const sq = hop >= 1 ? Math.sin((t - 4.5) * 30) * Math.exp(-(t - 4.5) * 8) * 0.18 : 0;
+        frog.scale.set(0.9 + sq, 0.9 - sq, 0.9 + sq);
+        place(max, -6.05, 4.9, -Math.PI * 0.82); pose(max, Object.assign(P.stand(t, 2), { a: [0.4, 0.9, 1.8], b: [0.25, 0.2, 0.3], headTilt: 0.18 })); face(max, "embar", t);
+        cam(V(-7.4, 1.05, 1.25), V(-7.3, 1.1, 1.55), V(-7.2, 0.85, 3.6), V(-7.2, 0.9, 3.6), u, 40, 0.04);
+      };
+      // 5  Frosch! Rivale Rex (heroic low angle walk-in)
+      S[5] = (u, t) => {
+        setArena(true); keyAt(1.3, 1);
+        const z = lerp(2.4, 1.3, u);
+        place(rex, REXX, z, Math.PI); pose(rex, P.walk(t, 0, 8)); face(rex, "smug", t);
+        rexBot.visible = true; rexBot.position.set(REXX + 1.0, 0, z - 1.4); rexBot.rotation.y = 0;
+        cam(V(REXX - 0.2, 0.35, -1.4), V(REXX - 0.4, 0.4, -1.0), V(REXX, 2.2, 1.6), V(REXX, 2.3, 1.1), u, 46, 0.06);
+      };
+      // 6  baut ihn schoener (polishing, sparkles)
+      S[6] = (u, t) => {
+        setArena(true); keyAt(1.3, 0);
+        rexBot.visible = true; rexBot.position.set(REXX, 0, 0.3);
+        place(rex, REXX + 1.1, 0.0, -Math.PI / 2); cloth.visible = true;
+        const k = Math.sin(t * 13);
+        pose(rex, { lean: 0.5, a: [0.55 + k * 0.35, 1.0, 0.5], b: [0.3, 0.3, 0.4], la: [0.25, 0.3, 0.12], lb: [-0.2, 0.1, 0.12], headUp: -0.3 }); face(rex, "smug", t);
+        for (let i = 0; i < 5; i++) { const ph = (t * 1.8 + i * 0.2) % 1; sprite(starTex, V(REXX - 0.5 + i * 0.25, 0.9 + Math.sin(i * 3) * 0.2, 0.3 + Math.cos(i * 2) * 0.5), 0.32 * Math.sin(ph * Math.PI), 0xffffff, 1, ph * 2); }
+        cam(V(REXX - 1.9, 1.7, -2.9), V(REXX - 1.6, 1.6, -2.5), V(REXX + 0.5, 1.1, 0.2), V(REXX + 0.5, 1.1, 0.2), u, 44, -0.03);
+      };
+      // 7  einzigen glatten Auge (chrome dome glide)
+      S[7] = (u, t) => {
+        setArena(true); keyAt(1.3, 0);
+        rexBot.visible = true; rexBot.position.set(REXX, 0, 0.3);
+        key.position.set(REXX + lerp(-6, 6, u), 6, -6);
+        const dp = RDOME(rexBot);
+        sprite(starTex, V(dp.x + lerp(-0.15, 0.15, u), dp.y + 0.12, dp.z - 0.05), 0.12 + Math.sin(u * Math.PI) * 0.1, 0xffffff, 1, u * 2);
+        cam(V(dp.x - 0.75, dp.y + 0.12, dp.z - 1.0), V(dp.x + 0.75, dp.y + 0.08, dp.z - 1.0), V(dp.x - 0.05, dp.y, dp.z + 0.2), V(dp.x + 0.05, dp.y, dp.z + 0.2), u, 36);
+      };
+      // 8  Und ... crowd cheers for Rex
+      S[8] = (u, t) => {
+        setArena(true); keyAt(5, -4); crowdMood("cheer", t);
+        place(rex, 3.6, -2.8, Math.PI / 2); pose(rex, Object.assign(P.cheer(t, 1), { a: [2.9, 0, 0.1], b: [0.3, 0.6, 1.6] })); face(rex, "rexcheer", t);
+        cam(V(1.2, 1.3, -6.2), V(1.3, 1.6, -5.3), V(6, 1.9, -1.0), V(6, 2.0, -1.4), u, 48, 0.04);
+      };
+      // 9  Rex gewinnt die ... (race round 1)
+      S[9] = (u, t) => {
+        setArena(true); keyAt(0, -7); crowdMood("cheer", t);
+        placeWall(0, -14);
+        const kr = eo(seg(t, 9.0, 9.9)), km = eio(seg(t, 9.0, 10.3));
+        rexBot.visible = true; rexBot.position.set(REXX, 0, lerp(0.5, -14 + 0.93 + 0.9, kr));
+        maxBot.visible = true; maxBot.position.set(MAXX, 0, lerp(0.5, -9.0, km));
+        wave(RDOME(rexBot), -1, t, 9.05, 16, 6, 0x3ad1ff, 3, 0.1); wave(RDOME(rexBot), -1, t, 9.45, 16, 6, 0x3ad1ff, 3, 0.1);
+        const cz = lerp(3.5, -7.5, eo(u));
+        cam(V(-2.6, 2.6, cz), V(-2.4, 2.0, cz - 0.3), V(0.6, 0.4, cz - 6), V(0.6, 0.5, cz - 6.5), u, 46, -0.04, (x) => x);
+      };
+      // 10 erste Runde (Rex trophy, Max sad behind)
+      S[10] = (u, t) => {
+        setArena(true); keyAt(1.5, -11);
+        placeWall(0, -14);
+        rexBot.visible = true; rexBot.position.set(REXX, 0, -12.2);
+        maxBot.visible = true; maxBot.position.set(MAXX, 0, -9.0);
+        place(rex, 2.6, -11.6, 0); const k = Math.sin(t * 12);
+        pose(rex, { y: Math.max(0, k) * 0.15, a: [2.85, 0.1, 0.1], b: [2.85, 0.1, 0.1], headUp: 0.15 }); face(rex, "rexcheer", t);
+        trophy.visible = true; trophy.position.set(2.6, 3.62 + Math.max(0, k) * 0.15, -11.6); trophy.rotation.y = t;
+        place(max, -0.9, -7.9, Math.PI * 0.85); pose(max, Object.assign(P.stand(t, 2), { lean: 0.15, headUp: -0.2 })); face(max, "sad", t, 3);
+        cam(V(1.8, 1.3, -7.6), V(2.0, 1.4, -8.1), V(2.4, 2.4, -11.6), V(2.5, 2.5, -11.6), u, 48, 0.04);
+      };
+      // 11 Dann das Finale (wall drops close)
+      S[11] = (u, t) => {
+        setArena(true); keyAt(0, 0); crowdMood("shock", t);
+        const k = seg(t, 11.0, 11.45);
+        const y = k < 1 ? lerp(9, 0.6, ei(k)) : 0.6 + Math.abs(Math.sin((t - 11.45) * 18)) * Math.exp(-(t - 11.45) * 9) * 0.25;
+        placeWall(0, WALLF, y);
+        rexBot.visible = true; rexBot.position.set(REXX, 0, 0); maxBot.visible = true; maxBot.position.set(MAXX, 0, 0);
+        place(max, -2.6, 1.6, Math.PI); pose(max, P.shock(t)); face(max, "shock", t);
+        place(rex, 2.6, 1.6, Math.PI); pose(rex, P.stand(t, 3)); face(rex, "smug", t);
+        if (t > 11.45) for (let i = 0; i < 8; i++) { const tau = t - 11.45; sprite(puffTex, V((i - 3.5) * 0.7, 0.2 + tau * 0.6, WALLF + 0.4 + (i % 2) * 0.2), 0.4 + tau * 1.2, 0xffffff, Math.max(0, 1 - tau * 1.8)); }
+        cam(V(6.8, 2.4, 3.2), V(6.2, 2.2, 2.6), V(0, 1.0, -0.8), V(0, 0.9, -0.8), u, 44, 0);
+        if (t > 11.45) shake(t, 0.06 * Math.exp(-(t - 11.45) * 6));
+      };
+      // 12 steht ganz nah (ground level side, tiny gap)
+      S[12] = (u, t) => {
+        setArena(true); keyAt(0, 0);
+        placeWall(0, WALLF);
+        rexBot.visible = true; rexBot.position.set(REXX, 0, 0); maxBot.visible = true; maxBot.position.set(MAXX, 0, 0);
+        cam(V(REXX + 0.6, 3.0, 2.6), V(REXX + 0.5, 2.6, 2.0), V(REXX - 0.2, 0.4, -1.5), V(REXX - 0.2, 0.4, -1.5), u, 46, 0, eo);
+      };
+      // 13 Rex' Roboter kracht voll rein
+      S[13] = (u, t) => {
+        setArena(true); keyAt(0, 0); crowdMood("shock", t);
+        placeWall(0, WALLF);
+        maxBot.visible = true; maxBot.position.set(MAXX, 0, 0);
+        const hit = 13.32; let z, tilt = 0, yy = 0;
+        if (t < hit) z = lerp(0.6, WALLF + 0.93, ei(seg(t, 12.95, hit)));
+        else { const tau = t - hit; z = WALLF + 0.93 + eo(seg(tau, 0, 0.4)) * 0.7; tilt = eo(seg(tau, 0, 0.35)) * 1.1; yy = Math.sin(seg(tau, 0, 0.45) * Math.PI) * 0.5; }
+        rexBot.visible = true; rexBot.position.set(REXX, yy, z); rexBot.rotation.set(-tilt, 0, tilt * 0.4);
+        wave(RDOME(rexBot), -1, t, 12.95, 10, 1.2, 0x3ad1ff, 3, 0.08);
+        if (t >= hit) {
+          const tau = t - hit;
+          sprite(bamTex, V(REXX, 1.0, WALLF + 0.2), 1.6 * back(seg(tau, 0, 0.18)), 0xffffff, 1 - seg(tau, 0.5, 0.65));
+          debris.forEach((d, i) => { d.visible = true; const a = i / 10 * Math.PI * 2; d.position.set(REXX + Math.cos(a) * tau * 2.2, 0.6 + tau * 3.2 - tau * tau * 9 + 0.2, WALLF + 0.4 + Math.abs(Math.sin(a)) * tau * 1.5); if (d.position.y < 0.06) d.position.y = 0.06; d.rotation.set(tau * 9 + i, tau * 7, 0); });
+        }
+        cam(V(4.0, 1.2, 0.6), V(3.7, 1.1, 0.3), V(REXX, 0.6, -1.1), V(REXX, 0.6, -1.3), u, 42, -0.05);
+        if (t > hit) shake(t, 0.08 * Math.exp(-(t - hit) * 5));
+      };
+      // 14 Warum? (Rex shocked close-up, smoke)
+      S[14] = (u, t) => {
+        setArena(true); keyAt(1.3, 1);
+        placeWall(0, WALLF);
+        rexBot.visible = true; rexBot.position.set(REXX, 0.0, WALLF + 1.63); rexBot.rotation.set(-1.1, 0, 0.44);
+        for (let i = 0; i < 6; i++) { const ph = (t * 0.9 + i / 6) % 1; sprite(puffTex, V(REXX + Math.sin(i * 2 + t) * 0.2, 0.8 + ph * 1.8, WALLF + 1.4), 0.3 + ph * 0.6, 0x999999, 0.8 * (1 - ph)); }
+        place(rex, 2.2, 1.3, Math.PI * 0.92); pose(rex, Object.assign(P.shock(t), { headTilt: Math.sin(t * 30) * 0.04 })); face(rex, "shock", t);
+        cam(V(1.65, 2.35, -1.2), V(1.75, 2.35, -0.8), V(2.15, 2.1, 1.3), V(2.15, 2.15, 1.3), u, 40, 0.08, eo);
+      };
+      // ---- LAB explanation ----
+      function labRex() { setArena(false); keyAt(LX, 0); rexBot.visible = true; rexBot.position.set(LX, 0, 0); rexBot.rotation.set(0, 0, 0); }
+      // 15 Ein einzelner Ultraschallwandler (ping leaves the dome)
+      S[15] = (u, t) => {
+        labRex(); placeWall(LX, -3.2);
+        const d = RDOME(rexBot);
+        const pulse = Math.exp(-Math.max(0, t - 15.15) * 6) * (t > 15.15 ? 1 : 0);
+        rexBot.userData.chrome.emissive.setRGB(0.1 * pulse, 0.5 * pulse, 0.9 * pulse);
+        wave(d, -1, t, 15.15, 3.2, 2.3, 0x3ad1ff, 3, 0.1);
+        cam(V(LX + 1.8, 1.7, 1.5), V(LX + 1.5, 1.5, 1.1), V(LX, 0.5, -1.8), V(LX, 0.5, -1.8), u, 44, 0.03);
+      };
+      // 16 schwingt nach dem Rufen nach (dome ringing)
+      S[16] = (u, t) => {
+        labRex(); placeWall(LX, -3.2);
+        const d = RDOME(rexBot);
+        wave(d, -1, t, 15.15, 3.2, 2.3, 0x3ad1ff, 3, 0.1);
+        rexRinging(t, 15.6, 1.0);
+        cam(V(LX - 0.35, 0.62, -2.0), V(LX - 0.15, 0.58, -1.65), V(LX, 0.52, -0.9), V(LX, 0.52, -0.9), u, 36, -0.04);
+      };
+      // 17 wie eine Glocke (bell swings next to dome)
+      S[17] = (u, t) => {
+        labRex(); rexRinging(t, 15.6, 1.0);
+        bell.visible = true; bell.position.set(LX, 0, -0.9);
+        bellSwing.rotation.z = Math.sin(t * 7) * 0.35;
+        const bw = Math.sin(t * 60) * 0.03; bellSwing.scale.set(1 + bw, 1, 1 + bw);
+        for (let k = 0; k < 3; k++) { const ph = (t * 2.2 + k / 3) % 1; const c = V(LX, 1.6, -0.9); const m = rings[ringN]; ring(c, 0.6 + ph * 0.8, 0xffd23f, 1 - ph, 0.5, "x"); if (m) m.rotation.set(Math.PI / 2, 0, 0); }
+        cam(V(LX + 0.5, 1.2, -4.6), V(LX + 0.3, 1.15, -4.1), V(LX, 1.2, -0.9), V(LX, 1.15, -0.9), u, 44, 0.02);
+      };
+      // 18 und ist so lange taub (echo arrives while ringing, X)
+      S[18] = (u, t) => {
+        labRex(); placeWall(LX, WALLF);
+        rexRinging(t, 17.9, 1.0);
+        const d = RDOME(rexBot);
+        // echo coming back from close wall
+        const tau = t - 18.0; if (tau > 0) { const dd = Math.min(tau * 2.2, 0.75); const p = V(d.x, d.y, WALLF + 0.05 + dd); ring(p, 0.35 + (0.75 - dd) * 0.25, 0xffa53a, tau < 0.55 ? 1 : 1 - (tau - 0.55) * 3, 0.6); }
+        xMark.visible = t > 18.4; xMark.position.set(d.x, d.y + 0.05, d.z - 0.25); xMark.scale.setScalar(back(seg(t, 18.4, 18.6)) * 0.9); xMark.rotation.y = Math.PI;
+        cam(V(LX + 1.3, 1.9, 0.9), V(LX + 1.1, 1.7, 0.6), V(LX, 0.52, -1.35), V(LX, 0.52, -1.35), u, 42, -0.03);
+      };
+      // 19 Das ist die Blindzone (red zone)
+      S[19] = (u, t) => {
+        labRex(); placeWall(LX, WALLF); rexRinging(t, 18.8, 0.6);
+        const d = RDOME(rexBot);
+        const g = back(seg(t, 19.6, 20.0));
+        blindZone.visible = true; blindZone.position.set(d.x, 0.56, d.z); blindZone.scale.set(1, 1, Math.max(0.001, g * 1.4));
+        cam(V(LX + 1.6, 2.9, 1.6), V(LX + 1.3, 2.6, 1.2), V(LX, 0.4, -1.4), V(LX, 0.4, -1.4), u, 44, 0.02);
+      };
+      // 20 Max' Augen sind (Max holds board like goggles, arena)
+      S[20] = (u, t) => {
+        setArena(true); keyAt(-1.3, 1); crowdMood("idle", t);
+        place(max, MAXX, 1.4, Math.PI); pose(max, Object.assign(P.stand(t, 4), { a: [0.5, 1.75, 1.7], b: [0.5, 1.75, 1.7] })); face(max, "proud", t);
+        propBoard.visible = true; propBoard.position.set(MAXX, 2.5, 1.4 - 0.5); propBoard.rotation.set(0, 0, Math.sin(t * 10) * 0.05); propBoard.scale.setScalar(1.0);
+        cam(V(MAXX + 0.6, 2.3, -2.3), V(MAXX + 0.4, 2.3, -1.8), V(MAXX, 2.0, 1.2), V(MAXX, 2.0, 1.2), u, 42, -0.04, eo);
+      };
+      // 21 gar keine Augen (board turns in lab)
+      S[21] = (u, t) => {
+        setArena(false); keyAt(LX, 0);
+        propBoard.visible = true; propBoard.position.set(LX, 1.0, -1.0); propBoard.scale.setScalar(2.6);
+        propBoard.rotation.set(0.15, Math.PI + lerp(-0.9, 0.0, eio(u)) , 0);
+        propBoard.rotation.y = lerp(-0.9, 0.0, eio(u));
+        cam(V(LX + 0.6, 1.3, -4.2), V(LX + 0.2, 1.15, -3.9), V(LX, 1.0, -1.0), V(LX, 1.0, -1.0), u, 40, 0.03);
+      };
+      function labBoard() { setArena(false); keyAt(LX, 0); propBoard.visible = true; propBoard.position.set(LX, 1.0, -1.0); propBoard.scale.setScalar(2.6); propBoard.rotation.set(0.15, 0, 0); propBoard.userData.tx.capMat.map = mouthCapTex; propBoard.userData.rx.capMat.map = earCapTex; }
+      // 22 links ein Mund (transmitter speaks)
+      S[22] = (u, t) => {
+        labBoard();
+        const txp = V(LX + 0.23 * 2.6, 1.0, -1.0 - 0.245 * 2.6);
+        const s = 1 + Math.abs(Math.sin(t * 22)) * 0.06; propBoard.userData.tx.cap.scale.set(s, s, 1);
+        wave(txp, -1, t, 22.3, 2.8, 2.4, 0x3ad1ff, 4, 0.12);
+        cam(V(LX + 1.5, 1.2, -3.6), V(LX + 1.25, 1.1, -3.2), V(LX + 0.45, 1.0, -1.6), V(LX + 0.5, 1.0, -1.6), u, 40, 0.03);
+      };
+      // 23 rechts ein Ohr (receiver listens)
+      S[23] = (u, t) => {
+        labBoard();
+        const rxp = V(LX - 0.23 * 2.6, 1.0, -1.0 - 0.245 * 2.6);
+        const gl = Math.sin(u * Math.PI); propBoard.userData.rx.cap.scale.set(1 + gl * 0.08, 1 + gl * 0.08, 1);
+        for (let k = 0; k < 3; k++) { const ph = (t * 1.6 + k / 3) % 1; ring(V(rxp.x, rxp.y, rxp.z - 1.8 + ph * 1.7), 0.75 - ph * 0.4, 0xffa53a, ph, 0.6); }
+        cam(V(LX - 1.6, 1.25, -3.6), V(LX - 1.35, 1.1, -3.25), V(LX - 0.5, 1.0, -1.6), V(LX - 0.55, 1.0, -1.6), u, 40, -0.03);
+      };
+      // 24 Das Ohr hoert sofort (wall close, instant echo, check)
+      S[24] = (u, t) => {
+        setArena(false); keyAt(LX, 0);
+        maxBot.visible = true; maxBot.position.set(LX, 0, 0); maxBot.rotation.set(0, 0, 0);
+        placeWall(LX, WALLF);
+        maxBot.userData.board.userData.tx.capMat.map = mouthCapTex; maxBot.userData.board.userData.rx.capMat.map = earCapTex;
+        const tx = MTX(maxBot), rx = MRX(maxBot);
+        const gap = tx.z - WALLF;
+        const t0 = 24.1, sp = 1.6;
+        const tau = t - t0;
+        if (tau > 0) {
+          const d = tau * sp;
+          if (d < gap) ring(V(tx.x, tx.y, tx.z - d), 0.14 + d * 0.3, 0x3ad1ff, 1, 0.6);
+          else if (d < gap * 2) { const back2 = d - gap; ring(V(lerp(tx.x, rx.x, back2 / gap), rx.y, WALLF + back2), 0.14 + (gap + back2) * 0.3, 0xffa53a, 1, 0.6); }
+        }
+        const hitT = t0 + (gap * 2) / sp;
+        if (t > hitT) { check.visible = true; check.position.set(rx.x, rx.y + 0.55, rx.z - 0.05); check.rotation.y = Math.PI; check.scale.setScalar(back(seg(t, hitT, hitT + 0.2)) * 0.9);
+          maxBot.userData.board.userData.rx.capMat.color.setRGB(0.6, 1.6, 0.8); }
+        cam(V(LX + 1.4, 2.6, 1.6), V(LX + 1.2, 2.3, 1.2), V(LX, 0.5, -1.5), V(LX, 0.5, -1.5), u, 44, 0.02);
+      };
+      // 25 Max' Roboter (finale, behind the robot rolling)
+      S[25] = (u, t) => {
+        setArena(true); keyAt(0, 0); crowdMood("idle", t);
+        placeWall(0, WALLF);
+        rexBot.visible = true; rexBot.position.set(REXX, 0.0, WALLF + 1.63); rexBot.rotation.set(-1.1, 0, 0.44);
+        const z = lerp(0.0, -0.35, u);
+        maxBot.visible = true; maxBot.position.set(MAXX, 0, z);
+        wave(MTX(maxBot), -1, t, 25.05, 5, 0.6, 0x3ad1ff, 2, 0.1); wave(MTX(maxBot), -1, t, 25.5, 5, 0.6, 0x3ad1ff, 2, 0.1);
+        cam(V(MAXX - 0.3, 1.7, 2.7), V(MAXX - 0.2, 1.45, 2.0), V(MAXX, 0.5, -1.6), V(MAXX, 0.5, -1.6), u, 44, -0.03, (x) => x);
+      };
+      // 26 stoppt einen (side view, stop with nose dip)
+      S[26] = (u, t) => {
+        setArena(true); keyAt(0, 0);
+        placeWall(0, WALLF);
+        rexBot.visible = true; rexBot.position.set(REXX, 0.0, WALLF + 1.63); rexBot.rotation.set(-1.1, 0, 0.44);
+        const k = eo(seg(t, 26.0, 26.55));
+        maxBot.visible = true; maxBot.position.set(MAXX, 0, lerp(-0.35, maxStopZ, k));
+        const dip = t > 26.55 ? Math.sin((t - 26.55) * 20) * Math.exp(-(t - 26.55) * 7) * 0.06 : 0; maxBot.rotation.set(dip, 0, 0);
+        wave(MTX(maxBot), -1, t, 26.05, 4, 0.3, 0x3ad1ff, 2, 0.08); wave(MTX(maxBot), -1, t, 26.35, 4, 0.3, 0x3ad1ff, 2, 0.08);
+        cam(V(MAXX - 1.8, 2.8, 2.0), V(MAXX - 1.6, 2.5, 1.5), V(MAXX, 0.5, -1.5), V(MAXX, 0.5, -1.5), u, 44, 0.02);
+      };
+      // 27 Fingerbreit vor der Wand (extreme close: finger in the gap)
+      S[27] = (u, t) => {
+        setArena(true); keyAt(0, 0);
+        placeWall(0, WALLF);
+        maxBot.visible = true; maxBot.position.set(MAXX, 0, maxStopZ); maxBot.rotation.set(0, 0, 0);
+        finger.visible = true; finger.position.set(MAXX + 0.02, lerp(1.6, 0.62, eo(seg(t, 27.05, 27.45))), WALLF + 0.05);
+        cam(V(MAXX - 2.3, 1.05, -1.6), V(MAXX - 2.0, 1.0, -1.62), V(MAXX, 0.7, -1.65), V(MAXX, 0.7, -1.65), u, 38, 0.03);
+      };
+      // 28 Seltsam gebaut (crowd cheers Max)
+      S[28] = (u, t) => {
+        setArena(true); keyAt(4, -3); crowdMood("cheer", t);
+        place(max, 3.7, -3.8, Math.PI / 2); pose(max, P.cheer(t, 0)); face(max, "cheer", t);
+        showConfetti(5.5, -4, t, 27.6);
+        cam(V(0.8, 1.6, 0.2), V(1.1, 1.8, -0.5), V(5.2, 2.0, -4.6), V(5.2, 2.1, -4.8), u, 50, -0.04);
+      };
+      // 29 aus gutem Grund (hero: Max + trophy + robot)
+      S[29] = (u, t) => {
+        setArena(true); keyAt(-1.3, 0); crowdMood("cheer", t);
+        maxBot.visible = true; maxBot.position.set(MAXX, 0, -0.9); maxBot.rotation.set(0, 0, 0);
+        maxBot.userData.ant.rotation.z = Math.sin(t * 9) * 0.2;
+        place(max, MAXX - 0.15, 0.6, Math.PI); const k = Math.sin(t * 9);
+        pose(max, { y: Math.max(0, k) * 0.1, a: [2.85, 0.1, 0.1], b: [2.85, 0.1, 0.1], headUp: 0.1 }); face(max, "proud", t);
+        trophy.visible = true; trophy.position.set(MAXX - 0.15, 3.62 + Math.max(0, k) * 0.1, 0.6); trophy.rotation.y = t * 1.2;
+        place(rex, 2.6, 1.6, Math.PI * 1.15); pose(rex, Object.assign(P.stand(t, 5), { a: [1.4, 1.3, 1.9], b: [1.4, 1.3, 1.9] })); face(rex, "sad", t, 4);
+        showConfetti(MAXX, 0, t, 28.5);
+        cam(V(MAXX + 0.4, 1.3, -4.6), V(MAXX + 0.6, 1.8, -5.4), V(MAXX, 1.6, 0.2), V(MAXX, 1.7, 0.2), u, 48, 0, eo);
+      };
+
+      // ---------- render ----------
+      const hidables = [maxBot, rexBot, propBoard, frog, trophy, bell, finger, wall, xMark, check, blindZone, max.root, rex.root];
+      function resetFrame() {
+        hidables.forEach((o) => (o.visible = false));
+        wrench.visible = false; cloth.visible = false;
+        rings.forEach((r) => (r.visible = false)); ringN = 0;
+        sprites.forEach((s) => (s.visible = false)); spN = 0;
+        confetti.forEach((c) => (c.visible = false)); debris.forEach((d) => (d.visible = false));
+        [maxBot, rexBot].forEach((b) => { b.rotation.set(0, 0, 0); b.position.y = 0; });
+        maxBot.userData.ant.rotation.set(0, 0, 0);
+        const rd = rexBot.userData; rd.domeG.scale.set(1, 1, 1); rd.chrome.emissive.setRGB(0, 0, 0);
+        for (const b of [propBoard, maxBot.userData.board]) { b.userData.tx.capMat.map = meshCapTex; b.userData.rx.capMat.map = meshCapTex; b.userData.tx.cap.scale.set(1, 1, 1); b.userData.rx.cap.scale.set(1, 1, 1); b.userData.rx.capMat.color.setRGB(1, 1, 1); }
+        crowdMood("idle", 0);
+        bellSwing.rotation.set(0, 0, 0); bellSwing.scale.set(1, 1, 1);
+      }
+      function render(t) {
+        t = clamp(t, 0, DUR - 0.0001);
+        resetFrame();
+        const i = Math.min(29, Math.floor(t));
+        S[i](t - i, t);
+        renderer.render(scene, camera);
+      }
+      window.__filmRender = render;
+      // pre-build textures
+      Object.keys(EXPR).forEach(faceTex);
+
+      // ---------- timeline ----------
+      const tl = gsap.timeline({ paused: true });
+      const clock = { t: 0 };
+      tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => render(clock.t) }, 0);
+      const pops = [["#film-lbl-r1", 9.05, 10.45], ["#film-lbl-fin", 10.6, 12.0], ["#film-lbl-bz", 19.95, 20.95], ["#film-lbl-tx", 22.25, 23.0], ["#film-lbl-rx", 23.1, 24.0]];
+      pops.forEach(([sel, a, b]) => {
+        const span = sel + " span";
+        tl.fromTo(span, { scale: 0.4, rotation: -6, opacity: 0 }, { scale: 1, rotation: -2, opacity: 1, duration: 0.22, ease: "back.out(2.5)" }, a);
+        tl.to(span, { scale: 0.85, opacity: 0, duration: 0.1, ease: "power2.in" }, b - 0.12);
+      });
+      window.addEventListener("hf-seek", (e) => { if (e && e.detail && typeof e.detail.time === "number") render(e.detail.time); });
+      render(0);
+      window.__timelines["film"] = tl;
+    })();
+  </script>
+</template>

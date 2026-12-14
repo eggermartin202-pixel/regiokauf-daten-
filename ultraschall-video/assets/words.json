@@ -1,0 +1,590 @@
+[
+ {
+  "id": "w0",
+  "text": "Max",
+  "start": 0.2,
+  "end": 0.474
+ },
+ {
+  "id": "w1",
+  "text": "baut",
+  "start": 0.547,
+  "end": 0.757
+ },
+ {
+  "id": "w2",
+  "text": "einen",
+  "start": 0.81,
+  "end": 0.978
+ },
+ {
+  "id": "w3",
+  "text": "Abstandssensor",
+  "start": 1.031,
+  "end": 1.883
+ },
+ {
+  "id": "w4",
+  "text": "mit",
+  "start": 1.914,
+  "end": 2.041
+ },
+ {
+  "id": "w5",
+  "text": "zwei",
+  "start": 2.072,
+  "end": 2.272
+ },
+ {
+  "id": "w6",
+  "text": "großen",
+  "start": 2.314,
+  "end": 2.619
+ },
+ {
+  "id": "w7",
+  "text": "Augen.",
+  "start": 2.682,
+  "end": 3.017
+ },
+ {
+  "id": "w8",
+  "text": "Alle",
+  "start": 3.017,
+  "end": 3.2
+ },
+ {
+  "id": "w9",
+  "text": "lachen",
+  "start": 3.253,
+  "end": 3.463
+ },
+ {
+  "id": "w10",
+  "text": "ihn",
+  "start": 3.516,
+  "end": 3.6
+ },
+ {
+  "id": "w11",
+  "text": "aus:",
+  "start": 3.663,
+  "end": 3.965
+ },
+ {
+  "id": "w12",
+  "text": "Der",
+  "start": 3.965,
+  "end": 4.088
+ },
+ {
+  "id": "w13",
+  "text": "sieht",
+  "start": 4.131,
+  "end": 4.278
+ },
+ {
+  "id": "w14",
+  "text": "ja",
+  "start": 4.33,
+  "end": 4.393
+ },
+ {
+  "id": "w15",
+  "text": "aus",
+  "start": 4.446,
+  "end": 4.604
+ },
+ {
+  "id": "w16",
+  "text": "wie",
+  "start": 4.656,
+  "end": 4.751
+ },
+ {
+  "id": "w17",
+  "text": "ein",
+  "start": 4.793,
+  "end": 4.866
+ },
+ {
+  "id": "w18",
+  "text": "Frosch!",
+  "start": 4.941,
+  "end": 5.307
+ },
+ {
+  "id": "w19",
+  "text": "Rivale",
+  "start": 5.354,
+  "end": 5.754
+ },
+ {
+  "id": "w20",
+  "text": "Rex",
+  "start": 5.806,
+  "end": 6.038
+ },
+ {
+  "id": "w21",
+  "text": "baut",
+  "start": 6.091,
+  "end": 6.269
+ },
+ {
+  "id": "w22",
+  "text": "ihn",
+  "start": 6.322,
+  "end": 6.395
+ },
+ {
+  "id": "w23",
+  "text": "schöner,",
+  "start": 6.438,
+  "end": 6.942
+ },
+ {
+  "id": "w24",
+  "text": "mit",
+  "start": 7.047,
+  "end": 7.163
+ },
+ {
+  "id": "w25",
+  "text": "einem",
+  "start": 7.205,
+  "end": 7.353
+ },
+ {
+  "id": "w26",
+  "text": "einzigen,",
+  "start": 7.437,
+  "end": 7.878
+ },
+ {
+  "id": "w27",
+  "text": "glatten",
+  "start": 7.91,
+  "end": 8.215
+ },
+ {
+  "id": "w28",
+  "text": "Auge.",
+  "start": 8.288,
+  "end": 8.67
+ },
+ {
+  "id": "w29",
+  "text": "Und",
+  "start": 8.67,
+  "end": 8.826
+ },
+ {
+  "id": "w30",
+  "text": "Rex",
+  "start": 8.91,
+  "end": 9.131
+ },
+ {
+  "id": "w31",
+  "text": "gewinnt",
+  "start": 9.184,
+  "end": 9.436
+ },
+ {
+  "id": "w32",
+  "text": "die",
+  "start": 9.457,
+  "end": 9.531
+ },
+ {
+  "id": "w33",
+  "text": "erste",
+  "start": 9.593,
+  "end": 9.836
+ },
+ {
+  "id": "w34",
+  "text": "Runde.",
+  "start": 9.878,
+  "end": 10.274
+ },
+ {
+  "id": "w35",
+  "text": "Dann",
+  "start": 10.274,
+  "end": 10.448
+ },
+ {
+  "id": "w36",
+  "text": "das",
+  "start": 10.479,
+  "end": 10.595
+ },
+ {
+  "id": "w37",
+  "text": "Finale:",
+  "start": 10.658,
+  "end": 11.147
+ },
+ {
+  "id": "w38",
+  "text": "Die",
+  "start": 11.147,
+  "end": 11.248
+ },
+ {
+  "id": "w39",
+  "text": "Wand",
+  "start": 11.291,
+  "end": 11.447
+ },
+ {
+  "id": "w40",
+  "text": "steht",
+  "start": 11.479,
+  "end": 11.711
+ },
+ {
+  "id": "w41",
+  "text": "ganz",
+  "start": 11.773,
+  "end": 12.015
+ },
+ {
+  "id": "w42",
+  "text": "nah.",
+  "start": 12.079,
+  "end": 12.372
+ },
+ {
+  "id": "w43",
+  "text": "Rex'",
+  "start": 12.428,
+  "end": 12.691
+ },
+ {
+  "id": "w44",
+  "text": "Roboter",
+  "start": 12.713,
+  "end": 13.112
+ },
+ {
+  "id": "w45",
+  "text": "kracht",
+  "start": 13.176,
+  "end": 13.448
+ },
+ {
+  "id": "w46",
+  "text": "voll",
+  "start": 13.491,
+  "end": 13.648
+ },
+ {
+  "id": "w47",
+  "text": "rein.",
+  "start": 13.712,
+  "end": 14.066
+ },
+ {
+  "id": "w48",
+  "text": "Warum?",
+  "start": 14.085,
+  "end": 14.523
+ },
+ {
+  "id": "w49",
+  "text": "Ein",
+  "start": 14.645,
+  "end": 14.771
+ },
+ {
+  "id": "w50",
+  "text": "einzelner",
+  "start": 14.845,
+  "end": 15.265
+ },
+ {
+  "id": "w51",
+  "text": "Ultraschallwandler",
+  "start": 15.339,
+  "end": 16.254
+ },
+ {
+  "id": "w52",
+  "text": "schwingt",
+  "start": 16.306,
+  "end": 16.653
+ },
+ {
+  "id": "w53",
+  "text": "nach",
+  "start": 16.695,
+  "end": 16.821
+ },
+ {
+  "id": "w54",
+  "text": "dem",
+  "start": 16.863,
+  "end": 16.968
+ },
+ {
+  "id": "w55",
+  "text": "Rufen",
+  "start": 17.021,
+  "end": 17.326
+ },
+ {
+  "id": "w56",
+  "text": "nach",
+  "start": 17.389,
+  "end": 17.61
+ },
+ {
+  "id": "w57",
+  "text": "wie",
+  "start": 17.652,
+  "end": 17.747
+ },
+ {
+  "id": "w58",
+  "text": "eine",
+  "start": 17.778,
+  "end": 17.914
+ },
+ {
+  "id": "w59",
+  "text": "Glocke",
+  "start": 17.957,
+  "end": 18.315
+ },
+ {
+  "id": "w60",
+  "text": "und",
+  "start": 18.415,
+  "end": 18.552
+ },
+ {
+  "id": "w61",
+  "text": "ist",
+  "start": 18.615,
+  "end": 18.741
+ },
+ {
+  "id": "w62",
+  "text": "so",
+  "start": 18.773,
+  "end": 18.888
+ },
+ {
+  "id": "w63",
+  "text": "lange",
+  "start": 18.952,
+  "end": 19.141
+ },
+ {
+  "id": "w64",
+  "text": "taub.",
+  "start": 19.193,
+  "end": 19.542
+ },
+ {
+  "id": "w65",
+  "text": "Das",
+  "start": 19.542,
+  "end": 19.706
+ },
+ {
+  "id": "w66",
+  "text": "ist",
+  "start": 19.758,
+  "end": 19.863
+ },
+ {
+  "id": "w67",
+  "text": "die",
+  "start": 19.884,
+  "end": 19.959
+ },
+ {
+  "id": "w68",
+  "text": "Blindzone.",
+  "start": 20.0,
+  "end": 20.617
+ },
+ {
+  "id": "w69",
+  "text": "Max'",
+  "start": 20.645,
+  "end": 20.929
+ },
+ {
+  "id": "w70",
+  "text": "Augen",
+  "start": 20.96,
+  "end": 21.254
+ },
+ {
+  "id": "w71",
+  "text": "sind",
+  "start": 21.286,
+  "end": 21.444
+ },
+ {
+  "id": "w72",
+  "text": "gar",
+  "start": 21.507,
+  "end": 21.644
+ },
+ {
+  "id": "w73",
+  "text": "keine",
+  "start": 21.696,
+  "end": 21.897
+ },
+ {
+  "id": "w74",
+  "text": "Augen:",
+  "start": 21.949,
+  "end": 22.278
+ },
+ {
+  "id": "w75",
+  "text": "links",
+  "start": 22.325,
+  "end": 22.578
+ },
+ {
+  "id": "w76",
+  "text": "ein",
+  "start": 22.64,
+  "end": 22.724
+ },
+ {
+  "id": "w77",
+  "text": "Mund,",
+  "start": 22.777,
+  "end": 23.089
+ },
+ {
+  "id": "w78",
+  "text": "rechts",
+  "start": 23.146,
+  "end": 23.431
+ },
+ {
+  "id": "w79",
+  "text": "ein",
+  "start": 23.483,
+  "end": 23.567
+ },
+ {
+  "id": "w80",
+  "text": "Ohr.",
+  "start": 23.641,
+  "end": 23.953
+ },
+ {
+  "id": "w81",
+  "text": "Das",
+  "start": 24.139,
+  "end": 24.296
+ },
+ {
+  "id": "w82",
+  "text": "Ohr",
+  "start": 24.38,
+  "end": 24.57
+ },
+ {
+  "id": "w83",
+  "text": "hört",
+  "start": 24.611,
+  "end": 24.801
+ },
+ {
+  "id": "w84",
+  "text": "sofort.",
+  "start": 24.843,
+  "end": 25.302
+ },
+ {
+  "id": "w85",
+  "text": "Max'",
+  "start": 25.499,
+  "end": 25.772
+ },
+ {
+  "id": "w86",
+  "text": "Roboter",
+  "start": 25.804,
+  "end": 26.172
+ },
+ {
+  "id": "w87",
+  "text": "stoppt",
+  "start": 26.235,
+  "end": 26.519
+ },
+ {
+  "id": "w88",
+  "text": "einen",
+  "start": 26.572,
+  "end": 26.708
+ },
+ {
+  "id": "w89",
+  "text": "Fingerbreit",
+  "start": 26.782,
+  "end": 27.245
+ },
+ {
+  "id": "w90",
+  "text": "vor",
+  "start": 27.276,
+  "end": 27.381
+ },
+ {
+  "id": "w91",
+  "text": "der",
+  "start": 27.413,
+  "end": 27.497
+ },
+ {
+  "id": "w92",
+  "text": "Wand.",
+  "start": 27.528,
+  "end": 27.829
+ },
+ {
+  "id": "w93",
+  "text": "Seltsam",
+  "start": 28.038,
+  "end": 28.396
+ },
+ {
+  "id": "w94",
+  "text": "gebaut,",
+  "start": 28.448,
+  "end": 28.892
+ },
+ {
+  "id": "w95",
+  "text": "aus",
+  "start": 28.908,
+  "end": 29.034
+ },
+ {
+  "id": "w96",
+  "text": "gutem",
+  "start": 29.077,
+  "end": 29.308
+ },
+ {
+  "id": "w97",
+  "text": "Grund.",
+  "start": 29.361,
+  "end": 29.7
+ }
+]

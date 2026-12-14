@@ -22,6 +22,13 @@ Die Neubau-Level enden mit dem Prüfprotokoll (Isolationsmessung, Schleifenimped
 - **Wago oder Lüsterklemme:** Beim Anklemmen von Lampen wählbar. Wago kostet 3 €, mit dem Upgrade „Wago-Großpackung“ nichts.
 - **Koop (Echtzeit):** Über den Koop-Funk in der Werkstatt öffnet einer einen Raum und gibt den 5-stelligen Code weiter, der andere tritt bei. Der Gastgeber („Chef“) wählt den Auftrag. Beide fahren hin und arbeiten auf derselben Baustelle; Arbeitsschritte werden abgeglichen und der Kollege ist als Figur zu sehen. Die Verbindung läuft direkt zwischen den Handys (WebRTC über den öffentlichen PeerJS-Vermittlungsserver); in manchen Mobilfunk- oder Firmennetzen kommt keine Verbindung zustande.
 
+## Spielgefühl
+- **Effekte:** Bohrstaub, Funken beim Stromschlag, Konfetti bei fertigen Stromkreisen und Abnahmen, Bierschaum, Dampf beim Nervenzusammenbruch, Trümmer bei Unfällen.
+- **Geld-Popups:** Jede Kontobewegung fliegt als +/− am Kontostand vorbei.
+- **Karriere:** Sterne bringen Ränge (Azubi → Geselle → Vorarbeiter → Meister → Chef vom Ganzen). Jeder Rang erhöht den Lohn pro Auftrag (bis ×1,2). Rang und Urkunde hängen in der Werkstatt.
+- **Fahrt:** Gegenverkehr auf der linken Spur, knappe Ausweichmanöver senken den Stress, eine Fahrt ohne Delle bringt einen Pünktlichkeitsbonus. Motorgeräusch und Sichtfeld passen sich der Geschwindigkeit an. Straßenlaternen, Zebrastreifen und Schilder säumen die Straße.
+- **Einstellungen:** Ton an/aus und Grafikqualität im Pausemenü.
+
 ## Regeln
 - Arbeiten unter Spannung, falscher Schutzleiter oder eine angebohrte verdeckte Leitung kosten ein Leben (3, mit Erste-Hilfe-Kasten 4).
 - Markierte Bohrstellen zuerst mit dem Leitungssucher prüfen. Liegt eine Leitung dahinter, wird die Markierung versetzt.

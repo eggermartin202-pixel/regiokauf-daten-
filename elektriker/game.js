@@ -221,7 +221,7 @@ LEVELS.push({name:'Zweifamilienhaus – 2 Etagen',sub:'Erdgeschoss + Obergeschos
            {n:'Ticket 3/3: „Schlafzimmerlicht geht nicht mehr“',type:'wsbad',dev:'ws2',map:{br:'1',sw:'P',gr:'2'}}]})}
 LEVELS.splice(6,0,LEVELS.splice(5,1)[0]);
 [[-.6,2.2],[4.4,2.6],[5,1.2],[-7.6,1.6],[-6,4.8],[5.3,3.3],[4.4,2.6]].forEach((b,i)=>LEVELS[i].beer=b);
-const HUB={name:'Werkstatt',hub:true,H:3.2,out:[-5,-4,5,4],time:'day',ext:{N:[op(-2.5,1.8,'winH'),op(2.5,1.8,'winH')],S:[{at:0,w:3.4,y0:0,y1:2.9}],W:[op(0,1.6)],E:[op(-2.6,1,'door')]},
+const HUB={name:'Werkstatt',hub:true,H:3.2,out:[-5,-4,5,4],time:'day',ext:{N:[],S:[{at:0,w:3.4,y0:0,y1:2.9}],W:[op(0,1.6)],E:[op(-2.6,1,'door')]},
   walls:[],dev:[],jobs:[],start:[0,1.6,0],sunDir:[5,7,9],props:'hub',par:1};
 const HUBN={board:'Auftragstafel',shop:'Material & Upgrades',beer:'Feierabendbier',coffee:'Kaffeemaschine',radio:'Koop-Funk',van:'Transporter – losfahren'};
 const NRM={'+x':new V3(1,0,0),'-x':new V3(-1,0,0),'+z':new V3(0,0,1),'-z':new V3(0,0,-1)};
@@ -374,7 +374,7 @@ function props(kind,L){const [X0,Z0,X1,Z1]=L.out;
     const vh=hitBox(2.3,2.6,5.3,{type:'hub',a:'van'},1.3);vh.position.set(0,0,7.6);vh.position.y=1.3;world.add(vh);obstacles.push({x0:-1.05,x1:1.05,z0:5.1,z1:10.1});
     const ds=signMesh('→ TRANSPORTER',1.5);ds.position.set(0,3.02,3.95);ds.rotation.y=Math.PI;world.add(ds);
     const pos=new T.Mesh(new T.PlaneGeometry(.7,.95),new T.MeshStandardMaterial({map:labelTex(['MITARBEITER','DES MONATS','','DU','(fast)'],256,350,{size:30,bg:'#fff8e0'}),roughness:.6}));pos.position.set(-4.97,1.7,2.4);pos.rotation.y=Math.PI/2;world.add(pos);
-    bench(-1.9,2.6,Math.PI);drum(1.9,2.9);ladder(-4.8,3.4,Math.PI/2);
+    bench(-1.9,2.6,Math.PI);drum(1.9,2.9);ladder(-4.8,3.4,Math.PI/2);hubDetail(drum);
     [[-2.2,0],[2.2,0],[0,-2.4]].forEach(([x,z])=>{const l=new T.PointLight(0xfff1dc,1.1,9,2);l.position.set(x,2.9,z);world.add(l);const pn=new T.Mesh(new T.PlaneGeometry(1.2,.3),new T.MeshBasicMaterial({color:new T.Color(2.2,2.2,2.1)}));pn.rotation.x=Math.PI/2;pn.position.set(x,3.19,z);world.add(pn)})}
   if(kind==='twofam'){bench(-3,-2,0);drum(4.5,-1.5);crate(.5,.4,.4,5.4,-3.4,.3);bucket(-4.5,2.5,'GIPS');tripod(-5,-3.4,-5,-.5);tripod(3.5,3,0,1)}
   if(kind==='office'){bench(-6,-1.4,0);drum(-8.5,1.5);crate(.6,.5,.5,8.8,-5.2,.2);crate(.6,.5,.5,8.2,-5.3,-.1);obstacles.push({x0:7.8,x1:9.3,z0:-5.8,z1:-4.8});bucket(1.5,5.2,'GIPS');tripod(-3,-5,-1,-3);tripod(6,-4.8,7,-3);ladder(2.5,Z0+.05,Math.PI)}
@@ -502,12 +502,11 @@ function layCable(d,instant){const k=cableCount++,pf=instant?instant==='pf':!!S.
   const cost=Math.round(len*PRICE(d));let save=0;if(pf){save=Math.max(1,Math.round((rounded(route(d,k,false)).getLength()-len)*PRICE(d))+4);d.pfC=1;S.pfusch.push({k:'cable',save,l:`${d.label}: Kabel quer über die Decke`})}
   S.money-=cost;S.parts+=cost;S.busy=true;sfx.cable();
   anims.push({t:0,dur:clamp(len*.22,.8,3)*(UP('reel')?.5:1)*(pf?.6:1),f(k){geo.setDrawRange(0,Math.floor(total*k/48)*48);clips.forEach(([u,c])=>c.visible=u<k);
-    if(k>=1){d.stage=1;rebuild(d);S.busy=false;sfx.ok();S.cableM+=len;toast(pf?`😈 Quer über die Decke gepfuscht: ${fmt(len)} m, −${cost} € (gespart ~${save} €). Hoffentlich schaut der Prüfer nicht nach oben.`:`Kabel verlegt: ${fmt(len)} m NYM-J ${type} · Material −${cost} €`,pf?'':'good');refresh()}}})}
+    if(k>=1){d.stage=1;rebuild(d);S.busy=false;sfx.ok();burst('dust',d.g.getWorldPosition(new V3()),{n:14,dir:d.n,spd:.5,col:0xcfc9bd,life:1,grav:-2,r:.05});S.cableM+=len;toast(pf?`😈 Quer über die Decke gepfuscht: ${fmt(len)} m, −${cost} € (gespart ~${save} €). Hoffentlich schaut der Prüfer nicht nach oben.`:`Kabel verlegt: ${fmt(len)} m NYM-J ${type} · Material −${cost} €`,pf?'':'good');refresh()}}})}
 function drillBox(d){S.busy=true;sfx.drill();buzz([60,30,60,30,60]);shake=.5;
-  const n=40,p=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){p.set([d.g.position.x,d.g.position.y,d.g.position.z],i*3);vel.push(d.n.clone().multiplyScalar(.4+Math.random()*.6).add(new V3((Math.random()-.5)*.8,Math.random()*.5,(Math.random()-.5)*.8)))}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));const pts=new T.Points(g,new T.PointsMaterial({color:0xd8d2c4,size:.012}));world.add(pts);
-  anims.push({t:0,dur:UP('drill')?.7:1.4,f(k,dt){for(let i=0;i<n;i++){vel[i].y-=9.8*dt;p[i*3]+=vel[i].x*dt;p[i*3+1]=Math.max(0,p[i*3+1]+vel[i].y*dt);p[i*3+2]+=vel[i].z*dt}g.attributes.position.needsUpdate=true;
-    if(k>=1){world.remove(pts);d.stage=0;rebuildBase(d);S.busy=false;toast('Dose gesetzt und eingegipst ✓','good');refresh()}}})}
+  const wp=d.g.getWorldPosition(new V3()).addScaledVector(d.n,.02);
+  anims.push({t:0,dur:UP('drill')?.7:1.4,f(k,dt){if(k<1){burst('dust',wp,{n:4,dir:d.n,spd:1.3,spread:.9,col:0xd9d3c6,vary:.12,life:1.1,grav:-6,drag:2});if(Math.random()<.25)burst('dust',wp,{n:2,dir:d.n,spd:.25,col:0xe8e4dc,life:2.2,grav:.15,drag:1.5,r:.05})}
+    if(k>=1){burst('dust',wp,{n:30,dir:d.n,spd:.5,col:0xe6e1d6,vary:.08,life:1.8,grav:-.4,drag:2.5,r:.06});d.stage=0;rebuildBase(d);S.busy=false;toast('Dose gesetzt und eingegipst ✓','good');refresh()}}})}
 
 /* ================= Werkzeuge in der Hand ================= */
 const VM={};
@@ -524,14 +523,18 @@ function buildVM(){for(const k in VM)cam.remove(VM[k]);
 
 /* ================= Audio ================= */
 let AC;const ac=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC};
-function tone(f,d,type='sine',v=.12,delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+let MG=null;function dest(a){if(!MG){MG=a.createGain();MG.gain.value=prog.mute?0:1;MG.connect(a.destination)}return MG}
+function tone(f,d,type='sine',v=.12,delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(dest(a));o.start(t);o.stop(t+d+.02)}
 function nz(d,v=.3,f=2500,q=1){const a=ac();if(!a)return;const n=Math.floor(a.sampleRate*d),buf=a.createBuffer(1,n,a.sampleRate),c=buf.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);
-  const s=a.createBufferSource();s.buffer=buf;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const g=a.createGain();g.gain.value=v;s.connect(bp);bp.connect(g);g.connect(a.destination);s.start()}
-const sfx={crash(){nz(.5,.8,700,.5);tone(60,.4,'square',.2)},beer(){nz(.25,.5,6000,1.5);for(let i=0;i<4;i++)tone(300+i*30,.08,'sine',.08,.3+i*.15)},munch(){for(let i=0;i<4;i++)setTimeout(()=>nz(.08,.4,1400,2),i*140)},horn(){tone(400,.35,'square',.08);tone(500,.35,'square',.06)},
+  const s=a.createBufferSource();s.buffer=buf;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;const g=a.createGain();g.gain.value=v;s.connect(bp);bp.connect(g);g.connect(dest(a));s.start()}
+let ENG=null;function engine(v){const a=AC;if(!a)return;if(!v){if(ENG){ENG.g.gain.setTargetAtTime(0,a.currentTime,.15);const e=ENG;setTimeout(()=>{try{e.o.stop();e.o2.stop()}catch(_){}},600);ENG=null}return}
+  if(!ENG){const o=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=380;g.gain.value=0;o.connect(f);o2.connect(f);f.connect(g);g.connect(dest(a));o.start();o2.start();ENG={o,o2,g}}
+  const t=a.currentTime,f0=38+v*3.2;ENG.o.frequency.setTargetAtTime(f0,t,.1);ENG.o2.frequency.setTargetAtTime(f0*.5+1.3,t,.1);ENG.g.gain.setTargetAtTime(.035,t,.2)}
+const sfx={whoosh(){nz(.35,.25,1800,.8)},crash(){nz(.5,.8,700,.5);tone(60,.4,'square',.2)},beer(){nz(.25,.5,6000,1.5);for(let i=0;i<4;i++)tone(300+i*30,.08,'sine',.08,.3+i*.15)},munch(){for(let i=0;i<4;i++)setTimeout(()=>nz(.08,.4,1400,2),i*140)},horn(){tone(400,.35,'square',.08);tone(500,.35,'square',.06)},
   click(){nz(.04,.6,3500,2);tone(180,.05,'square',.05)},cable(){nz(.9,.08,900,.7)},cut(){nz(.06,.5,5000,3)},screw(){for(let i=0;i<4;i++)tone(900+i*40,.03,'square',.03,i*.07)},
   ok(){tone(660,.12,'sine',.1);tone(990,.18,'sine',.1,.1)},bad(){tone(180,.25,'sawtooth',.08)},zap(){nz(.5,.7,1800,.5);tone(50,.5,'sawtooth',.25);tone(100,.4,'square',.1)},
   win(){[523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.1,i*.11))},beep(){tone(2200,.06,'square',.05)},
-  drill(){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(140,a.currentTime);o.frequency.linearRampToValueAtTime(190,a.currentTime+1.3);g.gain.setValueAtTime(.06,a.currentTime);g.gain.linearRampToValueAtTime(0,a.currentTime+1.4);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+1.4);nz(1.3,.25,1200,.6)}};
+  drill(){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(140,a.currentTime);o.frequency.linearRampToValueAtTime(190,a.currentTime+1.3);g.gain.setValueAtTime(.06,a.currentTime);g.gain.linearRampToValueAtTime(0,a.currentTime+1.4);o.connect(g);g.connect(dest(a));o.start();o.stop(a.currentTime+1.4);nz(1.3,.25,1200,.6)}};
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 /* ================= UI ================= */
@@ -550,7 +553,37 @@ $('#tools').innerHTML=TOOLS.map(t=>`<button data-t="${t.id}" aria-label="${t.n}"
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)});
 function setTool(id){S.tool=id;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));for(const k in VM)VM[k].visible=k===id;if(S.hidG)S.hidG.visible=id==='finder';sfx.beep()}
 let toastT;function toast(msg,cls=''){const t=$('#toast');t.textContent=msg;t.className='show '+cls;clearTimeout(toastT);toastT=setTimeout(()=>t.className=cls,3200)}
-const money=()=>$('#money').textContent=`${S.money} €`;
+const money=()=>{const v=Math.round(S.money);if(shownMoney!==null&&v!==shownMoney&&MODE!=='title'&&Math.abs(v-shownMoney)<100000)moneyPop(v-shownMoney);shownMoney=v;$('#money').textContent=`${v} €`};
+const cTex=c=>{const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t};
+/* ================= Juice: Partikel, Geld-Popups, Rang ================= */
+const FXP=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
+function mkPool(n,size,add){const pos=new Float32Array(n*3).fill(-999),col=new Float32Array(n*3),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));
+  const m=new T.PointsMaterial({size,map:FXP,vertexColors:true,transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,toneMapped:!add});
+  const pts=new T.Points(g,m);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);return{n,pos,col,g,pts,v:new Float32Array(n*3),life:new Float32Array(n),max:new Float32Array(n),grav:new Float32Array(n),drag:new Float32Array(n),floor:new Float32Array(n),base:new Float32Array(n*3),i:0}}
+const PFX={dust:mkPool(500,.05,false),spark:mkPool(400,.045,true),conf:mkPool(300,.085,false)};
+function burst(pool,p,o={}){const P_=PFX[pool],n=o.n||20,c=new T.Color();for(let k=0;k<n;k++){const i=P_.i=(P_.i+1)%P_.n,s=(o.spd||1)*(.4+Math.random()*.8);
+    const d=o.dir?o.dir.clone().multiplyScalar(s).add(new V3((Math.random()-.5),(Math.random()-.5),(Math.random()-.5)).multiplyScalar((o.spread??.8)*s)):new V3(Math.random()-.5,Math.random()*.8+(o.up||0),Math.random()-.5).normalize().multiplyScalar(s);
+    P_.pos.set([p.x+(Math.random()-.5)*(o.r||0),p.y+(Math.random()-.5)*(o.r||0),p.z+(Math.random()-.5)*(o.r||0)],i*3);P_.v.set([d.x,d.y,d.z],i*3);
+    c.set(Array.isArray(o.col)?o.col[Math.floor(Math.random()*o.col.length)]:(o.col??0xffffff));if(o.vary)c.offsetHSL(0,0,(Math.random()-.5)*o.vary);P_.base.set([c.r,c.g,c.b],i*3);P_.col.set([c.r,c.g,c.b],i*3);
+    P_.max[i]=P_.life[i]=(o.life||1)*(.6+Math.random()*.6);P_.grav[i]=o.grav??-9.8;P_.drag[i]=o.drag??1.5;P_.floor[i]=o.floor??(MODE==='level'&&LV&&LV.floors&&p.y>LV.H?fy(1):0)+.01}}
+function fxStep(dt){for(const k in PFX){const q=PFX[k];let any=false;for(let i=0;i<q.n;i++){if(q.life[i]<=0)continue;any=true;q.life[i]-=dt;const j=i*3;
+      if(q.life[i]<=0){q.pos[j+1]=-999;continue}const dr=Math.max(0,1-q.drag[i]*dt);q.v[j]*=dr;q.v[j+2]*=dr;q.v[j+1]=q.v[j+1]*dr+q.grav[i]*dt;
+      q.pos[j]+=q.v[j]*dt;q.pos[j+1]+=q.v[j+1]*dt;q.pos[j+2]+=q.v[j+2]*dt;if(k!=='spark'&&q.pos[j+1]<q.floor[i]&&q.pos[j+1]>q.floor[i]-1){q.pos[j+1]=q.floor[i];q.v[j+1]*=-.25;q.v[j]*=.6;q.v[j+2]*=.6}
+      if(k==='conf'){q.v[j]+=Math.sin(clock*7+i)*dt*2;q.v[j+2]+=Math.cos(clock*6+i)*dt*2}
+      const f=k==='spark'?Math.min(1,q.life[i]/q.max[i]*1.6):Math.min(1,q.life[i]/q.max[i]*3);q.col[j]=q.base[j]*f;q.col[j+1]=q.base[j+1]*f;q.col[j+2]=q.base[j+2]*f}
+    if(any||q.dirty){q.g.attributes.position.needsUpdate=true;q.g.attributes.color.needsUpdate=true;q.dirty=any}}}
+const camFwd=(d=.6)=>cam.getWorldPosition(new V3()).add(cam.getWorldDirection(new V3()).multiplyScalar(d));
+function confetti(n=140){const p=camFwd(.9);p.y+=.35;burst('conf',p,{n,col:[0xffc400,0xff4b3e,0x2f8cff,0x3ecf5a,0xffffff,0xff7ad9],spd:2.2,up:.5,grav:-1.6,drag:2.4,life:3,r:.9})}
+/* Geld-Popups: jede Kontoänderung fliegt sichtbar */
+let shownMoney=null;
+function moneyPop(d){const el=document.createElement('div');el.className='mpop '+(d>0?'plus':'minus');el.textContent=(d>0?'+':'−')+Math.abs(d)+' €';
+  const r=$('#money').getBoundingClientRect();el.style.left=(r.left+r.width/2)+'px';el.style.top=(r.bottom+4)+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1400);
+  const m=$('#money');m.classList.remove('bump','dip');void m.offsetWidth;m.classList.add(d>0?'bump':'dip')}
+/* Rang: Sterne ergeben eine Karriere */
+const RANKS=[[0,'Azubi',1],[3,'Geselle',1.05],[8,'Vorarbeiter',1.1],[13,'Meister',1.15],[18,'Chef vom Ganzen',1.2]];
+const starSum=()=>Object.values(prog.stars||{}).reduce((a,b)=>a+b,0);
+const rank=(s=starSum())=>{let r=RANKS[0];for(const q of RANKS)if(s>=q[0])r=q;return r};
+
 const fmt=(n,d=1)=>n.toFixed(d).replace('.',',');
 const fmtT=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
@@ -645,7 +678,7 @@ function next(){
   if(j.type==='wechsel'||j.type==='kreuz'){const nx=j.sw.find(id=>!(S.onBy||new Set()).has(id))||j.sw[0];return{p:5,t:`Licht von ${j.sw.length>2?'allen drei':'beiden'} Schaltern einschalten: ${DV[nx].label} („Hand“)`,tg:DV[nx].g}}
   if(j.type==='pir')return{p:5,t:'Draußen vor dem Bewegungsmelder vorbeilaufen',tg:DV[j.sw[0]].g};
   const un=ds.find(d=>!d.tested)||ds[0];return{p:5,t:`${un.label} mit „Prüfer“ messen`,tg:un.g}}
-function refresh(){money();const n=next();$('#lvlT').textContent=LV.hub?`Werkstatt · ${(prog.stars?Object.values(prog.stars).reduce((a,b)=>a+b,0):0)} ★ gesammelt`:`Level ${S.lv+1} · ${LV.name}`+(LV.service?'':job()?` · Stromkreis ${S.job+1}/${LV.jobs.length}`:'');
+function refresh(){money();const n=next();$('#lvlT').textContent=LV.hub?`Werkstatt · ${rank()[1]} · ${starSum()} ★`:`Level ${S.lv+1} · ${LV.name}`+(LV.service?'':job()?` · Stromkreis ${S.job+1}/${LV.jobs.length}`:'');
   if(!n){$('#jobT').textContent='Fertig';$('#jobNow').textContent='';$('#jobP').innerHTML='';S.target=null;return}
   const td=n.tg&&Object.values(DV).find(x=>x.g===n.tg),tfl=td?td.fl:S.ladder&&n.tg===S.ladder.g?S.ladder.fl:0;
   $('#jobT').textContent=n.title||job().n;$('#jobNow').textContent=n.t+(LV.floors&&tfl!==P.fl?(tfl>P.fl?' · ⬆ im Obergeschoss – Treppe hoch':' · ⬇ im Erdgeschoss – Treppe runter'):'');
@@ -653,7 +686,7 @@ function refresh(){money();const n=next();$('#lvlT').textContent=LV.hub?`Werksta
 function shock(){die('Du hast an einer Dose unter Spannung gearbeitet. 230 V gingen quer durch deinen Körper.','Regel 1: Freischalten. Regel 3: Spannungsfreiheit feststellen – erst dann arbeiten.')}
 const heartRow=()=>[...Array(maxLives()).keys()].map(i=>`<i class="${i<S.lives?'':'x'}"></i>`).join('');
 function hearts(){$('#lives').innerHTML=heartRow()}
-function die(why,tip){if(S.dying)return;$('#toast').className='';addStress(30);if(S.drunk>0)tip+=' Und: Mit Bier im Kopf greift man schneller daneben.';S.lives--;S.deaths++;hearts();S.pen+=50;S.money-=50;money();sfx.zap();setTimeout(()=>{tone(70,1.2,'sawtooth',.18);nz(1,.4,900,.4)},120);buzz([300,80,500,80,700]);
+function die(why,tip){if(S.dying)return;$('#toast').className='';addStress(30);if(S.drunk>0)tip+=' Und: Mit Bier im Kopf greift man schneller daneben.';S.lives--;S.deaths++;hearts();{const p=camFwd(.45);burst('spark',p,{n:90,col:[0x4aa8ff,0x9fd4ff,0xffffff,0xfff3a0],spd:4.5,grav:-6,drag:1,life:.7,r:.05});burst('dust',p,{n:25,col:0x2a2a2a,spd:.6,grav:.6,drag:2,life:1.6,r:.1})}S.pen+=50;S.money-=50;money();sfx.zap();setTimeout(()=>{tone(70,1.2,'sawtooth',.18);nz(1,.4,900,.4)},120);buzz([300,80,500,80,700]);
   const f=$('#flash');f.style.transition='none';f.style.opacity=.9;requestAnimationFrame(()=>{f.style.transition='opacity 1.6s';f.style.opacity=.35});
   shake=1.2;S.dying={t:0};paused=true;joy=null;look=null;$('#joy').style.display='none';
   setTimeout(()=>{const over=S.lives<=0;$('#deadT').textContent=over?'GEGRILLT – Schicht vorbei':'GEGRILLT!';
@@ -730,11 +763,11 @@ function test(d){sfx.beep();const scr=VM.tester&&VM.tester.screen&&VM.tester.scr
   const j=job();if(j.dev.every(id=>DV[id].tested))complete(`${j.n}: alle Steckdosen geprüft ✓`);else refresh()}
 function payFor(j){return{herd:260,wallbox:380,inverter:340,pir:240,kreuz:300}[j.type]||(j.type==='wechsel'?200+60*j.lamps.length:j.type==='licht'?90+50*j.lamps.length:70+50*j.dev.length)}
 function plaster(j){j.dev.forEach(id=>{const c=DV[id].cab;if(!c)return;c.m.material=M.patch;c.m.scale.set(1,1,1);c.clips.forEach(([,k])=>k.visible=false)})}
-function complete(msg){if(LV.service)return completeTicket(msg);const j=job(),pay=payFor(j);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);const pl=j.dev.some(id=>DV[id].cab);
+function complete(msg){if(LV.service)return completeTicket(msg);const j=job(),pay=Math.round(payFor(j)*rank()[2]);confetti(60);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);const pl=j.dev.some(id=>DV[id].cab);
   toast(`${msg}  ·  +${pay} €`+(pl?' · Schlitze verputzt':''),'good');setTimeout(()=>plaster(j),900);S.job++;S.onBy=null;
   if(!job()){S.phase='iso';setTimeout(()=>toast('Alle Stromkreise fertig – jetzt das Prüfprotokoll.'),3200)}refresh()}
 function setupTicket(t){const d=DV[t.dev];if(t.map){d.map={...t.map};d.fault=t.type==='npe'}if(t.type==='loose')d.loose=true;updLamps()}
-function completeTicket(msg){const pay=140;S.money+=pay;S.earned+=pay;sfx.win();buzz(60);toast(`${msg}  ·  +${pay} €`,'good');
+function completeTicket(msg){const pay=Math.round(140*rank()[2]);confetti(60);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);toast(`${msg}  ·  +${pay} €`,'good');
   Object.assign(S,{tk:S.tk+1,onBy:null,svcFound:false,svcCirc:null,svcSeen:false,svcTried:false});
   const t=tk();if(t){setupTicket(t);setTimeout(()=>toast(`Nächster Anruf: ${t.n.replace(/^Ticket \d\/\d: /,'')}`),3300)}refresh();if(!t){S.phase='done';setTimeout(finishLevel,2400)}}
 
@@ -856,7 +889,7 @@ function inspect(){const PC={cable:.45,lust:.35,ls:.4,proto:.6},ab=[];let fine=0
   if(!ab.length)ab.push(LV.service?'Der Kunde ist zufrieden und bietet dir einen Kaffee an.':'Prüfer Pingelig findet nichts. Er ist sichtlich enttäuscht.');
   else ab.unshift(`Abnahme durch Prüfer Pingelig${fine?` – Bußgeld gesamt −${fine} €`:''}:`);
   S.money-=fine;S.pen+=fine;return ab}
-function finishLevel(){if(S.done)return;S.done=true;S.phase='done';sfx.win();const ab=inspect();$('#abn').innerHTML=ab.map(x=>`<li>${x.replace(/</g,'&lt;')}</li>`).join('');const bonus=S.pen===0?150:0;S.money+=bonus;S.fb=true;
+function finishLevel(){if(S.done)return;S.done=true;S.phase='done';sfx.win();confetti(220);const rk0=rank()[1];setTimeout(()=>{const rk=rank()[1];if(rk!==rk0){sfx.win();toast(`🎖 BEFÖRDERT: Du bist jetzt ${rk}! Mehr Lohn pro Auftrag (×${rank()[2].toFixed(2).replace('.',',')}).`,'good')}},1500);const ab=inspect();$('#abn').innerHTML=ab.map(x=>`<li>${x.replace(/</g,'&lt;')}</li>`).join('');const bonus=S.pen===0?150:0;S.money+=bonus;S.fb=true;
   const st=1+(S.deaths===0&&S.pen<=50?1:0)+(S.t<=LV.par?1:0);prog.stars[S.lv]=Math.max(prog.stars[S.lv]||0,st);
   prog.unlocked=Math.max(prog.unlocked,Math.min(LEVELS.length-1,S.lv+1));prog.money=S.money;saveProg();
   $('#endT').textContent=S.lv>=LEVELS.length-1?'Alle Level geschafft – Meisterbrief!':'Level geschafft!';
@@ -897,7 +930,7 @@ $('#shopX').onclick=()=>ov('#shop',false);
 const COOP={on:false,host:false,conn:null,peer:null,dirty:false,applying:false,last:''};
 function coopDirty(){if(COOP.on&&!COOP.applying&&!S.wait)COOP.dirty=true}
 function updHubBoard(){if(!S.boardMesh)return;const c=document.createElement('canvas');c.width=1024;c.height=544;const x=c.getContext('2d');x.fillStyle='#f6f6f2';x.fillRect(0,0,1024,544);
-  x.fillStyle='#1d4fa8';x.font='700 44px Barlow, sans-serif';x.fillText('AUFTRÄGE',36,62);x.font='500 30px Barlow, sans-serif';
+  x.fillStyle='#1d4fa8';x.font='700 44px Barlow, sans-serif';x.fillText('AUFTRÄGE',36,62);{const rk=rank(),nx=RANKS.find(q=>q[0]>starSum());x.font='600 26px Barlow, sans-serif';x.fillStyle='#555';x.textAlign='right';x.fillText(`Rang: ${rk[1]}`+(nx?` · nächster: ${nx[1]} ab ${nx[0]} ★`:' · Maximum!'),990,58);x.textAlign='left'}x.font='500 30px Barlow, sans-serif';
   LEVELS.forEach((l,i)=>{const y=112+i*58,lock=i>prog.unlocked;x.fillStyle=lock?'#9a9a9a':'#222';x.fillText(`${i+1}. ${l.name}`,40,y);x.fillStyle='#c48a00';x.fillText(lock?'🔒':starStr(prog.stars[i]||0),780,y);
     if(!lock&&!prog.stars[i]){x.strokeStyle='#d02020';x.lineWidth=4;x.beginPath();x.ellipse(400,y-10,380,26,0,0,7);x.stroke()}});
   x.fillStyle='#555';x.font='italic 26px Barlow, sans-serif';x.fillText('Kundin Huber: „Bitte NICHT wieder die Katze erschrecken!“',36,530);
@@ -922,7 +955,7 @@ function hubAction(a){sfx.click();
 function updStress(){$('#stressB').style.width=(S.stress||0)+'%';$('#stressW').classList.toggle('hi',S.stress>70);$('#snack small').textContent=S.snacks;
   $('#promille').textContent=S.drunk>0?`${fmt(Math.min(1.8,.3+S.drunk/80),1)} ‰`:''}
 function addStress(v){if(MODE!=='level')return;S.stress=clamp((S.stress||0)+v*(v>0&&UP('radio')?.6:1)*(v>0&&S.drunk>0?.5:1),0,100);updStress();if(S.stress>=100&&!S.melt)meltdown()}
-function meltdown(){S.melt=true;S.busy=true;sfx.bad();buzz([200,100,200]);shake=1;const f=$('#flash');f.style.background='#ff8a00';f.style.transition='none';f.style.opacity=.5;requestAnimationFrame(()=>{f.style.transition='opacity 2s';f.style.opacity=0});
+function meltdown(){S.melt=true;{const p=camFwd(.5);p.y+=.12;for(let i=0;i<6;i++)setTimeout(()=>burst('dust',p,{n:12,col:0xf0f0f0,spd:.7,up:2,grav:1.2,drag:1.2,life:2,r:.3}),i*350)}S.busy=true;sfx.bad();buzz([200,100,200]);shake=1;const f=$('#flash');f.style.background='#ff8a00';f.style.transition='none';f.style.opacity=.5;requestAnimationFrame(()=>{f.style.transition='opacity 2s';f.style.opacity=0});
   toast('😤 NERVENZUSAMMENBRUCH! Du wirfst den Schraubendreher quer durch den Raum und brüllst die Wand an. 30 s Zwangspause.','bad');
   setTimeout(()=>{S.busy=false;S.melt=false;S.stress=55;S.t+=30;f.style.background='';updStress();toast('Durchatmen. Weiter geht’s.')},4000)}
 $('#snack').onclick=()=>{if(MODE!=='level'||paused||S.busy)return;if(S.snacks<=0)return toast('Brotzeitbox leer. Mehr gibt’s im Werkstatt-Shop (Brotzeitbox XXL).');
@@ -930,7 +963,7 @@ $('#snack').onclick=()=>{if(MODE!=='level'||paused||S.busy)return;if(S.snacks<=0
   toast(['Leberkässemmel mit süßem Senf. Die Welt ist wieder in Ordnung. (−45 Stress, +20 s)','Wurstsemmel und ein Schluck aus der Thermoskanne. Durchatmen. (−45 Stress, +20 s)','Mamas Schnitzelbrot. Der Kollege ist neidisch. (−45 Stress, +20 s)'][S.snacks%3],'good')};
 $('#pfusch').onclick=()=>{if(MODE!=='level')return;S.pf=!S.pf;$('#pfusch').classList.toggle('on',S.pf);sfx.click();
   toast(S.pf?'😈 Pfusch-Modus AN: Kabel quer über die Decke, Lüsterklemmen aus der Restekiste, Protokoll ausdenken. Billiger und schneller – solange Prüfer Pingelig nichts merkt.':'Pfusch-Modus aus. Wieder nach VDE.',S.pf?'bad':'');refresh()};
-function drinkBeer(){if(MODE!=='level')return;S.beers++;S.drunk=Math.min(170,(S.drunk||0)+60);S.stress=Math.max(0,S.stress-50);sfx.beer();updStress();
+function drinkBeer(){if(MODE!=='level')return;S.beers++;{const p=camFwd(.5);p.y-=.18;burst('dust',p,{n:30,col:0xfff8e8,spd:.5,up:1.5,grav:-.8,drag:2,life:1.2,r:.08})}S.drunk=Math.min(170,(S.drunk||0)+60);S.stress=Math.max(0,S.stress-50);sfx.beer();updStress();
   toast(['Pssst – zisch! „Bedient euch“, hat der Kunde gesagt. Gilt doch auch für Bier, oder? (−50 Stress)','Zweites Bier. Die Adern sehen jetzt alle irgendwie braun aus.','Drittes Bier. Du duzt jetzt den Sicherungskasten.','Viertes Bier. Der Kollege nimmt dir den Akkuschrauber weg.'][Math.min(3,S.beers-1)]);
   if(Math.random()<.4)setTimeout(()=>{S.money-=30;S.pen+=30;S.notes.push('Beim Bier erwischt');money();toast('Kundin: „Trinken Sie etwa bei der Arbeit?!“ – Trinkgeld gestrichen, −30 €','bad')},2800)}
 /* ================= Transporter-Fahrt ================= */
@@ -940,8 +973,57 @@ const OBT=[{k:'car',w:1.9,l:4.3,cost:40,st:12,msg:['Rums! Parkendes Auto gestrei
   {k:'bin',w:.8,l:.8,cost:15,st:8,msg:['Mülltonne erwischt. Der Biomüll klebt jetzt an der Windschutzscheibe. −15 €']},
   {k:'granny',w:1,l:1,cost:0,st:20,msg:['Vollbremsung! Rentnerin mit Rollator: „Ihr Handwerker immer!“ – und haut mit der Handtasche aufs Blech.']},
   {k:'bike',w:.8,l:1.8,cost:10,st:12,msg:['Radfahrer klopft aufs Dach und hält dir einen Vortrag über 1,5 m Abstand. −10 €']}];
+const ONC={k:'onc',w:1.9,l:4.3,cost:60,st:18,msg:['FRONTAL! Gegenverkehr. Der andere Fahrer zeigt dir einen Vogel, die Versicherung zeigt dir die Rechnung. −60 €','Spiegel an Spiegel – klack. Der SUV-Fahrer brüllt was von „Handwerkern“. −60 €']};
+function streetProps(len,r,night){const pm=new T.MeshStandardMaterial({color:0x3c4146,roughness:.5,metalness:.6}),lm=new T.MeshStandardMaterial({color:0xfff1c8,emissive:0xffe2a0,emissiveIntensity:night?2.2:.15});
+  for(let z=20;z<len+30;z+=34){const sd=(Math.floor(z/34)%2)?1:-1,x=sd*4.3,g=new T.Group();g.position.set(x,0,-z);world.add(g);
+    const p=mesh(new T.CylinderGeometry(.06,.09,5.4,10),pm);p.position.y=2.7;g.add(p);const arm=mesh(new T.BoxGeometry(1.2,.07,.07),pm);arm.position.set(-sd*.55,5.35,0);g.add(arm);
+    const h=mesh(new T.BoxGeometry(.55,.12,.25),pm);h.position.set(-sd*1.1,5.3,0);g.add(h);const b=new T.Mesh(new T.PlaneGeometry(.45,.18),lm);b.rotation.x=Math.PI/2;b.position.set(-sd*1.1,5.23,0);g.add(b)}
+  const zm=new T.MeshStandardMaterial({color:0xf0f0ea,roughness:.7});
+  for(const z of[110,250,370]){for(let x=-3.4;x<=3.4;x+=.85){const st=new T.Mesh(new T.PlaneGeometry(.45,2.6),zm);st.rotation.x=-Math.PI/2;st.position.set(x,.021,-z);world.add(st)}
+    const sg=signTri(night);sg.position.set(4.3,0,-z+3);world.add(sg)}
+  for(const[z,t]of[[40,'30'],[200,'30'],[320,'ZONE']]){const g=new T.Group();g.position.set(-4.3,0,-z);world.add(g);const p=mesh(new T.CylinderGeometry(.035,.035,2.4,8),M.steel);p.position.y=1.2;g.add(p);
+    const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle='#d01c1c';x.beginPath();x.arc(64,64,62,0,7);x.arc(64,64,48,0,7,true);x.fill();
+    x.fillStyle='#111';x.font=t.length>2?'bold 30px sans-serif':'bold 58px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,67);
+    const d=new T.Mesh(new T.CircleGeometry(.34,28),new T.MeshStandardMaterial({map:cTex(c),roughness:.5}));d.position.y=2.35;d.position.z=.03;g.add(d)}}
+function signTri(night){const g=new T.Group();const p=mesh(new T.CylinderGeometry(.035,.035,2.4,8),M.steel);p.position.y=1.2;g.add(p);
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#2a64c8';x.fillRect(0,0,128,128);x.fillStyle='#fff';x.beginPath();x.moveTo(64,10);x.lineTo(118,112);x.lineTo(10,112);x.fill();
+  x.fillStyle='#111';x.beginPath();x.arc(64,52,8,0,7);x.fill();x.fillRect(58,62,12,24);x.fillRect(46,92,36,6);
+  const d=new T.Mesh(new T.PlaneGeometry(.6,.6),new T.MeshStandardMaterial({map:cTex(c),roughness:.5,emissive:night?0x223355:0}));d.position.set(0,2.3,.03);g.add(d);return g}
+function hubDetail(drum){
+  // Werkbank mit Lochwand und Werkzeug-Silhouetten (hinten links)
+  const wb=new T.Group();wb.position.set(-2.9,0,-3.62);world.add(wb);const top=mesh(boxUV(2,.06,.66),M.wood);top.position.y=.9;wb.add(top);
+  [[-.95,-.28],[.95,-.28],[-.95,.28],[.95,.28]].forEach(([a,b])=>{const l=mesh(new T.BoxGeometry(.07,.88,.07),M.steel);l.position.set(a,.44,b);wb.add(l)});
+  const sh=mesh(boxUV(1.9,.03,.55),M.wood);sh.position.y=.25;wb.add(sh);
+  for(let i=0;i<4;i++){const b=mesh(new T.BoxGeometry(.38,.2,.3),[M.red,M.box,M.card,M.dark][i]);b.position.set(-.7+i*.46,.37,0);wb.add(b)}
+  const vise=new T.Group();vise.position.set(.75,.93,.15);wb.add(vise);[[0,0,.18,.09,.12],[0,.08,.2,.04,.14]].forEach(([x,y,w,h,d])=>{const v=mesh(new T.BoxGeometry(w,h,d),M.blue||M.dark);v.position.set(x,y+h/2,0);vise.add(v)});
+  const pc=document.createElement('canvas');pc.width=512;pc.height=256;const x=pc.getContext('2d');x.fillStyle='#c9a46a';x.fillRect(0,0,512,256);x.fillStyle='#8a6a3a';for(let i=12;i<512;i+=22)for(let j=12;j<256;j+=22){x.beginPath();x.arc(i,j,3,0,7);x.fill()}
+  x.strokeStyle='#2a2a2a';x.lineWidth=5;x.lineJoin='round';const out=(f)=>{x.beginPath();f();x.stroke()};
+  out(()=>{x.rect(40,40,18,110);x.moveTo(49,150);x.lineTo(49,215)});out(()=>{x.moveTo(100,40);x.lineTo(130,200);x.moveTo(150,40);x.lineTo(120,200)});out(()=>{x.rect(190,60,60,40);x.rect(205,100,30,90)});
+  out(()=>{x.arc(330,110,55,0,7);x.moveTo(330,55);x.lineTo(330,165)});out(()=>{x.rect(420,40,50,170)});x.fillStyle='#2a2a2a';x.font='bold 22px sans-serif';x.fillText('Wer hat den Seitenschneider?!',150,245);
+  const pb=new T.Mesh(new T.PlaneGeometry(2,1),new T.MeshStandardMaterial({map:cTex(pc),roughness:.8}));pb.position.set(0,1.6,-.3);wb.add(pb);
+  const tools=[['W_Bohrer',[-.45,.94,.05],[0,.6,0]],['W_Messgeraet',[.2,.94,-.05],[-.5,0,0]],['W_Pruefer',[-.05,.94,.15],[Math.PI/2,0,1.1]]];
+  for(const[n,p,r]of tools){const t=inst(n,()=>new T.Group());t.position.set(...p);t.rotation.set(...r);wb.add(t)}
+  const lamp=new T.PointLight(0xffe2b0,.6,3.5,2);lamp.position.set(0,1.9,0);wb.add(lamp);
+  obstacles.push({x0:-3.95,x1:-1.85,z0:-4,z1:-3.25});
+  // Wanduhr (echte Uhrzeit) und Urkunden-Wand (hinten rechts)
+  const cc=document.createElement('canvas');cc.width=cc.height=256;const ct=cTex(cc);const drawClock=()=>{const x=cc.getContext('2d'),d=new Date();x.fillStyle='#fff';x.beginPath();x.arc(128,128,124,0,7);x.fill();x.lineWidth=10;x.strokeStyle='#1b1e22';x.stroke();
+    for(let i=0;i<12;i++){const a=i/12*Math.PI*2;x.lineWidth=i%3?4:9;x.beginPath();x.moveTo(128+Math.sin(a)*96,128-Math.cos(a)*96);x.lineTo(128+Math.sin(a)*112,128-Math.cos(a)*112);x.stroke()}
+    const hand=(a,l,w,c)=>{x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(128,128);x.lineTo(128+Math.sin(a)*l,128-Math.cos(a)*l);x.stroke()};
+    hand((d.getHours()%12+d.getMinutes()/60)/12*Math.PI*2,60,10,'#1b1e22');hand(d.getMinutes()/60*Math.PI*2,90,7,'#1b1e22');x.fillStyle='#c8231b';x.beginPath();x.arc(128,128,8,0,7);x.fill();ct.needsUpdate=true};
+  drawClock();clearInterval(hubDetail.iv);hubDetail.iv=setInterval(drawClock,20000);
+  const ck=new T.Mesh(new T.CircleGeometry(.24,40),new T.MeshStandardMaterial({map:ct,roughness:.4}));ck.position.set(2.5,2.45,-3.97);world.add(ck);
+  const cs=document.createElement('canvas');cs.width=512;cs.height=256;const y=cs.getContext('2d');y.fillStyle='#f4efe0';y.fillRect(0,0,512,256);y.strokeStyle='#b08a3a';y.lineWidth=8;y.strokeRect(6,6,500,244);
+  y.fillStyle='#1b1e22';y.textAlign='center';y.font='bold 30px serif';y.fillText('URKUNDE',256,52);y.font='20px serif';y.fillText('Hiermit wird bestätigt, dass',256,90);y.font='bold 34px sans-serif';y.fillText(rank()[1].toUpperCase(),256,136);
+  y.font='20px serif';y.fillText(`${starSum()} von ${LEVELS.length*3} Sternen · Abnahmen bestanden`,256,176);y.fillStyle='#c48a00';y.font='28px sans-serif';y.fillText('★'.repeat(Math.min(10,starSum()))||'—',256,222);
+  const ur=new T.Mesh(new T.PlaneGeometry(1.2,.6),new T.MeshStandardMaterial({map:cTex(cs),roughness:.6}));ur.position.set(2.5,1.75,-3.97);world.add(ur);
+  const fr=mesh(new T.BoxGeometry(1.28,.68,.03),M.dark);fr.position.set(2.5,1.75,-3.99);world.add(fr);
+  // Kabeltrommel-Stapel, Bodenmarkierung, Warnschild
+  drum(-4.4,1.4);const d2=new T.Group();
+  const ym=new T.MeshStandardMaterial({color:0xf2c200,roughness:.6});for(const[x0,z0,w,d]of[[-1.75,3.95,.12,3],[1.75,3.95,.12,3]]){const l=new T.Mesh(new T.PlaneGeometry(w,d),ym);l.rotation.x=-Math.PI/2;l.position.set(x0,.012,z0-d/2);world.add(l)}
+  for(let i=0;i<8;i++){const st=new T.Mesh(new T.PlaneGeometry(.18,.5),new T.MeshStandardMaterial({color:i%2?0x1b1e22:0xf2c200,roughness:.6}));st.rotation.x=-Math.PI/2;st.rotation.z=.6;st.position.set(-1.5+i*.43,.013,3.7);world.add(st)}
+  const ws=new T.Mesh(new T.PlaneGeometry(.5,.5),new T.MeshStandardMaterial({map:labelTex(['⚡','HOCHSPANNUNG','(Kaffeemaschine)'],256,256,{bg:'#f2c200',size:30,weight:700}),roughness:.6}));ws.position.set(4.97,1.7,-.6);ws.rotation.y=-Math.PI/2;world.add(ws)}
 function obMesh(k,r){const g=new T.Group();
-  if(k==='car'){const c=inst('Auto',()=>{const q=new T.Group();const b=mesh(new T.BoxGeometry(1.8,1.1,4.2),M.grey);b.position.y=.6;q.add(b);return q});const col=new T.Color().setHSL(r(),.5,.35+r()*.2);
+  if(k==='car'||k==='onc'){const c=inst('Auto',()=>{const q=new T.Group();const b=mesh(new T.BoxGeometry(1.8,1.1,4.2),M.grey);b.position.y=.6;q.add(b);return q});const col=new T.Color().setHSL(r(),.5,.35+r()*.2);
     c.traverse(o=>{if(o.isMesh&&o.material&&/Autolack/.test(o.material.name||'')){o.material=o.material.clone();o.material.color=col}});g.add(c)}
   else if(k==='cones'){for(let i=0;i<4;i++){const c=inst('Pylon',()=>{const q=new T.Group();const p=mesh(new T.ConeGeometry(.16,.55,20),new T.MeshStandardMaterial({color:0xff5a0a,roughness:.5}));p.position.y=.28;q.add(p);return q});c.position.x=-1.05+i*.7;g.add(c)}
     const bar=mesh(new T.BoxGeometry(2.4,.12,.04),new T.MeshStandardMaterial({color:0xd8261c,roughness:.5}));bar.position.y=.75;g.add(bar)}
@@ -963,10 +1045,10 @@ function house(x,z,r,night){const w=6+r()*3,d=7+r()*2,h=3+r()*3.5,g=new T.Group(
   const side=x<0?1:-1,wm=new T.MeshStandardMaterial({color:0x1c2a38,roughness:.1,emissive:night?0xffb860:0,emissiveIntensity:night?(r()<.6?1.2:0):0});
   for(let fz=-d/2+1.2;fz<d/2-.8;fz+=1.9)for(let fy=1.1;fy<h-.6;fy+=2.2){const win=new T.Mesh(new T.PlaneGeometry(1,1.2),wm);win.position.set(side*(w/2+.01),fy+.5,fz);win.rotation.y=side*Math.PI/2;g.add(win)}}
 function tree(x,z,r){const t=mesh(new T.CylinderGeometry(.15,.2,2,8),M.wood);t.position.set(x,1,z);world.add(t);const c=mesh(new T.SphereGeometry(1.3+r()*.8,14,10),new T.MeshStandardMaterial({color:new T.Color().setHSL(.27+r()*.06,.45,.25+r()*.1),roughness:.9}));c.position.set(x,2.8+r(),z);world.add(c)}
-function clearDrive(){document.body.classList.remove('drive');DR.on=false;if(DR.lights){DR.lights.forEach(l=>cam.remove(l))}}
+function clearDrive(){document.body.classList.remove('drive');DR.on=false;engine(0);if(cam.fov!==70){cam.fov=70;cam.updateProjectionMatrix()}if(DR.lights){DR.lights.forEach(l=>cam.remove(l))}}
 function startDrive(i){const L=LEVELS[i];MODE='drive';clearWorld();world=new T.Group();scene.add(world);obstacles=[];interactables=[];DV={};lampLights=[];LV=null;
   applyTime(L.time);const night=L.time==='night',len=460,r=rng(i*131+7);
-  Object.assign(DR,{on:true,i,len,z:0,x:1.75,tx:1.75,v:0,t:0,crash:0,obs:[],done:false,st:0,steer:0,said:{},name:L.name});
+  Object.assign(DR,{near:0,on:true,i,len,z:0,x:1.75,tx:1.75,v:0,t:0,crash:0,obs:[],done:false,st:0,steer:0,said:{},name:L.name});
   S.money=prog.money||0;
   const road=mesh(scaleUV(new T.PlaneGeometry(8,len+90),2,(len+90)/4),M.asphalt,{cast:false});road.rotation.x=-Math.PI/2;road.position.set(0,.01,-(len)/2);world.add(road);
   const dm=new T.MeshBasicMaterial({color:0xd8d8d0});for(let z=0;z<len+40;z+=7){const d=new T.Mesh(new T.PlaneGeometry(.14,3),dm);d.rotation.x=-Math.PI/2;d.position.set(0,.02,-z);world.add(d)}
@@ -976,6 +1058,8 @@ function startDrive(i){const L=LEVELS[i];MODE='drive';clearWorld();world=new T.G
   const post=mesh(new T.CylinderGeometry(.06,.06,3,8),M.steel);post.position.set(3.4,1.5,-len-.05);world.add(post);
   for(let z=45;z<len-25;z+=17+r()*13){const o=OBT[Math.floor(r()*OBT.length)],lane=r()<.5?-1.75:1.75,x=o.k==='cones'?lane:lane+(r()-.5)*.8,g=obMesh(o.k,r);g.position.set(x,0,-z);if(o.k==='bike')g.userData.vz=-4;if(o.k==='granny')g.userData.vx=(lane<0?1:-1)*.6;world.add(g);DR.obs.push({...o,g,x,z:-z,hit:false})}
   for(let z=70;z<len-30;z+=60+r()*40){const k=r()<.6?'coffee':'brez',g=obMesh(k,r),x=r()<.5?-1.75:1.75;g.position.set(x,0,-z);world.add(g);DR.obs.push({k,pick:1,w:1,l:1,g,x,z:-z,hit:false})}
+  for(let z=90;z<len+120;z+=48+r()*40){const g=obMesh('onc',r),x=-1.75+(r()-.5)*.4;g.position.set(x,0,-z);g.userData.vz=7+r()*3;world.add(g);DR.obs.push({...ONC,g,x,z:-z,hit:false})}
+  streetProps(len,r,night);
   DR.van=vanMesh();DR.van.rotation.y=Math.PI;world.add(DR.van);
   if(night||L.time==='dusk'){[-.7,.7].forEach(x=>{const l=new T.SpotLight(0xfff2d0,night?3:1.5,40,.5,.5,1.2);l.position.set(x,.8,-2.4);l.target.position.set(x*2,0,-20);DR.van.add(l,l.target)})}
   document.body.classList.remove('hub','menu');document.body.classList.add('drive');['#board','#end','#start','#shop'].forEach(x=>ov(x,false));paused=false;money();
@@ -988,16 +1072,18 @@ function driveStep(dt){if(!DR.on)return;const D=DR;
     const vz=-D.z;
     for(const o of D.obs){const u=o.g.userData;if(u.vz&&!o.hit){o.z+=u.vz*dt;o.g.position.z=o.z}if(u.vx&&!o.hit){o.x+=u.vx*dt;if(Math.abs(o.x)>3.2)u.vx*=-1;o.g.position.x=o.x}if(u.spin)o.g.rotation.y+=dt*2;
       if(o.hit){if(u.fly){u.fly+=dt;o.g.position.y=Math.max(0,o.g.position.y+u.vy*dt);u.vy-=9.8*dt;o.g.rotation.x+=dt*4;o.g.position.x+=u.vx2*dt}continue}
+      if(!o.pick&&!o.passed&&o.z>vz+o.l/2+2.3){o.passed=true;const gap=Math.abs(o.x-D.x)-(o.w/2+.95);if(gap<.6){D.near++;D.st-=4;sfx.whoosh();toast(['Knapp! 😎 (−4 Stress)','Das waren zwei Zentimeter. Profi.','Der Lack hat gezittert, das Blech nicht.','Wie im Film! 🎬'][D.near%4],'good')}}
       if(Math.abs(o.z-vz)<o.l/2+2.3&&Math.abs(o.x-D.x)<o.w/2+.95){o.hit=true;
-        if(o.pick){o.g.visible=false;sfx.ok();if(o.k==='coffee'){D.st-=15;toast('Coffee to go vom Bäcker geschnappt ☕ (−15 Stress)','good')}else{D.snack=(D.snack||0)+1;toast('Brezn vom Bäcker eingesammelt 🥨 (+1 Brotzeit)','good')}continue}
-        D.crash++;D.v*=.3;shake=.9;sfx.crash();buzz([120,50,120]);D.st+=o.st;if(o.cost){S.money-=o.cost;prog.money=S.money;saveProg();money()}toast(o.msg[D.crash%o.msg.length],'bad');
-        if(o.k!=='car'){u.fly=.01;u.vy=4;u.vx2=(o.x-D.x>=0?1:-1)*3}}}
-    $('#dBar').style.width=clamp(D.z/D.len)*100+'%';$('#dInfo').textContent=`${D.crash} ${D.crash===1?'Delle':'Dellen'}`;$('#dTime').textContent=fmtT(D.t);
-    if(D.z>=D.len){D.done=true;sfx.win();toast(D.crash?`Angekommen! ${fmtT(D.t)} · ${D.crash} ${D.crash===1?'Delle':'Dellen'} im Transporter. Der Chef wird sich freuen.`:`Angekommen in ${fmtT(D.t)} – ohne Kratzer! Respekt.`,'good');
+        const op=new V3(o.x,.8,o.z);if(o.pick){burst('spark',op,{n:40,col:[0xffd84a,0xffffff],spd:2.5,grav:-1,life:.8,r:.3});o.g.visible=false;sfx.ok();if(o.k==='coffee'){D.st-=15;toast('Coffee to go vom Bäcker geschnappt ☕ (−15 Stress)','good')}else{D.snack=(D.snack||0)+1;toast('Brezn vom Bäcker eingesammelt 🥨 (+1 Brotzeit)','good')}continue}
+        D.crash++;D.v*=.3;shake=.9;sfx.crash();burst('dust',op,{n:40,col:{car:0x555555,onc:0x555555,cones:0xff6a1a,bin:0x3c6b3a,granny:0xbba0c8,bike:0xf2e600}[o.k],vary:.2,spd:4,up:.8,life:1.4,r:.5});burst('spark',op,{n:30,col:[0xfff0b0,0xffffff],spd:5,life:.4});buzz([120,50,120]);D.st+=o.st;if(o.cost){S.money-=o.cost;prog.money=S.money;saveProg();money()}toast(o.msg[D.crash%o.msg.length],'bad');
+        if(o.k==='onc'){u.vz=0}else if(o.k!=='car'){u.fly=.01;u.vy=4;u.vx2=(o.x-D.x>=0?1:-1)*3}}}
+    $('#dBar').style.width=clamp(D.z/D.len)*100+'%';$('#dInfo').textContent=`${D.crash} ${D.crash===1?'Delle':'Dellen'} · ${D.near} knapp`;engine(D.v);$('#dTime').textContent=fmtT(D.t);
+    if(D.z>=D.len){D.done=true;sfx.win();engine(0);const bon=D.crash?0:15+D.near*5;if(bon){S.money+=bon;prog.money=S.money;saveProg();money()}toast(D.crash?`Angekommen! ${fmtT(D.t)} · ${D.crash} ${D.crash===1?'Delle':'Dellen'} im Transporter. Der Chef wird sich freuen.`:`Angekommen in ${fmtT(D.t)} – ohne Kratzer! Chef legt ${bon} € Pünktlichkeitsbonus drauf.`,'good');
       setTimeout(()=>{const sn=D.snack||0;startLevel(D.i,{stress:clamp(10+D.st,0,90)});S.snacks+=sn;updStress()},1800)}}
   const vz=-D.z;D.van.position.set(D.x,0,vz);D.van.rotation.y=Math.PI-clamp(D.steer*.05,-.25,.25);D.van.rotation.z=clamp(D.steer*.01,-.05,.05);
   const sh=shake>0?(Math.random()-.5)*shake*.3:0;shake=Math.max(0,shake-dt);
-  cam.position.set(D.x*.55+sh,3.2,vz+7.8);cam.lookAt(D.x*.75,1.1,vz-9);
+  const fv=70+clamp(D.v/19)*9;if(Math.abs(cam.fov-fv)>.05){cam.fov=fv;cam.updateProjectionMatrix()}
+  cam.position.set(D.x*.55+sh,3.2-clamp(D.v/19)*.25,vz+7.8-clamp(D.v/19)*.6);cam.lookAt(D.x*.75,1.1,vz-9);
   const sd=new V3(...LEVELS[D.i].sunDir);sun.position.set(D.x+sd.x,sd.y,vz+sd.z);sun.target.position.set(D.x,0,vz-8);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:.5,far:60});sun.shadow.camera.updateProjectionMatrix()}
 $('#dSkip').onclick=()=>{if(!DR.on||DR.done)return;DR.done=true;toast('Abkürzung über den Feldweg … du kommst gehetzt an.');setTimeout(()=>startLevel(DR.i,{stress:30}),900)};
 for(const[id,v]of[['#steerL',-1],['#steerR',1]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();DR.btn=v;ac()});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{if(DR.btn===v)DR.btn=0}))}
@@ -1093,6 +1179,7 @@ $('#pause').onclick=openMenu;$('#resume').onclick=()=>ov('#menu',false);$('#toMe
 $('#lampBtn').onclick=()=>{headOn(head.intensity===0);sfx.click()};
 function goFull(){const d=document.documentElement;try{const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;p&&p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 $('#fs').onclick=goFull;
+$('#snd').textContent='Ton: '+(prog.mute?'Aus':'An');$('#snd').onclick=()=>{prog.mute=!prog.mute;saveProg();if(MG)MG.gain.value=prog.mute?0:1;$('#snd').textContent='Ton: '+(prog.mute?'Aus':'An')};
 let HQ=true;$('#q').onclick=()=>{HQ=!HQ;$('#q').textContent='Grafik: '+(HQ?'Hoch':'Schnell');PR=HQ?Math.min(devicePixelRatio,1.75):1;R.setPixelRatio(PR);
   const ms=HQ?2048:1024;sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}resize()};
 
@@ -1109,7 +1196,7 @@ function collide(){if(!LV)return;const[X0,Z0,X1,Z1]=LV.out;
   const st=LV.stair;if(st&&P.x>st.x0&&P.x<st.x1&&P.z>st.z0&&P.z<st.z1){const t=clamp((P.x-st.x0)/(st.x1-st.x0));P.y=t*fy(1);P.fl=t>.5?1:0}else P.y=fy(P.fl)}
 let last=performance.now(),frame=0,slow=0,clock=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;frame++;
-  coopTick(dt);
+  coopTick(dt);fxStep(dt);
   if(MODE==='drive'){driveStep(dt);for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt;const k=Math.min(1,a.t/a.dur);a.f(k,dt);if(k>=1)anims.splice(i,1)}R.render(scene,cam);return}
   if(MODE==='level'&&!paused&&!S.dying&&S.phase!=='done'){S.stress=clamp(S.stress+dt*.3*(UP('radio')?.6:1)*(S.drunk>0?.5:1),0,100);if(frame%30===0)updStress();if(S.stress>=100&&!S.melt)meltdown()}
   let dk=0;if(S.drunk>0){if(!paused)S.drunk-=dt;dk=clamp(S.drunk/40);if(!paused)P.yaw+=Math.sin(clock*.7)*dt*.22*dk}

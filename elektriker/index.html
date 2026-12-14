@@ -47,7 +47,12 @@ body.drunk #c{filter:blur(var(--blur,1px)) saturate(1.25)}
 #deadL{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}
 #deadL i{width:26px;height:23px;clip-path:path('M13 23L2 12A6.2 6.2 0 0113 4.3 6.2 6.2 0 0124 12z')}
 #deadL span{width:100%;font-size:14px;color:#c9c6bf}
-#money{background:var(--pan);padding:4px 12px;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:24px;color:var(--y);font-weight:700}
+.mpop{position:fixed;z-index:60;transform:translateX(-50%);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;pointer-events:none;animation:mpop 1.4s ease-out forwards;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.mpop.plus{color:#7dff8a}.mpop.minus{color:#ff6b5e}
+@keyframes mpop{0%{opacity:0;transform:translate(-50%,-6px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{opacity:0;transform:translate(-50%,34px) scale(1)}}
+#money.bump{animation:bump .35s}#money.dip{animation:dip .35s}
+@keyframes bump{40%{transform:scale(1.18);color:#7dff8a}}@keyframes dip{30%{transform:translateX(-4px);color:#ff6b5e}60%{transform:translateX(4px)}}
+#money{white-space:nowrap;background:var(--pan);padding:4px 12px;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:24px;color:var(--y);font-weight:700}
 .tb{pointer-events:auto;width:44px;height:44px;border-radius:6px;border:0;background:var(--pan);display:grid;place-items:center;flex:none}
 .tb.on{background:rgba(255,196,0,.28)}
 .tb svg{width:22px;height:22px;fill:none;stroke:#f4f1ea;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -189,7 +194,7 @@ body.drive #steerL,body.drive #steerR{display:grid;place-items:center}
 
 <div class="ov" id="menu"><div class="card">
   <h2>Pause</h2>
-  <div class="row"><button class="btn" id="resume">Weiter</button><button class="btn g" id="fs">Vollbild</button><button class="btn g" id="q">Grafik: Hoch</button><button class="btn g" id="toMenu">Zurück in die Werkstatt</button></div>
+  <div class="row"><button class="btn" id="resume">Weiter</button><button class="btn g" id="fs">Vollbild</button><button class="btn g" id="q">Grafik: Hoch</button><button class="btn g" id="snd">Ton: An</button><button class="btn g" id="toMenu">Zurück in die Werkstatt</button></div>
   <p style="margin-top:14px">Linker Daumen laufen, rechter Daumen umsehen. Werkzeug wählen, dann Ziel antippen. Die Stirnlampe oben rechts hilft in fensterlosen Räumen.</p>
   <p>Farben: Braun/Schwarz/Grau = Außenleiter · Blau = Neutralleiter N · Grün-Gelb = Schutzleiter PE</p>
   <p>5 Sicherheitsregeln: Freischalten · Gegen Wiedereinschalten sichern · Spannungsfreiheit feststellen · Erden und kurzschließen · Benachbarte Teile abdecken.</p>

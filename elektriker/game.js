@@ -691,7 +691,9 @@ function boot(){buildVM();buildLevel(prog.unlocked);P.x=LV.start[0];P.z=LV.start
   if(S.built){S.mods=LV.panel.existing.map(m=>({...m,p:m.k==='LS'?m.r:m.k,on:true}));buildMods()}
   ready=true;$('#load').textContent='Querformat empfohlen · Ton an für Geräusche · Fortschritt wird auf diesem Gerät gespeichert';showStart();requestAnimationFrame(loop)}
 const loader=T.GLTFLoader?new T.GLTFLoader():null;
-if(loader)loader.load('assets/props.glb',g=>{prepAssets(g.scene);boot()},ev=>{if(ev.total)$('#load').textContent=`Modelle werden geladen … ${Math.round(ev.loaded/ev.total*100)} %`},err=>{console.warn('GLB',err);$('#load').textContent='Modelle nicht geladen – einfache Ersatzgrafik.';boot()});
+const onGLB=g=>{prepAssets(g.scene);boot()},onErr=err=>{console.warn('GLB',err);$('#load').textContent='Modelle nicht geladen – einfache Ersatzgrafik.';boot()};
+if(loader&&window.PROPS_GLB_B64){try{const bin=atob(window.PROPS_GLB_B64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);loader.parse(u.buffer,'',onGLB,onErr)}catch(e){onErr(e)}}
+else if(loader)loader.load('assets/props.glb',g=>{prepAssets(g.scene);boot()},ev=>{if(ev.total)$('#load').textContent=`Modelle werden geladen … ${Math.round(ev.loaded/ev.total*100)} %`},err=>{console.warn('GLB',err);$('#load').textContent='Modelle nicht geladen – einfache Ersatzgrafik.';boot()});
 else boot();
 
 }

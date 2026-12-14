@@ -457,13 +457,22 @@ function refresh(){money();const n=next();$('#lvlT').textContent=`Level ${S.lv+1
   if(!n){$('#jobT').textContent='Fertig';$('#jobNow').textContent='';$('#jobP').innerHTML='';S.target=null;return}
   $('#jobT').textContent=n.title||job().n;$('#jobNow').textContent=n.t;
   $('#jobP').innerHTML=n.p<0?'':PH.map((p,i)=>`<li class="${i<n.p?'d':i===n.p?'c':''}">${p}</li>`).join('');S.target=n.tg}
-function shock(){S.money-=50;S.pen+=50;money();sfx.zap();buzz([120,40,200]);const f=$('#flash');f.style.transition='none';f.style.opacity=.75;requestAnimationFrame(()=>{f.style.transition='opacity .6s';f.style.opacity=0});
-  shake=.6;toast('AUTSCH! 230 V. Erst freischalten, dann arbeiten. −50 €','bad')}
+function shock(){die('Du hast an einer Dose unter Spannung gearbeitet. 230 V gingen quer durch deinen Körper.','Regel 1: Freischalten. Regel 3: Spannungsfreiheit feststellen – erst dann arbeiten.')}
+function hearts(){$('#lives').innerHTML=[0,1,2].map(i=>`<i class="${i<S.lives?'':'x'}"></i>`).join('')}
+function die(why,tip){if(S.dying)return;$('#toast').className='';S.lives--;hearts();S.pen+=50;S.money-=50;money();sfx.zap();setTimeout(()=>{tone(70,1.2,'sawtooth',.18);nz(1,.4,900,.4)},120);buzz([300,80,500,80,700]);
+  const f=$('#flash');f.style.transition='none';f.style.opacity=.9;requestAnimationFrame(()=>{f.style.transition='opacity 1.6s';f.style.opacity=.35});
+  shake=1.2;S.dying={t:0};paused=true;joy=null;look=null;$('#joy').style.display='none';
+  setTimeout(()=>{const over=S.lives<=0;$('#deadT').textContent=over?'GEGRILLT – Schicht vorbei':'GEGRILLT!';
+    $('#deadP').textContent=why;$('#deadTip').textContent=tip;$('#deadL').innerHTML=[0,1,2].map(i=>`<i class="${i<S.lives?'':'x'}"></i>`).join('')+`<span>${over?'Keine Leben mehr':S.lives===1?'Noch 1 Leben':'Noch '+S.lives+' Leben'} · −50 € Krankenhaus</span>`;
+    $('#deadB').textContent=over?'Level neu starten':'Wieder aufstehen';ov('#dead',true)},1700)}
+$('#deadB').onclick=()=>{$('#flash').style.opacity=0;ov('#dead',false);if(S.lives<=0){S.dying=null;return startLevel(S.lv)}
+  S.dying={t:1,up:0};paused=true;setTimeout(()=>{S.dying=null;paused=document.querySelector('.ov.show')!==null},900)};
 function toggleMod(i){const m=S.mods[i];m.on=!m.on;setLever(m);sfx.click();buzz(15);
   if(m.on)checkFaults();updLamps();if(!m.on&&m.k!=='FI')toast(`${modName(m)} aus – gegen Wiedereinschalten sichern ✓`);refresh()}
 function checkFaults(){for(const j of LV.jobs){if(!circLive(j.i))continue;for(const id of j.dev){const d=DV[id];if(d.stage===3&&chainCabled(d)&&evalDev(d)==='fault'){
-  d.fault=true;const fi=fiOf(lsOf(j.i));if(fi){fi.on=false;setLever(fi)}S.pen+=20;S.money-=20;
-  setTimeout(()=>{sfx.zap();buzz(200);toast(d.kind==='stove'&&d.map.bl!=='N'?`FI ausgelöst! Herd: Neutralleiter falsch – 400 V am Gerät!`:`FI ausgelöst! Fehlerstrom an ${d.label} – Schutzleiter falsch geklemmt.`,'bad')},250);return}}}}
+  d.fault=true;const fi=fiOf(lsOf(j.i));if(fi){fi.on=false;setLever(fi)}updLamps();refresh();
+  setTimeout(()=>die(d.kind==='stove'&&d.map.bl!=='N'?`Herd falsch angeklemmt: Neutralleiter auf einer Phase – 400 V am Gehäuse. Du hast es berührt.`:`${d.label} falsch angeklemmt: Der Schutzleiter liegt nicht auf PE. Beim Einschalten stand das Gehäuse unter Spannung – du hattest die Hand dran.`,
+    'Grün-Gelb gehört immer auf PE (⏚). Der FI hat danach ausgelöst – aber zu spät für dich. Sicherung aus, neu anklemmen.'),250);return}}}}
 function interact(obj){if(S.busy)return;const it=obj.userData.it;
   if(it.type==='mod'){if(S.tool==='meter'&&measurable())return meter();return toggleMod(it.i)}
   if(it.type==='panel'){if(!S.built){if(S.tool!=='hand')return toast('Mit „Hand“ den Verteiler öffnen.');return openFB()}if(S.tool==='meter')return meter();return toast('Hebel direkt antippen zum Schalten.')}
@@ -615,13 +624,13 @@ $('#endMenu').onclick=()=>{ov('#end',false);showStart()};
 
 /* ================= Level starten ================= */
 function startLevel(i){const keepMoney=prog.money||0;
-  Object.assign(S,{lv:i,job:0,phase:'jobs',money:keepMoney,pen:0,bonus:0,earned:0,parts:0,notes:[],busy:false,cableM:0,onBy:null,target:null,tool:S.tool||'hand'});
+  Object.assign(S,{lv:i,job:0,phase:'jobs',money:keepMoney,pen:0,bonus:0,earned:0,lives:3,dying:null,parts:0,notes:[],busy:false,cableM:0,onBy:null,target:null,tool:S.tool||'hand'});
   cableCount=0;anims.length=0;buildLevel(i);
   const pd=LV.panel;if(pd.existing){S.built=true;S.mods=pd.existing.map(m=>({...m,p:m.k==='LS'?m.r:m.k,on:true}));buildMods()}
   else{S.built=false;S.mods=[];FB.mods=[];FB.sel='HS'}
   P.x=LV.start[0];P.z=LV.start[1];P.yaw=LV.start[2];P.pitch=-.05;P.vx=P.vz=0;
   head.intensity=i>0?1.4:0;$('#lampBtn').classList.toggle('on',i>0);
-  setTool('hand');updLamps();refresh();
+  setTool('hand');updLamps();refresh();hearts();
   document.body.classList.remove('menu');ov('#start',false);paused=false;
   toast(i===0?'Altbau: Verteiler hängt links an der Wand. Erst freischalten!':`${LV.name}: Zuerst den leeren Verteiler bestücken.`)}
 function showStart(){$('#lvls').innerHTML=LEVELS.map((l,i)=>`<button data-l="${i}" ${i>prog.unlocked?'disabled':''} class="${i===prog.unlocked?'cur':''}"><b>${i+1}. ${l.name}</b><span>${l.sub}</span><span>${i>prog.unlocked?'gesperrt':'Raumgröße '+((l.out[2]-l.out[0])*(l.out[3]-l.out[1]))+' m² · '+l.jobs.length+' Stromkreise'}</span></button>`).join('');
@@ -674,7 +683,8 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
     const sp=LV.out[2]-LV.out[0]>12?2.4:1.8,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),tx=(-sy*f+cy*s)*sp,tz=(-cy*f-sy*s)*sp;
     P.vx+=(tx-P.vx)*Math.min(1,dt*10);P.vz+=(tz-P.vz)*Math.min(1,dt*10);P.x+=P.vx*dt;P.z+=P.vz*dt;collide();P.bob+=Math.hypot(P.vx,P.vz)*dt*5.5}
   const spd=Math.min(1,Math.hypot(P.vx,P.vz)),bob=Math.sin(P.bob*2)*.018*spd;shake=Math.max(0,shake-dt);const sh=shake>0?(Math.random()-.5)*shake*.05:0;
-  cam.position.set(P.x+sh,1.64+bob,P.z+sh);cam.rotation.set(P.pitch+sh,P.yaw,Math.sin(P.bob)*.004,'YXZ');
+  let fall=0;if(S.dying){S.dying.t+=dt*(S.dying.up!=null?-1.2:1.3);S.dying.t=clamp(S.dying.t,0,1);const k=S.dying.t;fall=k<1?1-Math.pow(1-k,3):1;if(S.dying.up!=null&&k<=0)fall=0}
+  cam.position.set(P.x+sh,1.64+bob-fall*1.32,P.z+sh);cam.rotation.set(P.pitch+sh+fall*.5,P.yaw,Math.sin(P.bob)*.004+fall*1.35,'YXZ');
   for(const k in VM){const v=VM[k];if(v.visible){const b=v.userData.base;v.position.set(b.x+Math.sin(P.bob)*.006,b.y+bob*.6+Math.sin(clock*1.6)*.003,b.z)}}
   for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt;const k=Math.min(1,a.t/a.dur);a.f(k,dt);if(k>=1)anims.splice(i,1)}
   if(S.target&&!paused&&LV){marker.visible=true;const tp=new V3().setFromMatrixPosition(S.target.matrixWorld);const d=Object.values(DV).find(x=>x.g===S.target);

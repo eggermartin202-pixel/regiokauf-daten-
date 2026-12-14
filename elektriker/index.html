@@ -26,7 +26,15 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #job li{font-size:12px;padding:1px 6px;border-radius:3px;background:rgba(255,255,255,.08);color:#9a9a9a}
 #job li.d{background:rgba(61,220,132,.18);color:var(--grn)}
 #job li.c{background:var(--y);color:#111;font-weight:600}
-#money{margin-left:auto;background:var(--pan);padding:4px 12px;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:24px;color:var(--y);font-weight:700}
+#lives{margin-left:auto;background:var(--pan);border-radius:6px;padding:9px 10px;display:flex;gap:5px}
+#lives i,#deadL i{width:18px;height:16px;display:inline-block;background:#ff4d3d;clip-path:path('M9 16L1.5 8.5A4.3 4.3 0 019 3a4.3 4.3 0 017.5 5.5z')}
+#lives i.x,#deadL i.x{background:#4a4d52}
+#dead .card{border-top-color:#ff4d3d;text-align:center}
+#dead h2{color:#ff4d3d;font-size:40px}
+#deadL{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}
+#deadL i{width:26px;height:23px;clip-path:path('M13 23L2 12A6.2 6.2 0 0113 4.3 6.2 6.2 0 0124 12z')}
+#deadL span{width:100%;font-size:14px;color:#c9c6bf}
+#money{background:var(--pan);padding:4px 12px;border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-size:24px;color:var(--y);font-weight:700}
 .tb{pointer-events:auto;width:44px;height:44px;border-radius:6px;border:0;background:var(--pan);display:grid;place-items:center}
 .tb.on{background:rgba(255,196,0,.28)}
 .tb svg{width:22px;height:22px;fill:none;stroke:#f4f1ea;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -106,6 +114,7 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
 
 <div id="top">
   <div id="job"><small id="lvlT">Level</small><b id="jobT">Auftrag</b><div class="now" id="jobNow">…</div><ol id="jobP"></ol></div>
+  <div id="lives" aria-label="Leben"></div>
   <div id="money">0 €</div>
   <button class="tb on" id="lampBtn" aria-label="Stirnlampe"><svg viewBox="0 0 24 24"><path d="M4 13a8 5 0 0016 0M7 13V10a5 5 0 0110 0v3M12 5V2M18 6l1.5-1.5M6 6L4.5 4.5"/></svg></button>
   <button class="tb" id="pause" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -169,6 +178,14 @@ body.menu #top,body.menu #tools,body.menu #use,body.menu #joyGhost,body.menu #cr
   <p id="mP"></p>
   <div style="overflow-x:auto"><table class="tbl" id="mTbl"></table></div>
   <div class="row"><button class="btn" id="mOk" disabled>Weiter</button></div>
+</div></div>
+
+<div class="ov" id="dead"><div class="card">
+  <h2 id="deadT">GEGRILLT!</h2>
+  <div id="deadL"></div>
+  <p id="deadP"></p>
+  <p id="deadTip" style="color:#ffc400"></p>
+  <div class="row" style="justify-content:center"><button class="btn" id="deadB">Wieder aufstehen</button></div>
 </div></div>
 
 <div class="ov" id="end"><div class="card">

@@ -25,12 +25,21 @@ Die Neubau-Level enden mit dem Prüfbefund (Isolationsmessung, Schleifenimpedanz
 - **Wago oder Lüsterklemme:** Beim Anklemmen von Lampen wählbar. Wago kostet 3 €, mit dem Upgrade „Wago-Großpackung“ nichts.
 - **Koop (Echtzeit):** Über den Koop-Funk in der Werkstatt öffnet einer einen Raum und gibt den 5-stelligen Code weiter, der andere tritt bei. Der Gastgeber („Chef“) wählt den Auftrag. Beide fahren hin und arbeiten auf derselben Baustelle; Arbeitsschritte werden abgeglichen und der Kollege ist als Figur zu sehen. Die Verbindung läuft direkt zwischen den Handys (WebRTC über den öffentlichen PeerJS-Vermittlungsserver); in manchen Mobilfunk- oder Firmennetzen kommt keine Verbindung zustande.
 
+## Zusammen spielen (ohne Sprachchat)
+- **Schnellchat 💬:** Servus, Passt, Komm her, Hilfe, Prost, Hahaha, Pfuschen wir?, Der Chef kommt!, High Five. Erscheint als Sprechblase über dem Kollegen.
+- **Ping 📍:** „Komm her!“ setzt einen leuchtenden Marker dort, wo man hinschaut – auch durch Wände sichtbar.
+- **High Five ✋:** Beide drücken innerhalb von 3 Sekunden nah beieinander – Konfetti und −15 Stress.
+- **Teamwork-Lohn:** Im Koop gibt es +15 % pro Stromkreis, und beide bekommen den Lohn, egal wer ihn fertig macht.
+- **Mitgehangen, mitgefangen:** Wird einer gefeuert, fliegt der andere gleich mit.
+- Über dem Kollegen steht, welches Werkzeug er gerade hält.
+
 ## Spielgefühl
 - **Effekte:** Bohrstaub, Funken beim Stromschlag, Konfetti bei fertigen Stromkreisen und Abnahmen, Bierschaum, Dampf beim Nervenzusammenbruch, Trümmer bei Unfällen.
 - **Geld-Popups:** Jede Kontobewegung fliegt als +/− am Kontostand vorbei.
 - **Karriere:** Sterne bringen Ränge (Lehrling → Geselle → Partieführer → Meister → Chef vom Ganzen). Jeder Rang erhöht den Lohn pro Auftrag (bis ×1,2). Rang und Urkunde hängen in der Werkstatt.
 - **Fahrt:** Gegenverkehr auf der linken Spur, knappe Ausweichmanöver senken den Stress, eine Fahrt ohne Delle bringt einen Pünktlichkeitsbonus. Motorgeräusch und Sichtfeld passen sich der Geschwindigkeit an. Straßenlaternen, Zebrastreifen und Schilder säumen die Straße.
-- **Einstellungen:** Ton an/aus und Grafikqualität im Pausemenü.
+- **Einstellungen:** Ton an/aus, Grafik Hoch/Mittel/Schnell (Handys starten auf Mittel) und FPS-Anzeige im Pausemenü.
+- **Leistung:** Ausgeschaltete Lampen und Stirnlampe kosten keine Lichtberechnung, Schatten werden nur bei Bedarf neu gerendert, Fenster, Fensterläden, Hecken und Fahrbahnmarkierungen der Fahrt sind instanziert.
 
 ## Regeln
 - Arbeiten unter Spannung, falscher Schutzleiter oder eine angebohrte verdeckte Leitung kosten ein Leben (3, mit Erste-Hilfe-Kasten 4).

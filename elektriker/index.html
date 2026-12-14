@@ -43,6 +43,11 @@ body.drunk #c{filter:blur(var(--blur,1px)) saturate(1.25)}
 #lives i,#deadL i{width:18px;height:16px;display:inline-block;background:#ff4d3d;clip-path:path('M9 16L1.5 8.5A4.3 4.3 0 019 3a4.3 4.3 0 017.5 5.5z')}
 #lives i.x,#deadL i.x{background:#4a4d52}
 body.cut #job,body.cut #tools,body.cut #clock,body.cut #lives,body.cut #stressW,body.cut #snack,body.cut #pfusch,body.cut #lampBtn,body.cut #use,body.cut #joyGhost,body.cut #joy,body.cut #cross,body.cut #tip,body.cut .tb,body.cut #money,body.cut #toast,body.cut #mate{display:none!important}
+ #chatB{display:none;font-size:22px;color:#fff}body.coop #chatB{display:grid}body.drive.coop #chatB{display:grid!important}
+#chat{position:fixed;right:calc(var(--sr) + 10px);top:calc(var(--st) + 62px);z-index:25;display:none;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(20,22,26,.92);padding:8px;border-radius:12px;border:1px solid #3a3f46}
+#chat.show{display:grid}#chat button{pointer-events:auto;background:#2a2e34;border:0;border-radius:8px;color:#fff;padding:6px 4px;min-width:84px;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 12px 'Barlow',sans-serif}
+#chat button b{font-size:22px}#chat button:active{background:#ffc400;color:#111}
+#fps{position:fixed;left:calc(var(--sl) + 8px);bottom:calc(var(--sb) + 4px);z-index:20;font:600 12px monospace;color:#7dff8a;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;pointer-events:none;display:none}
 #cutDark{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 30%,#000 85%);opacity:0;pointer-events:none;z-index:8;transition:opacity .2s}
 #bossSay{position:fixed;left:50%;bottom:16%;transform:translateX(-50%) scale(.6);font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(26px,6vw,54px);color:#fff;-webkit-text-stroke:2px #000;text-shadow:0 4px 0 #b3140a,0 8px 20px rgba(0,0,0,.6);opacity:0;pointer-events:none;z-index:9;white-space:nowrap;letter-spacing:.5px}
 #bossSay.on{animation:yell 1.6s ease-out forwards}
@@ -181,6 +186,7 @@ body.drive #steerL,body.drive #steerR{display:grid;place-items:center}
   <div id="lives" aria-label="Leben"></div>
   <div id="money">0 €</div>
   <button class="tb" id="snack" aria-label="Jause"><svg viewBox="0 0 24 24"><path d="M3 13c0-4 4-7 9-7s9 3 9 7H3zM3 13h18v2a3 3 0 01-3 3H6a3 3 0 01-3-3zM8 9.5h.01M12 8.5h.01M16 9.5h.01"/></svg><small>2</small></button>
+  <button class="tb" id="chatB" aria-label="Schnellchat">💬</button>
   <button class="tb" id="pfusch" aria-label="Pfusch-Modus"><svg viewBox="0 0 24 24"><path d="M5 3l3 5M19 3l-3 5M12 21a7 7 0 01-7-7c0-3.5 3-6 7-6s7 2.5 7 6a7 7 0 01-7 7zM9 13l2 1M15 13l-2 1M9.5 17.5q2.5 1.5 5 0"/></svg><small>Pfusch</small></button>
   <button class="tb on" id="lampBtn" aria-label="Stirnlampe"><svg viewBox="0 0 24 24"><path d="M4 13a8 5 0 0016 0M7 13V10a5 5 0 0110 0v3M12 5V2M18 6l1.5-1.5M6 6L4.5 4.5"/></svg></button>
   <button class="tb" id="pause" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -203,7 +209,7 @@ body.drive #steerL,body.drive #steerR{display:grid;place-items:center}
 
 <div class="ov" id="menu"><div class="card">
   <h2>Pause</h2>
-  <div class="row"><button class="btn" id="resume">Weiter</button><button class="btn g" id="fs">Vollbild</button><button class="btn g" id="q">Grafik: Hoch</button><button class="btn g" id="snd">Ton: An</button><button class="btn g" id="toMenu">Zurück in die Werkstatt</button></div>
+  <div class="row"><button class="btn" id="resume">Weiter</button><button class="btn g" id="fs">Vollbild</button><button class="btn g" id="q">Grafik: Hoch</button><button class="btn g" id="snd">Ton: An</button><button class="btn g" id="fpsB">FPS: aus</button><button class="btn g" id="toMenu">Zurück in die Werkstatt</button></div>
   <p style="margin-top:14px">Linker Daumen laufen, rechter Daumen umsehen. Werkzeug wählen, dann Ziel antippen. Die Stirnlampe oben rechts hilft in fensterlosen Räumen.</p>
   <p>Farben: Braun/Schwarz/Grau = Außenleiter · Blau = Neutralleiter N · Grün-Gelb = Schutzleiter PE</p>
   <p>5 Sicherheitsregeln: Freischalten · Gegen Wiedereinschalten sichern · Spannungsfreiheit feststellen · Erden und kurzschließen · Benachbarte Teile abdecken.</p>
@@ -250,7 +256,7 @@ body.drive #steerL,body.drive #steerR{display:grid;place-items:center}
   <div class="row"><button class="btn" id="mOk" disabled>Weiter</button></div>
 </div></div>
 
-<div id="cutDark"></div><div id="bossSay"></div>
+<div id="fps"></div><div id="chat"></div><div id="cutDark"></div><div id="bossSay"></div>
 <div class="ov" id="fired"><div class="card">
   <div id="firedStamp">GEFEUERT!</div>
   <p id="firedP"></p>

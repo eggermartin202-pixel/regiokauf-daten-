@@ -485,5 +485,39 @@ def bin():
     o=join(p,'Mistkuebel');ground(o);place(o,15.0)
 bin()
 
+# ---------- v5.3: Chef (dick, wuetend) mit separatem Schlagarm ----------
+def chef():
+    OV=mat('Latzhose blau',srgb('#1f3f73'),.75);SH=mat('Hemd kariert',srgb('#c8d2dc'),.7);RF=mat('Haut rot',srgb('#e08a72'),.55);HR=mat('Haar Chef',srgb('#4a3a30'),.85)
+    p=[]
+    for x in (-.15,.15):
+        p.append(cyl(.11,.55,(x,0,.32),OV,'Z',v=18,r2=.12))
+        p.append(box(.18,.32,.12,(x,-.05,.06),BOOT,.04))
+    p.append(sph(.42,(0,-.06,1.05),OV,(1,1.05,1.05),seg=24,ring=14))     # Bauch
+    p.append(sph(.34,(0,.02,1.4),SH,(1.15,.95,.9),seg=24,ring=14))       # Brust
+    p.append(box(.34,.06,.3,(0,-.43,1.12),OV,.04))                         # Latz
+    p.append(box(.12,.02,.08,(0,-.47,1.16),mat('Logo',srgb('#f2c200'),.4),.01))
+    for x in (-.13,.13): p.append(rod((x,-.38,1.27),(x*1.6,-.1,1.62),.025,OV));p.append(cyl(.025,.02,(x,-.47,1.25),STEEL,'Y',v=12))
+    p.append(sph(.1,(-.4,0,1.58),SH))                                       # linke Schulter
+    p.append(rod((-.42,0,1.56),(-.5,-.1,1.25),.085,SH));p.append(rod((-.5,-.1,1.25),(-.38,-.3,1.1),.075,SH))
+    p.append(sph(.075,(-.36,-.33,1.08),RF))                                 # Faust in der Hueft
+    p.append(cyl(.1,.1,(0,0,1.7),RF,'Z',v=16))
+    p.append(sph(.2,(0,-.02,1.88),RF,(1,1,1.05),seg=24,ring=14))            # Kopf
+    p.append(sph(.2,(0,.02,1.9),HR,(1.03,1.02,.6),seg=24,ring=10))         # Haarkranz
+    p.append(sph(.17,(0,-.04,2.0),RF,(1,1,.7)))                             # Glatze
+    for x in (-.2,.2): p.append(sph(.05,(x,0,1.88),RF,(.5,1,1.3)))
+    p.append(sph(.05,(0,-.21,1.86),RF,(1,1,.9)))                            # Knollennase
+    p.append(sph(.07,(-.06,-.2,1.79),HR,(1.3,.5,.45)));p.append(sph(.07,(.06,-.2,1.79),HR,(1.3,.5,.45)))  # Schnauzer
+    for x in (-.075,.075):
+        p.append(sph(.028,(x,-.18,1.92),WHITE));p.append(sph(.014,(x,-.205,1.92),DARK))
+        p.append(box(.09,.02,.022,(x,-.19,1.98),HR,.006,rot=(0,x*4,0)))     # boese Augenbrauen
+    p.append(box(.09,.012,.02,(0,-.195,1.74),mat('Mund',srgb('#8a4a3a'),.6),0))
+    o=join(p,'Chef');ground(o);place(o,16.2)
+    a=[sph(.1,(0,0,0),SH),rod((0,0,0),(0,-.05,-.32),.085,SH),rod((0,-.05,-.32),(0,-.12,-.6),.075,SH),sph(.08,(0,-.13,-.66),RF)]
+    a.append(box(.03,.24,.32,(0,-.18,-.8),mat('Klemmbrett',srgb('#8a6a3a'),.6),.01))
+    a.append(box(.035,.2,.26,(0,-.18,-.82),WHITE,.003))
+    a.append(box(.04,.08,.03,(0,-.18,-.64),STEEL,.005))
+    o=join(a,'Chef_arm');bpy.context.scene.cursor.location=(0,0,0);sel(o);bpy.ops.object.origin_set(type='ORIGIN_CURSOR');place(o,17.0)
+chef()
+
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_apply=True,export_yup=True,export_materials='EXPORT')
 print('OK',OUT,os.path.getsize(OUT))

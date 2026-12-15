@@ -46,7 +46,7 @@ const cam=new T.PerspectiveCamera(70,innerWidth/innerHeight,.03,120);scene.add(c
 const M={
   plaster:new T.MeshStandardMaterial({...texPlaster,roughness:1,normalScale:new T.Vector2(.6,.6)}),
   concrete:new T.MeshStandardMaterial({...texConcrete,roughness:1,normalScale:new T.Vector2(.9,.9)}),
-  ceil:new T.MeshStandardMaterial({...texCeil,roughness:1}),
+  ceil:new T.MeshStandardMaterial({...texCeil,roughness:1,emissive:0x2e2d2a}),
   wood:new T.MeshStandardMaterial({...texWood,roughness:1}),card:new T.MeshStandardMaterial({...texCard,roughness:1}),
   grass:new T.MeshStandardMaterial({...texGrass,roughness:1}),
   white:new T.MeshStandardMaterial({color:0xf2f0ea,roughness:.32}),whiteM:new T.MeshStandardMaterial({color:0xe8e6e0,roughness:.55}),
@@ -71,7 +71,19 @@ const TXL=new T.TextureLoader();
 function photo(mat,name,rep,{col=null,ns=1}={}){const ld=(k,srgb)=>new Promise(res=>TXL.load(`assets/tex/${name}_${k}.jpg`,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());if(srgb)t.encoding=T.sRGBEncoding;res(t)},undefined,()=>res(null)));
   Promise.all([ld('c',1),ld('n'),ld('r')]).then(([c,n,r])=>{if(!c)return;mat.map=c;if(n){mat.normalMap=n;mat.normalScale.set(ns,ns)}if(r)mat.roughnessMap=r;if(col!=null)mat.color.set(col);mat.needsUpdate=true;R.shadowMap.needsUpdate=true})}
 photo(M.plaster,'wall',.5,{col:0xffffff,ns:.8});photo(M.concrete,'floor',.4,{ns:1});
-photo(M.asphalt,'road',1,{ns:1});photo(M.brick,'brick',.45,{col:0xffffff,ns:1.2});
+photo(M.asphalt,'road',1,{ns:1});photo(M.wood,'wood',.9,{col:0xffffff,ns:.8});photo(M.grass,'grass',.5,{col:0x8cc46c,ns:1});
+M.parq=new T.MeshStandardMaterial({...texWood,roughness:1});photo(M.parq,'parq',.5,{col:0xffffff,ns:.6});
+/* Umgebungsverdeckung (AO): weiche Schattenkanten wo Wand auf Boden und Decke trifft – aus einem Verlauf, alles in einem Mesh */
+const AOM=(()=>{const c=document.createElement('canvas');c.width=4;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(0,0,0,.32)');g.addColorStop(.3,'rgba(0,0,0,.11)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,4,64);
+  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})})();
+let AOQ=[];
+function buildAO(){if(!AOQ.length)return;const P=[],U=[];const quad=(a,b,c,d)=>{P.push(...a,...b,...c,...a,...c,...d);U.push(0,0,1,0,1,1,0,0,1,1,0,1)};
+  for(const q of AOQ){const{horiz,line,s0,s1,n,y0,y1,yb,floor,ceil,H}=q,w=.3,h=.28;
+    const P3=(s,o,y)=>horiz?[s,y,line+n*o]:[line+n*o,y,s];
+    if(floor){quad(P3(s0,0,yb+.004),P3(s1,0,yb+.004),P3(s1,w,yb+.004),P3(s0,w,yb+.004));quad(P3(s0,.003,yb),P3(s1,.003,yb),P3(s1,.003,yb+h),P3(s0,.003,yb+h))}
+    if(ceil){const yc=yb+H;quad(P3(s0,0,yc-.004),P3(s1,0,yc-.004),P3(s1,w,yc-.004),P3(s0,w,yc-.004));quad(P3(s0,.003,yc),P3(s1,.003,yc),P3(s1,.003,yc-h),P3(s0,.003,yc-h))}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));
+  const m=new T.Mesh(g,AOM);m.renderOrder=1;world.add(m);AOQ=[]}photo(M.brick,'brick',.45,{col:0xffffff,ns:1.2});
 /* NYM-J Mantel mit Aufdruck (wie auf echten Leitungen, alle 50 cm) */
 function nymTex(txt){const c=document.createElement('canvas');c.width=1024;c.height=64;const x=c.getContext('2d');x.fillStyle='#adb0b1';x.fillRect(0,0,1024,64);
   const r=rng(txt.length*13);for(let i=0;i<1400;i++){const v=r()<.5?255:0;x.fillStyle=`rgba(${v},${v},${v},${.03+r()*.04})`;x.fillRect(r()*1024,r()*64,3+r()*14,1)}
@@ -98,14 +110,18 @@ function plate(w,h,d,r,m){return mesh(new T.ExtrudeGeometry(rrShape(w-.004,h-.00
 
 /* Himmel + Umgebung (bleibt über alle Level) */
 let skyMat,envTex;
-{const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');
- const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#5d93cf');g.addColorStop(.75,'#bcd8ee');g.addColorStop(1,'#e8f0f2');x.fillStyle=g;x.fillRect(0,0,2048,512);
+{const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');let skyT=null;
+ const paint=img=>{
+ if(img){x.drawImage(img,0,0,2048,512)}else{const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#5d93cf');g.addColorStop(.75,'#bcd8ee');g.addColorStop(1,'#e8f0f2');x.fillStyle=g;x.fillRect(0,0,2048,512)}
  x.fillStyle='#6f7a5a';x.fillRect(0,512,2048,512);
- const r=rng(4);x.fillStyle='rgba(255,255,255,.6)';for(let i=0;i<30;i++){const cx=r()*2048,cy=120+r()*240;for(let k=0;k<7;k++){x.beginPath();x.ellipse(cx+k*26,cy+Math.sin(k)*7,46+r()*34,15+r()*9,0,0,7);x.fill()}}
+ const r=rng(4);x.fillStyle='rgba(255,255,255,.6)';if(!img)for(let i=0;i<30;i++){const cx=r()*2048,cy=120+r()*240;for(let k=0;k<7;k++){x.beginPath();x.ellipse(cx+k*26,cy+Math.sin(k)*7,46+r()*34,15+r()*9,0,0,7);x.fill()}}
+ const hz=x.createLinearGradient(0,440,0,512);hz.addColorStop(0,'rgba(200,215,225,0)');hz.addColorStop(1,'rgba(205,215,220,.75)');x.fillStyle=hz;x.fillRect(0,440,2048,72);
  for(let i=0;i<34;i++){const bx=i*62+r()*20,bw=50+r()*50,bh=30+r()*60;x.fillStyle=`hsl(${20+r()*25},${10+r()*14}%,${58+r()*14}%)`;x.fillRect(bx,512-bh,bw,bh);
    x.fillStyle=r()<.5?'#8a4a3a':'#5b5f66';x.beginPath();x.moveTo(bx-4,512-bh);x.lineTo(bx+bw/2,512-bh-18-r()*14);x.lineTo(bx+bw+4,512-bh);x.fill()}
  for(let i=0;i<40;i++){x.fillStyle=`hsl(${95+r()*35},30%,${26+r()*12}%)`;const tx=r()*2048;x.beginPath();x.ellipse(tx,505,16+r()*18,26+r()*24,0,0,7);x.fill()}
- const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
+ if(skyT)skyT.needsUpdate=true};paint(null);
+ const t=skyT=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;
+ {const im=new Image();im.onload=()=>paint(im);im.src='assets/tex/sky.jpg'}
  skyMat=new T.MeshBasicMaterial({map:t,side:T.BackSide,color:new T.Color(1.15,1.15,1.15),fog:false});const sky=new T.Mesh(new T.SphereGeometry(80,48,24),skyMat);scene.add(sky);
  const gr=mesh(scaleUV(new T.PlaneGeometry(160,160),160,160),M.grass,{cast:false});gr.rotation.x=-Math.PI/2;gr.position.y=-.04;scene.add(gr);}
 const hemi=new T.HemisphereLight(0xdfe9ff,0x6b5a48,.36);scene.add(hemi);
@@ -290,30 +306,42 @@ function wallSeg(a,b,t,off,ops,H,ext,inward,yb=0,fl=null){
   const add=(s0,s1,y0,y1,block)=>{if(s1-s0<.005||y1-y0<.005)return;const len=s1-s0,hh=y1-y0,mid=(s0+s1)/2;
     const m=mesh(boxUV(horiz?len:t,hh,horiz?t:len),LV.hub?M.brick:M.plaster);
     if(horiz)m.position.set(a[0]+mid,yb+y0+hh/2,a[1]+off);else m.position.set(a[0]+off,yb+y0+hh/2,a[1]+mid);world.add(m);
+    const line=horiz?a[1]+off:a[0]+off,S0=(horiz?a[0]:a[1])+s0,S1=(horiz?a[0]:a[1])+s1;
+    for(const sg of (inward?[inward]:[1,-1]))AOQ.push({horiz,line:line+sg*t/2,s0:S0,s1:S1,n:sg,yb,H,floor:y0===0,ceil:y1>=H-.001});
     if(block)obstacles.push(horiz?{x0:a[0]+s0,x1:a[0]+s1,z0:a[1]+off-t/2,z1:a[1]+off+t/2,fl}:{x0:a[0]+off-t/2,x1:a[0]+off+t/2,z0:a[1]+s0,z1:a[1]+s1,fl})};
   let cur=0;
   for(const o of (ops||[]).slice().sort((p,q)=>p.at-q.at)){const s0=o.at-o.w/2-start,s1=o.at+o.w/2-start;
     add(cur,s0,0,H,true);if(o.y0>0)add(s0,s1,0,o.y0,true);add(s0,s1,o.y1,H,false);
-    if(o.win)windowAt(horiz,horiz?a[1]+off:a[0]+off,(o.at),o,t,inward,yb);cur=s1}
+    if(o.win)windowAt(horiz,horiz?a[1]+off:a[0]+off,(o.at),o,t,inward,yb);else if(!ext&&LV.service&&o.y0===0)doorFrame(horiz,horiz?a[1]+off:a[0]+off,o,t,yb);cur=s1}
   add(cur,L,0,H,true)}
+function doorFrame(horiz,c,o,t,yb){const g=new T.Group();if(horiz)g.position.set(o.at,yb,c);else{g.position.set(c,yb,o.at);g.rotation.y=Math.PI/2}world.add(g);
+  const fw=.06,d=t+.03,fm=M.whiteM;[-1,1].forEach(s=>{const j=mesh(new T.BoxGeometry(fw,o.y1,d),fm);j.position.set(s*(o.w/2-fw/2+.005),o.y1/2,0);g.add(j)});
+  const hd=mesh(new T.BoxGeometry(o.w+.01,fw,d),fm);hd.position.y=o.y1-fw/2+.005;g.add(hd);
+  const leaf=new T.Group();leaf.position.set(-o.w/2+fw,0,t/2+.01);leaf.rotation.y=-1.45;g.add(leaf);
+  const lw=o.w-fw*2,dl=mesh(new T.BoxGeometry(lw,o.y1-fw-.01,.04),M.white);dl.position.set(lw/2,(o.y1-fw)/2,0);leaf.add(dl);
+  [-1,1].forEach(s=>{const hn=mesh(new T.BoxGeometry(.11,.018,.022),M.steel);hn.position.set(lw-.09,1.05,s*.035);leaf.add(hn)})}
 function windowAt(horiz,c,at,o,t,inward,yb=0){const ww=o.w,hh=o.y1-o.y0,yc=(o.y0+o.y1)/2,g=new T.Group();
   if(horiz)g.position.set(at,yb,c);else{g.position.set(c,yb,at);g.rotation.y=Math.PI/2}world.add(g);
   const fr=.06,fm=M.white;
   [[o.y0+fr/2],[o.y1-fr/2]].forEach(([y])=>{const b=mesh(new T.BoxGeometry(ww,fr,.07),fm);b.position.set(0,y,0);g.add(b)});
   [-ww/2+fr/2,ww/2-fr/2].concat(ww>1.1?[0]:[]).forEach(x=>{const b=mesh(new T.BoxGeometry(fr,hh,.07),fm);b.position.set(x,yc,0);g.add(b)});
   const gl=new T.Mesh(new T.PlaneGeometry(ww-fr*2,hh-fr*2),M.glass);gl.position.y=yc;g.add(gl);
-  const sill=mesh(new T.BoxGeometry(ww+.06,.025,t*.5+.05),M.whiteM);sill.position.set(0,o.y0-.012,(inward||0)*(t*.25+.02));g.add(sill)}
+  const sill=mesh(new T.BoxGeometry(ww+.06,.025,t*.5+.05),M.whiteM);sill.position.set(0,o.y0-.012,(inward||0)*(t*.25+.02));g.add(sill);
+  // Fenstergriff (Dreh-Kipp)
+  const iz=(inward||1)*.045;const hx=ww>1.1?-fr:ww/2-fr;
+  const hb=mesh(new T.BoxGeometry(.03,.07,.012),M.white,{cast:false});hb.position.set(hx,yc,iz);g.add(hb);
+  const hl=mesh(new T.BoxGeometry(.018,.11,.016),M.white,{cast:false});hl.position.set(hx,yc-.05,iz+.012);g.add(hl)}
 
 function holeRects(x0,z0,x1,z1,h){if(!h)return[[x0,z0,x1,z1]];const r=[[x0,z0,x1,h.z0],[x0,h.z1,x1,z1],[x0,h.z0,h.x0,h.z1],[h.x1,h.z0,x1,h.z1]];return r.filter(q=>q[2]-q[0]>.01&&q[3]-q[1]>.01)}
 function slabPlanes(y,up,mat,hole,X0,Z0,X1,Z1){for(const[a,b,c,d]of holeRects(X0,Z0,X1,Z1,hole)){const w=c-a,h=d-b,p=mesh(scaleUV(new T.PlaneGeometry(w,h),w,h),mat,{cast:!up});p.rotation.x=up?-Math.PI/2:Math.PI/2;p.position.set((a+c)/2,y,(b+d)/2);world.add(p)}}
 function buildLevel(i){
-  clearWorld();LV=typeof i==='number'?LEVELS[i]:i;world=new T.Group();scene.add(world);obstacles=[];interactables=[];DV={};lampLights=[];
+  clearWorld();AOQ=[];LV=typeof i==='number'?LEVELS[i]:i;world=new T.Group();scene.add(world);obstacles=[];interactables=[];DV={};lampLights=[];
   const [X0,Z0,X1,Z1]=LV.out,H=LV.H,te=.3,ti=.12;
   const W=X1-X0+te*2,D=Z1-Z0+te*2,cx=(X0+X1)/2,cz=(Z0+Z1)/2;
   const FL=LV.floors||[{ext:LV.ext,walls:LV.walls}],nf=FL.length,st=LV.stair;
   FL.forEach((F,k)=>{const yb=fy(k),fl=nf>1?k:null;
     // Boden/Decke (mit Stiegenloch)
-    slabPlanes(yb+(k?.001:0),true,M.concrete,k>0?st:null,X0-te,Z0-te,X1+te,Z1+te);
+    slabPlanes(yb+(k?.001:0),true,LV.service?M.parq:LV.hub?M.concrete:M.concrete,k>0?st:null,X0-te,Z0-te,X1+te,Z1+te);
     slabPlanes(yb+H,false,M.ceil,k<nf-1?st:null,X0-te,Z0-te,X1+te,Z1+te);
     for(const[a,b,c,d]of holeRects(X0-te,Z0-te,X1+te,Z1+te,k<nf-1?st:null)){const sl=mesh(new T.BoxGeometry(c-a,.25,d-b),M.ceil);sl.position.set((a+c)/2,yb+H+.125,(b+d)/2);world.add(sl)}
     wallSeg([X0-te,Z0],[X1+te,Z0],te,-te/2,F.ext.N,H,true,1,yb,fl);
@@ -339,6 +367,7 @@ function buildLevel(i){
   S.hidG=new T.Group();S.hidG.visible=S.tool==='finder';world.add(S.hidG);S.ladder=null;
   for(const d of LV.dev)buildDevice(d);
   LV.jobs.forEach((j,ci)=>{j.i=ci;j.dev.forEach(id=>DV[id].c=ci)});
+  buildAO();
   if(!LV.hub&&!LV.service)siteDeco();
   world.traverse(o=>{if(o.userData.it)interactables.push(o)});
 }

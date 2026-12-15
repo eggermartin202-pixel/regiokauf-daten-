@@ -39,6 +39,10 @@ Die Neubau-Level enden mit dem Prüfbefund (Isolationsmessung, Schleifenimpedanz
 - **Karriere:** Sterne bringen Ränge (Lehrling → Geselle → Partieführer → Meister → Chef vom Ganzen). Jeder Rang erhöht den Lohn pro Auftrag (bis ×1,2). Rang und Urkunde hängen in der Werkstatt.
 - **Fahrt:** Gegenverkehr auf der linken Spur, knappe Ausweichmanöver senken den Stress, eine Fahrt ohne Delle bringt einen Pünktlichkeitsbonus. Motorgeräusch und Sichtfeld passen sich der Geschwindigkeit an. Straßenlaternen, Zebrastreifen und Schilder säumen die Straße.
 - **Einstellungen:** Ton an/aus, Grafik Hoch/Mittel/Schnell (Handys starten auf Mittel) und FPS-Anzeige im Pausemenü.
+- **Echte Materialien:** Wände, Estrich, Asphalt und die Ziegelmauer der Werkstatt sind Fototexturen (Farbe, Normal- und Rauheitskarte). Die Leitungen sind NYM-J mit Aufdruck („NYM-J 3×1,5 mm² … ÖVE 300/500 V“) und werden mit Nagelschellen befestigt.
+- **Verteiler wie echt:** weißes Gehäuse, Abdeckung mit Ausschnitten pro Hutschiene, Blindabdeckungen auf freien Plätzen, Beschriftungsstreifen, Aufdruck auf jedem Gerät (B16, 40 A 30 mA, 0–I 63 A), Tür mit Rauchglas, Warnaufkleber und Stromlaufplan auf der Innenseite.
+- **Figuren:** Kollege aus organisch verschmolzenen Formen (Metaballs) mit Latzhose, Knieschonern, Werkzeuggurt und Helm. Deine eigene Hand im Montagehandschuh hält jedes Werkzeug.
+- **Ton:** Raumhall (leere Rohbauräume hallen, die Fahrt nicht), Schritte, Bohrhammer mit Schlagwerk, schnappender LS-Hebel, knisternder Stromschlag, raschelnde Kabelrolle, leiser Raumton.
 - **Leistung:** Ausgeschaltete Lampen und Stirnlampe kosten keine Lichtberechnung, Schatten werden nur bei Bedarf neu gerendert, Fenster, Fensterläden, Hecken und Fahrbahnmarkierungen der Fahrt sind instanziert.
 
 ## Regeln
@@ -56,4 +60,5 @@ Hand · Leiter · Leitungssucher · Bohrer · Kabel · Abisolierzange · Schraub
 ## Technik
 - `game.js` – Spiel (three.js r128, prozedurale Gebäude und Texturen, Tageszeit)
 - `assets/props.glb` – Modelle aus Blender (Reiheneinbaugeräte, Schalterprogramm, Wallbox, Wechselrichter, Bewegungsmelder, Außengeräte, Stehleiter, Auto, Transporter mit Dachträger, Bierkisterl, Kaffeemaschine, Pylon, Funkgerät, Kollege, Pensionistin mit Rollator, Radfahrer, Mistkübel, Werkzeuge). Bodenobjekte haben ihren Ursprung am Boden, damit nichts im Boden versinkt; `assets/props.glb.js` ist dieselbe Datei als Base64
+- `assets/tex/` – Fototexturen von [Poly Haven](https://polyhaven.com) (CC0): beige_wall_001, concrete_floor_worn_001, brick_wall_001, asphalt_02. Fehlen sie, nimmt das Spiel automatisch die prozeduralen Texturen
 - `blender/build_assets.py` – erzeugt das GLB neu: `pip install bpy && python3 blender/build_assets.py`

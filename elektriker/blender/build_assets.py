@@ -431,6 +431,11 @@ def fingers(B,palm,base_a,end_a,zs,R,r,side=1):
             a=math.radians(base_a+(end_a-base_a)*t);rr=R*(1-.12*t)
             pts.append((math.cos(a)*rr*side,math.sin(a)*rr,z))
         for i in range(3): B.cap(pts[i],pts[i+1],r*(1-.12*i))
+def hemi(r,loc,m,sc=(1,1,1)):
+    o=sph(r,(0,0,0),m,sc,seg=28,ring=14);bm=bmesh.new();bm.from_mesh(o.data)
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z<-1e-4],context='VERTS');bm.to_mesh(o.data);bm.free();o.location=loc;sel(o);bpy.ops.object.transform_apply(location=True);return o
+def squash(o,sc):
+    o.scale=sc;sel(o);bpy.ops.object.transform_apply(scale=True);return o
 def worker():
     SHIRT=mat('Arbeitsjacke',srgb('#d4651c'),.78);PANTS=mat('Latzhose anthrazit',srgb('#2d333b'),.82)
     KNEE=mat('Knieschutz',srgb('#151618'),.6);HELM=mat('Helm weiss',srgb('#f2f1ec'),.3,coat=.6)
@@ -444,30 +449,31 @@ def worker():
     for x in (-.075,.075): H.cap((x,-.1,1.27),(x*1.3,.0,1.47),.018)  # Traeger
     p.append(H.mesh())
     J=Blob('W_Jacke',SHIRT)
-    J.ball((0,.005,1.24),.2,(1.0,.72,1.2));J.ball((0,0,1.39),.19,(1.22,.76,.7))
+    J.ball((0,.005,1.24),.19,(1.0,.72,1.2));J.ball((0,0,1.39),.18,(1.12,.76,.7))
     for x in (-1,1):
-        J.ball((x*.205,0,1.43),.072)
+        J.ball((x*.19,0,1.43),.068)
         J.cap((x*.215,0,1.42),(x*.255,-.02,1.16),.058);J.cap((x*.255,-.02,1.16),(x*.27,-.085,.97),.047)
     p.append(J.mesh())
     S=Blob('W_Haut',SKIN,.011)
     S.cap((0,0,1.49),(0,-.005,1.58),.052)
-    S.ball((0,-.005,1.675),.1,(.88,1.0,1.17));S.ball((0,-.035,1.615),.072,(1,.95,.85))
-    S.cap((0,-.098,1.685),(0,-.113,1.652),.015)               # Nase
+    S.ball((0,-.005,1.68),.112,(.86,1.0,1.12));S.ball((0,-.03,1.62),.08,(1,.95,.85))
+    S.cap((0,-.105,1.69),(0,-.118,1.662),.013)               # Nase
     for x in (-1,1):
-        S.ball((x*.09,0,1.67),.026,(.45,1,1.35))                # Ohren
+        S.ball((x*.098,0,1.675),.026,(.45,1,1.35))                # Ohren
         S.ball((x*.275,-.1,.92),.042,(.65,1,1.15))             # Hand
         S.cap((x*.255,-.125,.94),(x*.245,-.14,.905),.013)      # Daumen
         for k in range(4): S.cap((x*(.26+.012*k),-.13+.008*k,.89),(x*(.262+.012*k),-.12+.008*k,.85),.011)
     p.append(S.mesh(.5))
-    for x in (-.035,.035):
-        p.append(sph(.011,(x,-.088,1.69),EYE,(1,.6,1),seg=10,ring=6))
-        p.append(box(.03,.008,.008,(x,-.09,1.712),BROW,.003,rot=(0,-x*3,0)))
-    p.append(box(.04,.006,.006,(0,-.093,1.618),mat('Mund',srgb('#8a4a3a'),.6),.002))
+    for x in (-.038,.038):
+        p.append(sph(.015,(x,-.097,1.70),WHITE,(1,.5,.8),seg=12,ring=8));p.append(sph(.0085,(x,-.104,1.70),EYE,(1,.5,1),seg=10,ring=6))
+        p.append(box(.034,.01,.009,(x,-.104,1.727),BROW,.003,rot=(0,-x*3,0)))
+    p.append(box(.046,.008,.007,(0,-.098,1.628),mat('Mund',srgb('#8a4a3a'),.6),.003))
+    p.append(squash(sph(.06,(0,-.04,1.6),mat('Bart',srgb('#5a4332'),.95),seg=14,ring=8),(1.25,.9,.55)))
     # Helm mit Schirm und Ratsche
-    p.append(sph(.128,(0,.005,1.715),HELM,(1,1.12,.82),seg=24,ring=12))
-    p.append(box(.2,.09,.012,(0,-.14,1.69),HELM,.005,rot=(-.12,0,0)))
-    p.append(box(.22,.03,.012,(0,.005,1.79),HELM,.006))
-    p.append(cyl(.13,.012,(0,.005,1.655),DARK,'Z',v=24))
+    p.append(hemi(.125,(0,.005,1.745),HELM,(1,1.12,.95)))
+    p.append(box(.19,.085,.01,(0,-.15,1.75),HELM,.004,rot=(-.18,0,0)))
+    p.append(box(.03,.25,.016,(0,.005,1.86),HELM,.006))
+    p.append(squash(cyl(.124,.014,(0,.005,1.752),DARK,'Z',v=28),(1,1.12,1)))
     # Knieschutz, Reflexstreifen, Schuhe
     for x in (-.1,.1):
         p.append(sph(.06,(x*1.02,-.085,.5),KNEE,(1.1,.55,1.3),seg=14,ring=8))
@@ -475,9 +481,9 @@ def worker():
         p.append(box(.12,.27,.1,(x,-.045,.055),BOOT,.035))
         p.append(box(.125,.285,.025,(x,-.045,.012),DARK,.01))
         p.append(sph(.055,(x,-.15,.06),BOOT,(1.05,1,.85),seg=12,ring=8))
-    for z in (1.13,): p.append(tor(.205,.012,(0,.005,z),REFL,rot=(0,0,0),seg=28))
+    p.append(squash(tor(.188,.011,(0,.005,1.13),REFL,rot=(0,0,0),seg=28),(1,.74,1)))
     # Werkzeuggurt, Tasche, Pruefer, Zollstock
-    p.append(tor(.2,.022,(0,0,.99),mat('Guertel',srgb('#1a1a1a'),.6),rot=(0,0,0),seg=28))
+    p.append(squash(tor(.19,.018,(0,0,.99),mat('Guertel',srgb('#1a1a1a'),.6),rot=(0,0,0),seg=28),(1.02,.74,1)))
     p.append(box(.11,.07,.13,(.17,-.11,.95),mat('Leder',srgb('#6b4426'),.6),.02))
     p.append(cyl(.012,.16,(.2,-.13,1.06),RED,'Z',v=8));p.append(cyl(.01,.12,(.15,-.13,1.04),YEL,'Z',v=8))
     p.append(box(.025,.015,.11,(-.15,-.08,.62),YEL,.003))

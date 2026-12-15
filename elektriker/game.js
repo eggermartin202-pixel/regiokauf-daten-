@@ -70,7 +70,7 @@ M.smoke=new T.MeshStandardMaterial({color:0x2a3036,roughness:.05,metalness:.2,tr
 const TXL=new T.TextureLoader();
 function photo(mat,name,rep,{col=null,ns=1}={}){const ld=(k,srgb)=>new Promise(res=>TXL.load(`assets/tex/${name}_${k}.jpg`,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());if(srgb)t.encoding=T.sRGBEncoding;res(t)},undefined,()=>res(null)));
   Promise.all([ld('c',1),ld('n'),ld('r')]).then(([c,n,r])=>{if(!c)return;mat.map=c;if(n){mat.normalMap=n;mat.normalScale.set(ns,ns)}if(r)mat.roughnessMap=r;if(col!=null)mat.color.set(col);mat.needsUpdate=true;R.shadowMap.needsUpdate=true})}
-photo(M.plaster,'wall',.5,{col:0xffffff,ns:.8});photo(M.ceil,'wall',.6,{col:0xf6f6f4,ns:.4});photo(M.concrete,'floor',.4,{ns:1});
+photo(M.plaster,'wall',.5,{col:0xffffff,ns:.8});photo(M.concrete,'floor',.4,{ns:1});
 photo(M.asphalt,'road',1,{ns:1});photo(M.brick,'brick',.45,{col:0xffffff,ns:1.2});
 /* NYM-J Mantel mit Aufdruck (wie auf echten Leitungen, alle 50 cm) */
 function nymTex(txt){const c=document.createElement('canvas');c.width=1024;c.height=64;const x=c.getContext('2d');x.fillStyle='#adb0b1';x.fillRect(0,0,1024,64);

@@ -32,6 +32,7 @@ TEAL=mat('Geraet petrol',srgb('#11707a'),.42)
 LCD=mat('Display',srgb('#9fb3a0'),.2)
 GLASS=mat('Sichtfenster',srgb('#20262a'),.08)
 CABLE=mat('NYM Mantel',srgb('#a3a5a6'),.55)
+CHROME=mat('Chrom',srgb('#dcdfe2'),.12,1)
 IND=mat('Anzeige',srgb('#d02020'),.4)
 
 def sel(o):
@@ -166,12 +167,18 @@ def driver():
     o=join(p,'W_Schrauber');place(o,1.1)
 driver()
 def stripper():
-    p=[]
+    # Kombizange: Stahlkopf mit Backen, Niete, Schneide, Zweikomponenten-Griffe mit VDE-Fingerschutz
+    p=[box(.03,.011,.03,(0,0,0),STEEL,.003),cyl(.0085,.014,(0,0,0),CHROME,'Y',bev=.002,v=20),cyl(.004,.016,(0,0,0),DARK,'Y',v=12)]
     for s in (-1,1):
-        p.append(box(.018,.012,.12,(s*.014,0,-.06),RED,.004,4,rot=(0,s*.12,0)))
-        p.append(box(.012,.009,.05,(s*.006,0,.025),STEEL,.0015))
-    p.append(cyl(.006,.026,(0,0,.0),STEEL,'Y'))
-    p.append(box(.004,.004,.012,(0,-.006,.045),DARK,0))
+        p.append(box(.0115,.0095,.052,(s*.006,0,.041),STEEL,.0025,rot=(0,-s*.07,0)))
+        for k in range(4): p.append(box(.0015,.0098,.0012,(s*.0012,0,.05+k*.006),DARK,0))
+        p.append(box(.012,.0092,.032,(s*.009,0,-.026),STEEL,.002,rot=(0,s*.18,0)))
+        r=(0,s*.12,0);cx=s*.019
+        p.append(box(.021,.015,.1,(cx,0,-.09),RED,.006,4,rot=r))
+        p.append(box(.009,.0165,.066,(cx+s*.0015,0,-.095),YEL,.004,3,rot=r))
+        p.append(box(.032,.017,.006,(s*.013,0,-.041),RED,.002))
+        p.append(sph(.0108,(s*.031,0,-.139),RED,sc=(1,.7,1)))
+    p.append(box(.0025,.0099,.012,(0,0,.019),DARK,0))
     o=join(p,'W_Zange');place(o,1.2)
 stripper()
 def meter():
@@ -254,17 +261,29 @@ def inverter():
     o=join(p,'Wechselrichter');place(o,2.6)
 inverter()
 def pir():
-    p=[box(.08,.035,.1,(0,-.0175,0),WHITE,.012,5),box(.07,.01,.02,(0,-.036,.035),WHITE2,.004)]
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=.032,location=(0,-.035,-.012),segments=40,ring_count=20);s=bpy.context.active_object;s.scale=(1,.85,1);finish(s,LENS)
-    sel(s);bpy.ops.object.transform_apply(scale=True,rotation=False,location=False)
-    for k in range(6): p.append(box(.062,.002,.0015,(0,-.064+abs(k-2.5)*.002,-.03+k*.0075),LENS,0))
+    # Bewegungsmelder: Wandsockel, Kugelkopf mit facettierter Fresnellinse, Ring, Einstellraedchen
+    p=[box(.08,.03,.1,(0,-.015,0),WHITE,.012,5),box(.066,.012,.03,(0,-.034,.032),WHITE2,.006,4),
+       cyl(.036,.028,(0,-.04,-.012),WHITE,'Y',bev=.006,v=40)]
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.031,location=(0,-.054,-.012),segments=14,ring_count=8);s=bpy.context.active_object;s.scale=(1,.75,1)
+    sel(s);bpy.ops.object.transform_apply(scale=True,rotation=False,location=False);finish(s,LENS,smooth=False)
+    p.append(tor(.032,.0025,(0,-.054,-.012),WHITE2,rot=(math.pi/2,0,0),seg=40))
+    p.append(sph(.0028,(.022,-.043,.032),IND))
+    for x in (-.018,0,.018): p.append(cyl(.0055,.008,(x,-.022,-.052),GREY,'Z',v=16));p.append(box(.0012,.009,.002,(x,-.022,-.057),WHITE,0))
+    p.append(cyl(.0025,.006,(-.03,-.031,.042),STEEL,'Y',v=10));p.append(cyl(.0025,.006,(.03,-.031,.042),STEEL,'Y',v=10))
     o=join(p+[s],'Bewegungsmelder');place(o,3.0)
 pir()
 def ext():
-    p=[box(.09,.045,.1,(0,-.0225,0),LGREY,.01,5),
-       box(.08,.012,.084,(0,-.051,-.004),LGREY,.012,5),
-       cyl(.005,.07,(0,-.05,.04),LGREY,'X',bev=.001),
-       box(.04,.004,.012,(0,-.058,.0),WHITE2,.003)]
+    # Feuchtraum-Steckdose IP44: Sockel, gewoelbter Klappdeckel mit Scharnier, Dichtung, Federlasche, Kabelverschraubung
+    p=[box(.088,.04,.098,(0,-.02,0),LGREY,.01,5),
+       box(.084,.005,.092,(0,-.0425,-.002),RUB,.003),
+       box(.08,.016,.086,(0,-.053,-.004),LGREY,.014,6),
+       box(.066,.006,.07,(0,-.0625,-.006),LGREY,.012,5),
+       cyl(.0065,.074,(0,-.05,.043),LGREY,'X',bev=.001,v=20)]
+    for x in (-.03,0,.03): p.append(cyl(.0062,.01,(x,-.05,.043),LGREY,'X',bev=.001,v=16))
+    p.append(box(.026,.012,.008,(0,-.064,-.048),LGREY,.003))
+    p.append(box(.018,.004,.004,(0,-.071,-.048),GREY,.001))
+    p.append(cyl(.010,.014,(0,-.02,-.055),RUB,'Z',v=18));p.append(cyl(.0115,.006,(0,-.02,-.05),GREY,'Z',v=6))
+    p.append(cyl(.0055,.03,(0,-.02,-.075),CABLE,'Z',v=12))
     o=join(p,'Aussensteckdose');place(o,3.2)
 ext()
 def wlamp():
@@ -333,8 +352,21 @@ def crate():
     o=join(p,'Bierkasten');ground(o);place(o,10.0)
 crate()
 def coffee():
-    p=[box(.26,.3,.38,(0,0,.19),DARK,.02),box(.2,.12,.05,(0,-.12,.33),STEEL,.01),box(.22,.2,.02,(0,-.08,.01),STEEL,.005),
-       cyl(.04,.06,(0,-.1,.27),STEEL,'Z',v=20),cyl(.04,.09,(0,-.1,.065),WHITE,'Z',v=24),box(.08,.005,.04,(.06,-.15,.32),LCD,.002)]
+    # Kaffeevollautomat: Korpus mit Front-Nische, Auslauf, Abtropfschale mit Gitter, Tasse, Wassertank, Bohnendeckel, Display, Tasten
+    TANK=mat('Wassertank',srgb('#9cc3d4'),.08,.0)
+    p=[box(.24,.3,.36,(0,0,.18),DARK,.022,4),box(.25,.24,.012,(0,.02,.355),GREY,.006),
+       box(.17,.012,.2,(0,-.146,.15),GREY,.012,4),
+       box(.13,.07,.05,(0,-.135,.27),STEEL,.012,4),
+       box(.2,.13,.03,(0,-.15,.022),STEEL,.008,3),
+       cyl(.06,.012,(-.045,.03,.364),DARK,'Z',bev=.003,v=32),cyl(.012,.01,(-.045,.03,.374),GREY,'Z',v=16),
+       box(.03,.2,.27,(.135,.03,.175),TANK,.008,3),box(.034,.2,.012,(.135,.03,.31),DARK,.004),
+       box(.09,.006,.035,(0,-.152,.325),LCD,.003)]
+    for k in range(7): p.append(box(.18,.11,.002,(0,-.15,.038),DARK,0)) if k==0 else p.append(box(.004,.115,.003,(-.075+k*.025,-.15,.0385),STEEL,0))
+    for x in (-.012,.012): p.append(cyl(.0055,.022,(x,-.15,.24),CHROME,'Z',v=12))
+    for i in range(6): p.append(cyl(.0075,.006,(-.095+i*.038 if i<3 else .095-(i-3)*.038,-.152,.296),STEEL if i!=2 else IND,'Y',v=16))
+    p.append(cyl(.033,.072,(0,-.155,.073),WHITE,'Z',bev=.004,v=28,r2=.03));p.append(tor(.018,.005,(.037,-.155,.076),WHITE,rot=(math.pi/2,0,0),seg=20))
+    p.append(cyl(.029,.004,(0,-.155,.108),mat('Kaffee',srgb('#3a2214'),.3),'Z',v=24))
+    p.append(rod((.1,-.13,.26),(.12,-.17,.14),.004,CHROME))
     o=join(p,'Kaffeemaschine');ground(o);place(o,10.6)
 coffee()
 def pylon():
@@ -342,15 +374,53 @@ def pylon():
     o=join(p,'Pylon');ground(o);place(o,11.1)
 pylon()
 def radio():
-    p=[box(.3,.13,.17,(0,0,.085),DARK,.012),box(.12,.01,.07,(-.06,-.066,.1),LCD,.003),cyl(.04,.02,(.08,-.066,.1),GREY,'Y',v=24),
-       cyl(.007,.42,(.11,.02,.38),DARK,'Z',v=8),box(.24,.03,.02,(0,0,.19),GREY,.005)]
+    # Baustellenradio mit Ueberrollkaefig, zwei Lautsprechern, Display, Drehreglern und Teleskopantenne
+    CAGE=mat('Kaefig gelb',srgb('#f2b200'),.42,.1)
+    p=[box(.3,.15,.21,(0,0,.135),DARK,.02,4),box(.31,.155,.04,(0,0,.035),RUB,.012)]
+    for x in (-.085,.085):
+        p.append(cyl(.058,.01,(x,-.076,.135),GREY,'Y',bev=.003,v=40));p.append(cyl(.048,.006,(x,-.083,.135),DARK,'Y',v=36))
+        p.append(tor(.05,.003,(x,-.082,.135),GREY,rot=(math.pi/2,0,0),seg=36));p.append(cyl(.014,.006,(x,-.086,.135),GREY,'Y',v=20))
+    p.append(box(.07,.006,.036,(0,-.077,.19),LCD,.004))
+    for z in (.135,.09): p.append(cyl(.012,.014,(0,-.082,z),GREY,'Y',bev=.002,v=24));p.append(box(.002,.004,.008,(0,-.09,z+.006),WHITE,0))
+    for i in range(4): p.append(box(.012,.004,.006,(-.018+i*.012,-.077,.232),GREY,.001))
+    R=.011
+    for x in (-.17,.17):
+        for y in (-.09,.09): p.append(rod((x,y,.02),(x,y,.272),R,CAGE));p.append(sph(R*1.25,(x,y,.272),CAGE));p.append(sph(R*1.25,(x,y,.02),CAGE))
+        p.append(rod((x,-.09,.02),(x,.09,.02),R,CAGE))
+    for y in (-.09,.09): p.append(rod((-.17,y,.272),(.17,y,.272),R,CAGE))
+    p.append(rod((-.17,-.09,.272),(-.17,.09,.272),R,CAGE));p.append(rod((.17,-.09,.272),(.17,.09,.272),R,CAGE))
+    p.append(box(.18,.03,.026,(0,-.09,.272),RUB,.01))
+    p.append(cyl(.008,.02,(.12,.06,.25),GREY,'Z',v=12));p.append(rod((.12,.06,.26),(.15,.1,.58),.0032,CHROME));p.append(sph(.006,(.15,.1,.58),CHROME))
     o=join(p,'Funkgeraet');ground(o);place(o,11.6)
 radio()
+def drum():
+    # Kabeltrommel: zwei Flansche, aufgewickeltes Kabel, Steckdosen-Einsatz, Kurbel und Tragegriff
+    OR=mat('Trommel orange',srgb('#e8661c'),.5)
+    p=[]
+    for x in (-.13,.13): p.append(cyl(.17,.018,(x,0,.2),OR,'X',bev=.006,v=40));p.append(cyl(.06,.022,(x,0,.2),DARK,'X',v=24))
+    p.append(cyl(.12,.24,(0,0,.2),CABLE,'X',v=40))
+    for k in range(9): p.append(tor(.122,.01,(-.112+k*.028,0,.2),CABLE,rot=(0,math.pi/2,0),seg=36))
+    for y in (-1,1): p.append(rod((-.15,y*.12,.02),(-.15,y*.03,.34),.012,DARK));p.append(rod((.15,y*.12,.02),(.15,y*.03,.34),.012,DARK))
+    p.append(rod((-.15,0,.36),(.15,0,.36),.016,RUB))
+    for y in (-.1,.1): p.append(box(.32,.03,.02,(0,y,.01),DARK,.006))
+    p.append(box(.08,.07,.07,(.17,-.07,.2),OR,.012));p.append(cyl(.026,.008,(.214,-.07,.2),WHITE,'X',v=24))
+    p.append(rod((-.145,0,.2),(-.2,.07,.2),.008,STEEL));p.append(cyl(.012,.05,(-.2,.07,.2),RUB,'X',v=14))
+    o=join(p,'Kabeltrommel');ground(o);place(o,12.2)
+drum()
+def toolbox():
+    # Werkzeugkoffer: Korpus, Deckel mit Griff, Metallschliessen, Eckschutz
+    RD=mat('Koffer rot',srgb('#b3261e'),.45)
+    p=[box(.46,.22,.18,(0,0,.09),RD,.015,4),box(.47,.23,.06,(0,0,.21),RD,.02,4),box(.47,.232,.008,(0,0,.18),DARK,.002)]
+    for x in (-.15,.15): p.append(box(.04,.012,.05,(x,-.118,.18),STEEL,.004));p.append(box(.03,.24,.02,(x*1.0,0,.25),DARK,.006))
+    p.append(rod((-.09,0,.25),(-.09,0,.29),.01,DARK));p.append(rod((.09,0,.25),(.09,0,.29),.01,DARK));p.append(rod((-.09,0,.29),(.09,0,.29),.014,RUB))
+    for x in (-.225,.225):
+        for y in (-.105,.105): p.append(box(.03,.03,.03,(x,y,.015),DARK,.008))
+    o=join(p,'Werkzeugkoffer');ground(o);place(o,12.8)
+toolbox()
 
 # ---------- v5.2: detailliertere Fahrzeuge und Figuren (Ursprung am Boden) ----------
 PLATE=mat('Kennzeichen',srgb('#f4f4f0'),.4)
 PLRED=mat('Kennzeichen rot',srgb('#c8102e'),.4)
-CHROME=mat('Chrom',srgb('#dcdfe2'),.12,1)
 def plate(p,y,z,face):
     p.append(box(.52,.02,.12,(0,y,z),PLATE,.008))
     for zz in (z+.045,z-.045): p.append(box(.5,.024,.018,(0,y,zz),PLRED,0))
@@ -412,30 +482,38 @@ def transporter():
     p.append(cyl(.08,.1,(.6,-.95,2.32),mat('Rundumleuchte',srgb('#ff8a00'),.2),'Z',v=20))
     o=join(p,'Transporter');ground(o);place(o,8.0)
 transporter()
+def prof(pts,w,m,bev=.06,seg=4):
+    # Seitenprofil (y,z) als Polygon, in X-Richtung auf Breite w extrudiert
+    bm=bmesh.new();a=[bm.verts.new((-w/2,y,z)) for y,z in pts];b=[bm.verts.new((w/2,y,z)) for y,z in pts]
+    bm.faces.new(a);bm.faces.new(list(reversed(b)))
+    n=len(pts)
+    for i in range(n): j=(i+1)%n;bm.faces.new((a[i],a[j],b[j],b[i]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    me=bpy.data.meshes.new('prof');bm.to_mesh(me);bm.free();o=bpy.data.objects.new('prof',me);bpy.context.collection.objects.link(o)
+    return finish(o,m,bev,seg)
 def car():
-    p=[box(1.78,4.25,.5,(0,0,.55),PAINT,.18,6),
-       box(1.74,1.2,.2,(0,-1.45,.86),PAINT,.12,6,rot=(-.08,0,0)),
-       box(1.72,.9,.2,(0,1.62,.86),PAINT,.12,6,rot=(.06,0,0))]
-    # Kabine aus Saeulen und Glas
-    p.append(box(1.58,2.0,.5,(0,.2,1.08),CARGL,.12,5))
-    p.append(box(1.5,.7,.06,(0,.25,1.36),PAINT,.06,4))
-    p.append(box(1.52,.06,.56,(0,-.88,1.06),CARGL,.04,rot=(-.85,0,0)))
-    p.append(box(1.52,.06,.5,(0,1.22,1.08),CARGL,.04,rot=(.95,0,0)))
-    for x in (-.79,.79):
-        p.append(box(.04,.02,.5,(x,-.15,.6),ANTH,0))
-        p.append(box(.03,.2,.04,(x*1.01,-.35,.72),CHROME,.01))
-        p.append(box(.03,.2,.04,(x*1.01,.75,.72),CHROME,.01))
-        p.append(box(.08,.12,.1,(x*1.08,-.82,.98),PAINT,.03))
-        for y in (-1.38,1.4): p.append(cyl(.4,.05,(x*.99,y,.4),ANTH,'X',v=28))
+    # Kompaktwagen aus Seitenprofilen: Karosserie mit Radlaeufen, Glashaus, Dach, Saeulen, Scheinwerfer, Stossfaenger
+    body=prof([(-2.16,.27),(2.14,.27),(2.18,.5),(2.12,.84),(1.85,.92),(-.95,.92),(-1.95,.83),(-2.17,.66),(-2.21,.42)],1.78,PAINT,.12,5)
+    for y in (-1.38,1.4): c=cyl(.42,2.2,(0,y,.36),None,'X',v=40);cut(body,c)
+    p=[body,prof([(-.95,.9),(1.88,.9),(1.5,1.37),(-.15,1.4)],1.56,CARGL,.05,3),
+       prof([(-.12,1.37),(1.46,1.35),(1.42,1.45),(-.04,1.47)],1.5,PAINT,.04,3)]
+    for x in (-.77,.77):
+        p.append(rod((x,-.95,.92),(x*.97,-.13,1.42),.045,PAINT));p.append(rod((x,1.88,.92),(x*.97,1.45,1.39),.06,PAINT))
+        p.append(rod((x*.985,.6,.92),(x*.97,.62,1.38),.05,PAINT))
+        for y in (-1.38,1.4): p.append(cyl(.41,.36,(x*.94,y,.36),ANTH,'X',v=32))
+        p.append(box(.03,1.6,.1,(x*1.15,.0,.3),ANTH,.03))
+        for y in (-.15,.98): p.append(box(.012,.16,.035,(x*1.165,y,.78),CHROME,.008))
+        for y in (-.42,.6): p.append(box(.004,.01,.52,(x*1.158,y,.6),DARK,0))
+        p.append(box(.06,.2,.12,(x*1.2,-.82,.98),PAINT,.04));p.append(box(.012,.16,.09,(x*1.255,-.82,.98),CARGL,.02))
     for x in (-.8,.8):
         for y in (-1.38,1.4): wheel(p,x,y,.33,.23)
-    p.append(box(1.82,.16,.22,(0,-2.13,.42),ANTH,.06))
-    p.append(box(1.82,.16,.22,(0,2.13,.42),ANTH,.06))
-    p.append(box(.8,.04,.14,(0,-2.14,.66),DARK,.03))
-    for x in (-.6,.6):
-        p.append(box(.36,.05,.11,(x,-2.12,.7),LEDW,.03))
-        p.append(box(.38,.05,.1,(x,2.12,.74),TAIL,.02))
-    plate(p,-2.22,.42,-1);plate(p,2.22,.58,1)
+    p.append(box(1.84,.2,.24,(0,-2.14,.4),ANTH,.08,4));p.append(box(1.84,.2,.24,(0,2.12,.42),ANTH,.08,4))
+    p.append(box(.9,.05,.16,(0,-2.2,.66),DARK,.04))
+    for i in range(3): p.append(box(.84,.06,.012,(0,-2.205,.61+i*.045),GREY,0))
+    for x in (-.62,.62):
+        p.append(box(.38,.08,.13,(x,-2.13,.72),CHROME,.04));p.append(box(.32,.09,.09,(x,-2.14,.72),LEDW,.03))
+        p.append(box(.4,.06,.14,(x,2.14,.76),TAIL,.03));p.append(box(.16,.07,.06,(x*1.1,-2.22,.36),LEDW,.02))
+    plate(p,-2.26,.42,-1);plate(p,2.24,.6,1)
     o=join(p,'Auto');ground(o);place(o,6.0)
 car()
 # ---------- Organische Figuren aus Metaballs ----------

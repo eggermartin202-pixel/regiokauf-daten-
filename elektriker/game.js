@@ -143,11 +143,11 @@ function applyTime(k){const t=TIMES[k]||TIMES.day;sun.intensity=t.sun;sun.color.
 
 /* ================= Blender-Modelle ================= */
 const A={};
-const ASSET_NAMES=['LS','LS_lever','LS_ind','FI','FI_lever','FI_ind','HS','HS_lever','HS_ind','LS3','LS3_lever','LS3_ind','Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel','Chef','Chef_arm','Hand','Baum','Tanne'];
+const ASSET_NAMES=['LS','LS_lever','LS_ind','FI','FI_lever','FI_ind','HS','HS_lever','HS_ind','LS3','LS3_lever','LS3_ind','Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel','Chef','Chef_arm','Hand','Baum','Tanne','Kabeltrommel','Werkzeugkoffer'];
 function prepAssets(root){
   for(const n of ASSET_NAMES){const o=root.getObjectByName(n);if(o)A[n]=o}
   for(const m of ['LS','FI','HS','LS3']){const b=A[m];if(!b)continue;const off=b.position.clone();for(const k of [m,m+'_lever',m+'_ind'])if(A[k])A[k].position.sub(off)}
-  for(const k of ['Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel','Chef','Chef_arm','Hand','Baum','Tanne'])if(A[k])A[k].position.set(0,0,0);
+  for(const k of ['Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel','Chef','Chef_arm','Hand','Baum','Tanne','Kabeltrommel','Werkzeugkoffer'])if(A[k])A[k].position.set(0,0,0);
   for(const k in A){A[k].parent&&A[k].parent.remove(A[k]);A[k].traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.envMapIntensity=.8}}})}
 }
 function inst(name,fallback){const a=A[name];if(a){const c=a.clone(true);return c}return fallback?fallback():new T.Group()}
@@ -455,7 +455,8 @@ function props(kind,L){const [X0,Z0,X1,Z1]=L.out;
     const c=mesh(new T.CylinderGeometry(.15,.15,.2,36),M.cable);c.rotation.x=Math.PI/2;g.add(c);obstacles.push({x0:x-.22,x1:x+.22,z0:z-.15,z1:z+.15})};
   const bench=(x,z,ry)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;world.add(g);const top=mesh(boxUV(1.6,.05,.7),M.wood);top.position.y=.88;g.add(top);
     [[-.74,-.3],[.74,-.3],[-.74,.3],[.74,.3]].forEach(([a,b])=>{const l=mesh(new T.BoxGeometry(.06,.86,.06),M.wood);l.position.set(a,.43,b);g.add(l)});
-    const tb=mesh(new T.BoxGeometry(.48,.22,.24),M.red);tb.position.set(-.45,1.01,0);g.add(tb);
+    const tb=inst('Werkzeugkoffer',()=>{const q=new T.Group();const b=mesh(new T.BoxGeometry(.48,.24,.24),M.red);b.position.y=.12;q.add(b);return q});tb.position.set(-.45,.905,0);tb.rotation.y=.12;g.add(tb);
+    if(A.Kabeltrommel){const kt=inst('Kabeltrommel');kt.position.set(.5,0,-.05);kt.rotation.y=-.5;g.add(kt)}
     if(A.W_Messgeraet){const m=inst('W_Messgeraet');m.position.set(.1,.92,.05);m.rotation.set(-Math.PI/2,0,.4);g.add(m)}
     if(A.W_Bohrer){const m=inst('W_Bohrer');m.position.set(.45,.99,0);m.rotation.set(0,1.2,Math.PI/2);g.add(m)}
     const s=Math.abs(Math.sin(ry))>.5;obstacles.push(s?{x0:x-.4,x1:x+.4,z0:z-.85,z1:z+.85}:{x0:x-.85,x1:x+.85,z0:z-.4,z1:z+.4})};

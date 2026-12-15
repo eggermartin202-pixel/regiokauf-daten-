@@ -43,6 +43,8 @@ Die Neubau-Level enden mit dem Prüfbefund (Isolationsmessung, Schleifenimpedanz
 - **Verteiler wie echt:** weißes Gehäuse, Abdeckung mit Ausschnitten pro Hutschiene, Blindabdeckungen auf freien Plätzen, Beschriftungsstreifen, Aufdruck auf jedem Gerät (B16, 40 A 30 mA, 0–I 63 A), Tür mit Rauchglas, Warnaufkleber und Stromlaufplan auf der Innenseite.
 - **Figuren:** Kollege aus organisch verschmolzenen Formen (Metaballs) mit Latzhose, Knieschonern, Werkzeuggurt und Helm. Deine eigene Hand im Montagehandschuh hält jedes Werkzeug.
 - **Ton:** Raumhall (leere Rohbauräume hallen, die Fahrt nicht), Schritte, Bohrhammer mit Schlagwerk, schnappender LS-Hebel, knisternder Stromschlag, raschelnde Kabelrolle, leiser Raumton.
+- **Aufgeräumte Oberfläche:** Zeit, Stress, Leben und Geld stehen in einer Leiste. Jause, Pfusch, Stirnlampe und Chat liegen klein am rechten Rand. Die Werkzeugleiste zeigt nur Symbole, der Name erscheint kurz beim Wechseln. Die Auftragskarte zeigt nur den nächsten Schritt; antippen klappt die Details auf. Meldungen erscheinen oben statt mitten im Bild. Im Hochformat ordnet sich alles neu.
+- **Mehr Realismus:** FI mit Prüftaste „T“ (einmal pro Auftrag drücken bringt +10 €). Ein gebrauchter Flohmarkt-LS fliegt schon bei normaler Last raus. Verputzte Schlitze sind erst nass-dunkel und trocknen in etwa 20 s. Auf der Baustelle liegen Gipssäcke, Staub und Schuhabdrücke. Steckdosen haben Kinderschutz und Befestigungsschraube.
 - **Leistung:** Ausgeschaltete Lampen und Stirnlampe kosten keine Lichtberechnung, Schatten werden nur bei Bedarf neu gerendert, Fenster, Fensterläden, Hecken und Fahrbahnmarkierungen der Fahrt sind instanziert.
 
 ## Regeln

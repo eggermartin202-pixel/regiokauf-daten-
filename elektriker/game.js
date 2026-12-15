@@ -360,7 +360,8 @@ function siteDeco(){const [X0,Z0,X1,Z1]=LV.out,r=rng(LV.name.length*97+7),nf=(LV
   const corners=[[X0+.38,Z0+.42],[X1-.38,Z0+.42],[X0+.38,Z1-.42],[X1-.38,Z1-.42]].filter(([x,z])=>!near(x,z)&&!inStair(x,z));if(!corners.length)return;
   const [cx,cz]=corners[Math.floor(r()*corners.length)];
   const side=new T.MeshStandardMaterial({color:0xd8cdb4,roughness:.92,map:texCard.map}),top=new T.MeshStandardMaterial({map:labelTex(['PUTZGIPS','Maschinenputz · 30 kg'],256,180,{bg:'#d8cdb4',fg:'#7a2a1e',size:30}),roughness:.9});
-  for(let i=0;i<3;i++){const b=mesh(new T.BoxGeometry(.42,.12,.62),[side,side,top,side,side,side]);b.position.set(cx+(r()-.5)*.06,.06+i*.12,cz+(r()-.5)*.06);b.rotation.y=(r()-.5)*.3;b.scale.set(1,1-.1*r(),1);world.add(b)}
+  const sackG=(()=>{const g=new T.BoxGeometry(.42,.13,.62,8,2,10),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)/.21,z=p.getZ(i)/.31,f=Math.max(.25,1-.75*Math.pow(Math.max(Math.abs(x),Math.abs(z)),3));p.setY(i,p.getY(i)*f);p.setX(i,p.getX(i)*(1+.04*(1-z*z)));}g.computeVertexNormals();return g})();
+  side.color.set(0xe6dcc4);for(let i=0;i<3;i++){const b=mesh(sackG,[side,side,top,side,side,side]);b.position.set(cx+(r()-.5)*.06,.06+i*.12,cz+(r()-.5)*.06);b.rotation.y=(r()-.5)*.3;b.scale.set(1,1-.1*r(),1);world.add(b)}
   const pail=mesh(new T.CylinderGeometry(.15,.13,.3,24,1,true),M.white);pail.position.set(cx+(cx<0?.5:-.5),.15,cz);world.add(pail);
   const mortar=new T.Mesh(new T.CircleGeometry(.14,20),new T.MeshStandardMaterial({color:0xcfc9bc,roughness:1}));mortar.rotation.x=-Math.PI/2;mortar.position.set(pail.position.x,.24,cz);world.add(mortar);
   const fl=nf>1?0:null;obstacles.push({x0:cx-.3,x1:cx+.3,z0:cz-.36,z1:cz+.36,fl},{x0:pail.position.x-.17,x1:pail.position.x+.17,z0:cz-.17,z1:cz+.17,fl})}

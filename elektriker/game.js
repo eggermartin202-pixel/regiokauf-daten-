@@ -1547,7 +1547,10 @@ const tryB64=()=>{const go=()=>{try{const bin=atob(window.PROPS_GLB_B64),u=new U
 const tryPlain=()=>{if(booted)return;const l=new T.GLTFLoader();l.load('assets/props.glb',done,prog_,e=>{console.warn('GLB',e);tryB64()})};
 if(loader&&T.DRACOLoader&&location.protocol!=='file:'){let alive=true;const to=setTimeout(()=>{alive=false;tryPlain()},20000);
   try{const dl=new T.DRACOLoader();dl.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');loader.setDRACOLoader(dl);
-    loader.load('assets/props.draco.glb',g=>{clearTimeout(to);if(alive){done(g);dl.dispose()}},prog_,e=>{console.warn('Draco',e);clearTimeout(to);if(alive){alive=false;tryPlain()}})}catch(e){clearTimeout(to);console.warn('Draco',e);tryPlain()}}
+    const ok=g=>{clearTimeout(to);if(alive){done(g);dl.dispose()}},fail=e=>{console.warn('Draco',e);clearTimeout(to);if(alive){alive=false;tryPlain()}};
+    // Hosts, die keine .glb ausliefern: dieselbe Draco-Datei als Base64-Skript (~1 MB)
+    const viaJs=()=>{const sc=document.createElement('script');sc.src='assets/props.draco.glb.js';sc.onerror=fail;sc.onload=()=>{try{const bin=atob(window.PROPS_DRC_B64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);window.PROPS_DRC_B64=null;loader.parse(u.buffer,'',ok,fail)}catch(e){fail(e)}};document.head.appendChild(sc)};
+    loader.load('assets/props.draco.glb',ok,prog_,e=>{console.warn('Draco-GLB',e);if(alive)viaJs()})}catch(e){clearTimeout(to);console.warn('Draco',e);tryPlain()}}
 else if(loader)(location.protocol==='file:'?tryB64:tryPlain)();
 else boot();
 

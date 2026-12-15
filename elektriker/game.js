@@ -339,8 +339,31 @@ function buildLevel(i){
   S.hidG=new T.Group();S.hidG.visible=S.tool==='finder';world.add(S.hidG);S.ladder=null;
   for(const d of LV.dev)buildDevice(d);
   LV.jobs.forEach((j,ci)=>{j.i=ci;j.dev.forEach(id=>DV[id].c=ci)});
+  if(!LV.hub&&!LV.service)siteDeco();
   world.traverse(o=>{if(o.userData.it)interactables.push(o)});
 }
+
+/* Baustellen-Leben: Staubflecken, Schuhabdrücke im Staub, Gipssäcke in einer freien Ecke */
+const DECO={};
+function decoTex(k){if(DECO[k])return DECO[k];const c=document.createElement('canvas'),x=c.getContext('2d'),r=rng(k.length*31);
+  if(k==='dust'){c.width=c.height=256;for(let i=0;i<90;i++){const px=128+(r()-.5)*170,py=128+(r()-.5)*170,rr=10+r()*46,g=x.createRadialGradient(px,py,0,px,py,rr);g.addColorStop(0,`rgba(235,230,220,${.05+r()*.08})`);g.addColorStop(1,'rgba(235,230,220,0)');x.fillStyle=g;x.fillRect(0,0,256,256)}}
+  else{c.width=64;c.height=160;x.fillStyle='rgba(40,36,32,.5)';const sole=(cy,h,w)=>{x.beginPath();x.ellipse(32,cy,w,h,0,0,7);x.fill()};sole(48,40,22);sole(128,26,18);
+    x.globalCompositeOperation='destination-out';x.fillStyle='#000';for(let y=14;y<154;y+=9)x.fillRect(8,y,48,3)}
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return DECO[k]=new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})}
+function siteDeco(){const [X0,Z0,X1,Z1]=LV.out,r=rng(LV.name.length*97+7),nf=(LV.floors||[0]).length,st=LV.stair;
+  const inStair=(x,z)=>st&&x>st.x0-.3&&x<st.x1+.3&&z>st.z0-.3&&z<st.z1+.3;
+  for(let k=0;k<nf;k++){const y=fy(k)+.004;
+    for(let i=0;i<9;i++){const x=X0+.5+r()*(X1-X0-1),z=Z0+.5+r()*(Z1-Z0-1);if(inStair(x,z))continue;const s=.8+r()*1.6,d=new T.Mesh(new T.PlaneGeometry(s,s),decoTex('dust'));d.rotation.set(-Math.PI/2,0,r()*6);d.position.set(x,y,z);d.renderOrder=1;world.add(d)}
+    for(let t=0;t<3;t++){let x=X0+.6+r()*(X1-X0-1.2),z=Z0+.6+r()*(Z1-Z0-1.2),a=r()*6.28;for(let s=0;s<8;s++){x+=Math.sin(a)*.34;z+=Math.cos(a)*.34;a+=(r()-.5)*.5;if(x<X0+.2||x>X1-.2||z<Z0+.2||z>Z1-.2||inStair(x,z))break;
+        const f=new T.Mesh(new T.PlaneGeometry(.11,.28),decoTex('boot'));f.rotation.set(-Math.PI/2,0,a+Math.PI);const sd=(s%2?1:-1)*.07;f.position.set(x+Math.cos(a)*sd,y+.001,z-Math.sin(a)*sd);f.renderOrder=2;world.add(f)}}}
+  const near=(x,z)=>Object.values(DV).some(d=>!d.fl&&Math.hypot(d.g.position.x-x,d.g.position.z-z)<1.1)||(LV.panel&&Math.hypot(LV.panel.p[0]-x,LV.panel.p[2]-z)<1.2)||obstacles.some(o=>!o.fl&&x>o.x0-.5&&x<o.x1+.5&&z>o.z0-.5&&z<o.z1+.5&&(o.x1-o.x0<1&&o.z1-o.z0<1));
+  const corners=[[X0+.38,Z0+.42],[X1-.38,Z0+.42],[X0+.38,Z1-.42],[X1-.38,Z1-.42]].filter(([x,z])=>!near(x,z)&&!inStair(x,z));if(!corners.length)return;
+  const [cx,cz]=corners[Math.floor(r()*corners.length)];
+  const side=new T.MeshStandardMaterial({color:0xd8cdb4,roughness:.92,map:texCard.map}),top=new T.MeshStandardMaterial({map:labelTex(['PUTZGIPS','Maschinenputz · 30 kg'],256,180,{bg:'#d8cdb4',fg:'#7a2a1e',size:30}),roughness:.9});
+  for(let i=0;i<3;i++){const b=mesh(new T.BoxGeometry(.42,.12,.62),[side,side,top,side,side,side]);b.position.set(cx+(r()-.5)*.06,.06+i*.12,cz+(r()-.5)*.06);b.rotation.y=(r()-.5)*.3;b.scale.set(1,1-.1*r(),1);world.add(b)}
+  const pail=mesh(new T.CylinderGeometry(.15,.13,.3,24,1,true),M.white);pail.position.set(cx+(cx<0?.5:-.5),.15,cz);world.add(pail);
+  const mortar=new T.Mesh(new T.CircleGeometry(.14,20),new T.MeshStandardMaterial({color:0xcfc9bc,roughness:1}));mortar.rotation.x=-Math.PI/2;mortar.position.set(pail.position.x,.24,cz);world.add(mortar);
+  const fl=nf>1?0:null;obstacles.push({x0:cx-.3,x1:cx+.3,z0:cz-.36,z1:cz+.36,fl},{x0:pail.position.x-.17,x1:pail.position.x+.17,z0:cz-.17,z1:cz+.17,fl})}
 
 /* Requisiten */
 function hitBox(w,h,d,it,y){const m=new T.Mesh(new T.BoxGeometry(w,h,d),M.hit);m.position.y=y;m.userData.it=it;return m}
@@ -450,6 +473,7 @@ function buildMods(){const g=S.modsG;while(g.children.length)g.remove(g.children
     const lt=new T.Mesh(new T.PlaneGeometry(te*TE-.001,.011),new T.MeshStandardMaterial({map:labelTex([lbl],128,40,{size:lbl.length>6?17:22}),roughness:.7}));lt.position.set(0,.035,.049);mg.add(lt);
     const pr=new T.Mesh(new T.PlaneGeometry(te*TE-.002,.013),modPrint(m));pr.position.set(0,-.016,.0716);mg.add(pr);
     const h=new T.Mesh(new T.BoxGeometry(Math.max(te*TE,.03),.11,.09),M.hit);h.position.z=.045;h.userData.it={type:'mod',i};mg.add(h);
+    if(m.k==='FI'){const tb=new T.Mesh(new T.BoxGeometry(.022,.022,.012),M.hit);tb.position.set(te*TE/2-.012,-.012,.0925);tb.userData.it={type:'fitest',i};mg.add(tb)}
     m.o={g:mg,lv,ind,base};setLever(m)});
   for(let r=0;r<LV.panel.rows;r++){const used=new Array(12).fill(0);S.mods.filter(m=>m.row===r).forEach(m=>{for(let k=0;k<PARTS[m.p].te;k++)used[m.slot+k]=1});
     for(let a=0;a<12;a++){if(used[a])continue;let b=a;while(b+1<12&&!used[b+1])b++;const n=b-a+1,bl=mesh(new T.BoxGeometry(n*TE-.0008,.046,.004),M.panelW,{cast:false});bl.position.set(-.1056+(a+n/2)*TE,rowY(r),.1615);g.add(bl);a=b}}
@@ -767,6 +791,11 @@ function die(why,tip){if(S.dying)return;$('#toast').className='';addStress(30);i
     $('#deadB').textContent=over?'Level neu starten':'Wieder aufstehen';ov('#dead',true)},1700)}
 $('#deadB').onclick=()=>{$('#flash').style.opacity=0;ov('#dead',false);if(S.lives<=0){S.dying=null;paused=false;return fireScene('dead')}
   S.dying={t:1,up:0};paused=true;setTimeout(()=>{S.dying=null;paused=document.querySelector('.ov.show')!==null},900)};
+/* FI-Prüftaste „T“: löst den FI mechanisch aus – so wie man es zweimal im Jahr machen soll */
+function fiTest(i){const m=S.mods[i];if(!m)return;if(!m.on)return toast('Der FI ist schon aus. Erst einschalten, dann die Prüftaste T drücken.');
+  m.on=false;setLever(m);sfx.click();tone(70,.12,'sine',.12,.03);buzz([30,20,30]);shake=.12;updLamps();
+  if(!S.fiTested){S.fiTested=true;S.bonus+=10;S.money+=10;money();toast('Prüftaste T gedrückt – der FI hat sofort ausgelöst ✓ Mechanik in Ordnung. +10 € (Dem Kunden sagen: 2× im Jahr drücken!)','good')}
+  else toast('FI per Prüftaste ausgelöst. Wieder einschalten nicht vergessen.');refresh();svcCheck()}
 function toggleMod(i){const m=S.mods[i];m.on=!m.on;setLever(m);sfx.click();buzz(15);
   if(m.on)checkFaults(m);updLamps();if(!m.on&&m.k!=='FI')toast(`${modName(m)} aus – gegen Wiedereinschalten sichern ✓`);refresh();svcCheck()}
 function checkFaults(trig){for(const j of LV.jobs){if(!circLive(j.i))continue;for(const id of j.dev){const d=DV[id];if(d.stage===3&&chainCabled(d)&&evalDev(d)==='fault'){
@@ -777,8 +806,10 @@ function checkFaults(trig){for(const j of LV.jobs){if(!circLive(j.i))continue;fo
     else toast('Klack! Der FI löst sofort wieder aus. Alle LS aus, FI ein, dann LS einzeln zuschalten.','bad');refresh();return}
   refresh();setTimeout(()=>die(faultMsg(d),'Grün-Gelb gehört immer auf PE (⏚), Blau auf N. Der FI hat danach ausgelöst – aber zu spät für dich. Sicherung aus, neu anklemmen.'),250);return}}}}
 function svcCheck(){const t=tk();if(!t||t.type!=='npe')return;const d=DV[t.dev];if(!d.fault&&circLive(d.c)&&S.mods.every(m=>!(m.k==='HS'||m.k==='FI'||m.c!=null)||m.on))completeTicket('FI hält ✓ – alle Stromkreise wieder in Betrieb.')}
-function interact(obj){if(MODE==='level'&&S.wait)return toast('👷 Moment – der Baustellenstand vom Chef wird noch übertragen.');if(S.busy)return;const it=obj.userData.it;
+let USEK=0;
+function interact(obj){USEK=1;if(MODE==='level'&&S.wait)return toast('👷 Moment – der Baustellenstand vom Chef wird noch übertragen.');if(S.busy)return;const it=obj.userData.it;
   if(it.type==='hub')return hubAction(it.a);if(it.type==='beer')return drinkBeer();
+  if(it.type==='fitest')return fiTest(it.i);
   if(it.type==='mod'){if(S.tool==='meter'&&measurable())return meter();return toggleMod(it.i)}
   if(it.type==='panel'){if(!S.built){if(S.tool!=='hand')return toast('Mit „Hand“ den Verteiler öffnen.');return openFB()}if(S.tool==='meter')return meter();return toast('Hebel direkt antippen zum Schalten.')}
   if(it.type==='dev')return devAction(DV[it.id])}
@@ -809,7 +840,8 @@ function devAction(d){const t=S.tool,mine=d.c===S.job;
     if(!reachOk(d))return toast(ladderAt(d)?'Erst auf die Leiter steigen.':'Zu hoch – mit „Leiter“ eine Stehleiter darunter stellen.');if(devLive(d))return shock();
     if(d.loose){d.loose=false;sfx.screw();buzz(20);toast('Durchgangsklemme war locker – Ader nachgezogen ✓','good');return refresh()}
     return openWire(d)}}
-function pressSwitch(d){d.on=!d.on;updRocker(d);sfx.click();const j=LV.jobs[d.c];const was=j.lamps.some(id=>DV[id].lit);updLamps();const on=j.lamps.every(id=>DV[id].lit);
+function pressSwitch(d){d.on=!d.on;{const ls=lsOf(d.c);if(d.on&&ls&&ls.on&&ls.p==='BG'&&!ls.tripped&&Math.random()<.6){ls.tripped=1;ls.on=false;setLever(ls);setTimeout(()=>{sfx.click();tone(90,.15,'square',.08)},120);S.stress=Math.min(100,(S.stress||0)+8);
+    setTimeout(()=>toast(`Klack! Der Flohmarkt-LS F${d.c+1} fliegt schon bei normaler Last – Bimetall ausgeleiert. Wieder einschalten und hoffen …`,'bad'),300)}}updRocker(d);sfx.click();const j=LV.jobs[d.c];const was=j.lamps.some(id=>DV[id].lit);updLamps();const on=j.lamps.every(id=>DV[id].lit);
   if(!circLive(j.i))return toast('Kein Strom: Hauptschalter, FI und LS prüfen.');
   const b=j.sw.map(id=>DV[id]).find(x=>x.stage===3&&evalDev(x)==='bad');if(b){b.fault=true;addStress(8);S.svcTried=true;refresh();return toast(badMsg(b),'bad')}
   if(j.lamps.some(id=>{const x=DV[id];return x.stage===3&&evalDev(x)==='fault'}))return toast('Leuchte bleibt dunkel – Klemmung prüfen.','bad');
@@ -835,7 +867,8 @@ function test(d){sfx.beep();const scr=VM.tester&&VM.tester.screen&&VM.tester.scr
   if(!d.tested){d.tested=true;if(e==='swap'){S.pen+=20;S.notes.push(`${d.label}: L/N vertauscht`);toast('230 V – aber L und N vertauscht. −20 €','bad')}else toast('230 V zwischen L und N · PE in Ordnung ✓','good')}
   const j=job();if(j.dev.every(id=>DV[id].tested))complete(`${j.n}: alle Steckdosen geprüft ✓`);else refresh()}
 function payFor(j){return{herd:260,wallbox:380,inverter:340,pir:240,kreuz:300}[j.type]||(j.type==='wechsel'?200+60*j.lamps.length:j.type==='licht'?90+50*j.lamps.length:70+50*j.dev.length)}
-function plaster(j){j.dev.forEach(id=>{const c=DV[id].cab;if(!c)return;c.m.material=M.patch;c.m.scale.set(1,1,1);c.clips.forEach(([,k])=>k.visible=false)})}
+function plaster(j){j.dev.forEach(id=>{const c=DV[id].cab;if(!c)return;const wm=M.patch.clone(),wet=new T.Color(0x8f8a82),dry=M.patch.color.clone();wm.color.copy(wet);wm.roughness=.55;c.m.material=wm;c.m.scale.set(1,1,1);c.clips.forEach(([,k])=>k.visible=false);
+  anims.push({t:0,dur:18,f(k){wm.color.copy(wet).lerp(dry,k*k*(3-2*k));wm.roughness=.55+.45*k}})})}
 function complete(msg){if(LV.service)return completeTicket(msg);const j=job(),pay=Math.round(payFor(j)*rank()[2]*(COOP.on?TEAM:1));confetti(60);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);const pl=j.dev.some(id=>DV[id].cab);
   toast(`${msg}  ·  +${pay} €`+(pl?' · Schlitze verputzt':''),'good');setTimeout(()=>plaster(j),900);S.job++;S.onBy=null;
   if(!job()){S.phase='iso';setTimeout(()=>toast('Alle Stromkreise fertig – jetzt der Prüfbefund.'),3200)}refresh()}
@@ -974,7 +1007,7 @@ $('#endMenu').onclick=()=>{ov('#end',false);enterHub()};
 /* ================= Level starten ================= */
 function headOn(on){head.visible=!!on;head.intensity=on?(UP('lamp')?2.6:1.4):0;head.distance=UP('lamp')?22:14;head.angle=UP('lamp')?.62:.55;$('#lampBtn').classList.toggle('on',on)}
 function startLevel(i,o={}){const keepMoney=prog.money||0;endCut();MODE='level';clearDrive();room(.24,.05);
-  Object.assign(S,{firing:false,caught:0,fireWarn:0,lv:i,job:0,tk:0,phase:'jobs',money:keepMoney,pen:0,bonus:0,earned:0,lives:maxLives(),deaths:0,t:0,dying:null,parts:0,notes:[],busy:false,cableM:0,onBy:null,target:null,tool:S.tool||'hand',
+  Object.assign(S,{fiTested:false,firing:false,caught:0,fireWarn:0,lv:i,job:0,tk:0,phase:'jobs',money:keepMoney,pen:0,bonus:0,earned:0,lives:maxLives(),deaths:0,t:0,dying:null,parts:0,notes:[],busy:false,cableM:0,onBy:null,target:null,tool:S.tool||'hand',
     pirNear:false,svcFound:false,svcCirc:null,svcSeen:false,svcTried:false,trips:0,done:false,
     stress:clamp((o.stress!=null?o.stress:10)-(S.coffee?20:0),0,100),coffee:0,snacks:UP('box')?4:2,pf:false,pfusch:[],beers:0,drunk:Math.min(S.drunk||0,30),melt:false,fb:false});S.t=o.t||0;
   cableCount=0;anims.length=0;buildLevel(i);
@@ -1348,7 +1381,7 @@ function pick(nx,ny){ray.setFromCamera({x:nx,y:ny},cam);const h=ray.intersectObj
 function tapAt(x,y){const o=pick(x/innerWidth*2-1,-(y/innerHeight)*2+1);if(o)interact(o)}
 function useCenter(){if(paused||MODE==='drive')return;ac();const o=pick(0,0);if(o)interact(o)}
 $('#use').addEventListener('click',useCenter);
-function describe(o){const it=o.userData.it;if(it.type==='hub')return HUBN[it.a];if(it.type==='beer')return'Bierkisterl vom Kunden';if(it.type==='mod'){const m=S.mods[it.i];return`${modName(m)} · ${m.on?'EIN':'AUS'}`}
+function describe(o){const it=o.userData.it;if(it.type==='hub')return HUBN[it.a];if(it.type==='beer')return'Bierkisterl vom Kunden';if(it.type==='fitest')return'FI-Prüftaste T';if(it.type==='mod'){const m=S.mods[it.i];return`${modName(m)} · ${m.on?'EIN':'AUS'}`}
   if(it.type==='panel')return S.built?'Verteiler':'Verteiler (leer)';const d=DV[it.id];return`${d.label} · ${LV.service?'in Betrieb':d.stage===-1&&d.scanned?'geprüft':['markiert','leer','Kabel','abisoliert','montiert'][d.stage+1]}`}
 function openMenu(){if($('#start').classList.contains('show')||document.querySelector('.ov.show'))return;ov('#menu',true)}
 $('#pause').onclick=openMenu;$('#resume').onclick=()=>ov('#menu',false);$('#toMenu').onclick=()=>{ov('#menu',false);enterHub()};
@@ -1393,7 +1426,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
   let fall=0;if(S.dying){S.dying.t+=dt*(S.dying.up!=null?-1.2:1.3);S.dying.t=clamp(S.dying.t,0,1);const k=S.dying.t;fall=k<1?1-Math.pow(1-k,3):1;if(S.dying.up!=null&&k<=0)fall=0}
   P.lift+=((LV&&onLadder()?1:0)-P.lift)*Math.min(1,dt*5);
   cam.position.set(P.x+sh,P.y+1.64+P.lift*.72+bob-fall*1.32,P.z+sh);cam.rotation.set(P.pitch+sh+fall*.5+Math.sin(clock*1.7)*.02*dk,P.yaw,Math.sin(P.bob)*.004+fall*1.35+Math.sin(clock*1.1)*.06*dk,'YXZ');
-  for(const k in VM){const v=VM[k];if(v.visible){const b=v.userData.base;v.position.set(b.x+Math.sin(P.bob)*.006,b.y+bob*.6+Math.sin(clock*1.6)*.003,b.z)}}
+  for(const k in VM){const v=VM[k];if(v.visible){const b=v.userData.base;const u=Math.sin(Math.min(1,USEK)*Math.PI);v.position.set(b.x+Math.sin(P.bob)*.006-u*.012,b.y+bob*.6+Math.sin(clock*1.6)*.003+u*.018,b.z-u*.06)}}USEK=Math.max(0,USEK-dt*4.5);
   for(let i=anims.length-1;i>=0;i--){const a=anims[i];a.t+=dt;const k=Math.min(1,a.t/a.dur);a.f(k,dt);if(k>=1)anims.splice(i,1)}
   if(S.target&&S.ladder&&S.target===S.ladder.g&&!paused){marker.visible=true;marker.position.set(S.ladder.x,fy(S.ladder.fl)+1.2+Math.sin(clock*4)*.03,S.ladder.z);marker.rotation.set(Math.PI,clock*2,0)}
   else if(S.target&&!paused&&LV){marker.visible=true;const tp=new V3().setFromMatrixPosition(S.target.matrixWorld);const d=Object.values(DV).find(x=>x.g===S.target);

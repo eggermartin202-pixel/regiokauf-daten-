@@ -123,6 +123,9 @@ def frame(name,w,h,holes,x):
             for s in (-1,1):
                 parts.append(cyl(.0024,.0006,(hx+s*.0095,-.0043,0),DARK,'Y',v=20))
                 parts.append(box(.009,.004,.0035,(hx,-.0062,s*.0232),STEEL,.0004))
+                parts.append(cyl(.0015,.0004,(hx+s*.0095,-.0048,0),GREY,'Y',v=12))      # Kinderschutz-Schieber
+            parts.append(cyl(.0034,.0012,(hx,-.0047,-.016),STEEL,'Y',v=16))          # Befestigungsschraube
+            parts.append(box(.0052,.0007,.0008,(hx,-.0054,-.016),DARK,0))
     o=join(parts,name);place(o,x);return o
 frame('Steckdose',.08,.08,[(0,'round')],x=0)
 frame('Steckdose2',.151,.08,[(-.0355,'round'),(.0355,'round')],x=.2)

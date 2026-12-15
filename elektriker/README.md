@@ -47,6 +47,8 @@ Die Neubau-Level enden mit dem Prüfbefund (Isolationsmessung, Schleifenimpedanz
 - **Mehr Realismus:** FI mit Prüftaste „T“ (einmal pro Auftrag drücken bringt +10 €). Ein gebrauchter Flohmarkt-LS fliegt schon bei normaler Last raus. Verputzte Schlitze sind erst nass-dunkel und trocknen in etwa 20 s. Auf der Baustelle liegen Gipssäcke, Staub und Schuhabdrücke. Steckdosen haben Kinderschutz und Befestigungsschraube.
 - **Räume wirken echter:** weiche Schattenkanten, wo Wand auf Boden und Decke trifft, ein echter Wolkenhimmel, Parkett und Türzargen im fertigen Haus, Fenstergriffe, Werkbank und Kisten aus Sperrholz.
 - **Blick nach draußen:** Um jede Baustelle stehen echte 3D-Nachbarhäuser mit Fenstern, Fensterläden und Kaminen, dazu eine Straße mit Gehsteig, geparkte Autos, Bäume und ein Gartenzaun. Durch sonnige Fenster fallen sichtbare Lichtbahnen mit schwebendem Staub.
+- **Draußen und oben:** Ziegeldächer als Fototextur (rot und anthrazit), Fassaden mit echter Putzstruktur, im Rohbau eine Betondecke statt glatter Farbe.
+- **Leiter und Bierkisterl:** Stehleiter mit C-Profil, Antirutsch-Rillen, Stufenkappen, Gelenken, Spreizgurten und Werkzeugablage. Bierkisterl mit Rippen und Grifföffnungen, Flaschen mit Schulter, Etikett und Halsschleife.
 - **Werkzeuge im Detail:** VDE-Schraubendreher mit Softgrip-Einlagen, zweipoliger Prüfer mit LED-Skala, Messgerät im Gummi-Holster mit Display, Akku-Bohrhammer mit Ladeanzeige, Lüftungsschlitzen und Gürtelclip (Fantasiemarke „VOLTA“), Kabelring mit NYM-Aufdruck.
 - **Leistung:** Ausgeschaltete Lampen und Stirnlampe kosten keine Lichtberechnung, Schatten werden nur bei Bedarf neu gerendert, Fenster, Fensterläden, Hecken und Fahrbahnmarkierungen der Fahrt sind instanziert.
 
@@ -65,5 +67,5 @@ Hand · Leiter · Leitungssucher · Bohrer · Kabel · Abisolierzange · Schraub
 ## Technik
 - `game.js` – Spiel (three.js r128, prozedurale Gebäude und Texturen, Tageszeit)
 - `assets/props.glb` – Modelle aus Blender (Reiheneinbaugeräte, Schalterprogramm, Wallbox, Wechselrichter, Bewegungsmelder, Außengeräte, Stehleiter, Auto, Transporter mit Dachträger, Bierkisterl, Kaffeemaschine, Pylon, Funkgerät, Kollege, Pensionistin mit Rollator, Radfahrer, Mistkübel, Werkzeuge). Bodenobjekte haben ihren Ursprung am Boden, damit nichts im Boden versinkt; `assets/props.glb.js` ist dieselbe Datei als Base64
-- `assets/tex/` – Fototexturen von [Poly Haven](https://polyhaven.com) (CC0): beige_wall_001, concrete_floor_worn_001, brick_wall_001, asphalt_02, plywood, sparse_grass, laminate_floor_02 sowie der Himmel kloofendal_48d_partly_cloudy_puresky. Fehlen sie, nimmt das Spiel automatisch die prozeduralen Texturen
+- `assets/tex/` – Fototexturen von [Poly Haven](https://polyhaven.com) (CC0): beige_wall_001, concrete_floor_worn_001, brick_wall_001, asphalt_02, plywood, sparse_grass, laminate_floor_02, clay_roof_tiles_02 sowie der Himmel kloofendal_48d_partly_cloudy_puresky. Fehlen sie, nimmt das Spiel automatisch die prozeduralen Texturen
 - `blender/build_assets.py` – erzeugt das GLB neu: `pip install bpy && python3 blender/build_assets.py`

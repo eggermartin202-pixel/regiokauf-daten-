@@ -283,14 +283,24 @@ def finder():
     o=join(p,'W_Sucher');place(o,1.75)
 finder()
 def ladder():
+    BLUE2=mat('Leiter Kappe',srgb('#1f4fa0'),.5)
     p=[]
     for s in (-1,1):
-        for x in (-.21,.21): p.append(box(.045,.03,.86,(x,s*.1,.42),ALU,.004,rot=(s*.24,0,0)))
-        for x in (-.21,.21): p.append(box(.05,.05,.03,(x,s*.2,.015),RUB,.006))
+        for x in (-.21,.21):
+            p.append(box(.045,.03,.86,(x,s*.1,.42),ALU,.004,rot=(s*.24,0,0)))
+            p.append(box(.012,.034,.84,(x+(.018 if x>0 else -.018),s*.1,.42),ALU,.002,rot=(s*.24,0,0)))   # C-Profil-Kante
+            p.append(box(.06,.07,.035,(x,s*.205,.018),RUB,.008))                                              # Gummifuss
+            p.append(cyl(.012,.06,(x,s*.012,.83),DARK,'X',v=14))                                               # Gelenk
+    for x in (-.2,.2): p.append(box(.012,.25,.008,(x,.0,.32),mat('Spreizgurt',srgb('#202020'),.8),.002))   # Spreizsicherung
     for k in range(3):
-        z=.2+k*.21;p.append(box(.42,.09,.022,(0,-.2+z/.82*.19,z),ALU,.003))
-    p.append(box(.46,.3,.04,(0,0,.82),ORANGE,.008))
-    p.append(box(.36,.01,.004,(0,.12,.5),ALU,0))
+        z=.2+k*.21;y=-.2+z/.82*.19
+        p.append(box(.42,.09,.022,(0,y,z),ALU,.003))
+        for r in range(5): p.append(box(.40,.006,.004,(0,y-.034+r*.017,z+.012),ALU,0))                      # Antirutsch-Rillen
+        for x in (-.21,.21): p.append(box(.018,.1,.03,(x,y,z),BLUE2,.004))                                   # Stufenkappen
+    p.append(box(.46,.3,.045,(0,0,.82),ORANGE,.008))
+    for i in range(3):
+        for j in range(2): p.append(cyl(.012,.05,(-.1+i*.1,-.05+j*.1,.82),DARK,'Z',v=12))                 # Werkzeugablage-Loecher
+    p.append(box(.12,.01,.025,(0,-.15,.80),DARK,.003))
     o=join(p,'Stehleiter');ground(o);place(o,4.0)
 ladder()
 
@@ -305,14 +315,21 @@ WORK=mat('Arbeitshose',srgb('#24406e'),.8)
 SKIN=mat('Haut',srgb('#d9a383'),.6)
 BOOT=mat('Arbeitsschuh',srgb('#3a2c22'),.7)
 def crate():
+    LBL=mat('Etikett',srgb('#e9d9a8'),.6);LBL2=mat('Etikett rot',srgb('#b0261c'),.5)
     p=[box(.4,.3,.04,(0,0,.02),GREEN,.006)]
     for s in (-1,1):
         p.append(box(.4,.02,.27,(0,s*.14,.15),GREEN,.006));p.append(box(.02,.3,.27,(s*.19,0,.15),GREEN,.006))
-    p.append(box(.12,.03,.04,(0,-.15,.24),DARK,.01))
+        p.append(box(.13,.025,.035,(0,s*.142,.23),DARK,.01))                                  # Grifföffnung
+        for z in (.07,.13,.19): p.append(box(.36,.024,.008,(0,s*.142,z),GREEN,.002))          # Rippen
     for i in range(4):
         for j in range(3):
             x,y=-.135+i*.09,-.09+j*.09
-            p.append(cyl(.03,.2,(x,y,.14),BOTTLE,'Z',v=20));p.append(cyl(.014,.06,(x,y,.26),BOTTLE,'Z',v=14,r2=.012));p.append(cyl(.015,.01,(x,y,.295),CAP,'Z',v=14))
+            p.append(cyl(.031,.17,(x,y,.125),BOTTLE,'Z',v=24))
+            p.append(cyl(.031,.04,(x,y,.23),BOTTLE,'Z',v=24,r2=.014))                         # Schulter
+            p.append(cyl(.0135,.05,(x,y,.275),BOTTLE,'Z',v=16))
+            p.append(cyl(.0155,.008,(x,y,.302),CAP,'Z',v=16))
+            p.append(cyl(.0318,.06,(x,y,.14),LBL,'Z',v=24))                                    # Etikett
+            p.append(cyl(.0145,.018,(x,y,.268),LBL2,'Z',v=16))                                 # Halsschleife
     o=join(p,'Bierkasten');ground(o);place(o,10.0)
 crate()
 def coffee():

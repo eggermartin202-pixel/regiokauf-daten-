@@ -72,6 +72,9 @@ function photo(mat,name,rep,{col=null,ns=1}={}){const ld=(k,srgb)=>new Promise(r
   Promise.all([ld('c',1),ld('n'),ld('r')]).then(([c,n,r])=>{if(!c)return;mat.map=c;if(n){mat.normalMap=n;mat.normalScale.set(ns,ns)}if(r)mat.roughnessMap=r;if(col!=null)mat.color.set(col);mat.needsUpdate=true;R.shadowMap.needsUpdate=true})}
 photo(M.plaster,'wall',.5,{col:0xffffff,ns:.8});photo(M.concrete,'floor',.4,{ns:1});
 photo(M.asphalt,'road',1,{ns:1});photo(M.wood,'wood',.9,{col:0xffffff,ns:.8});photo(M.grass,'grass',.5,{col:0x8cc46c,ns:1});
+M.roofR=new T.MeshStandardMaterial({color:0x8a3a2a,roughness:.8});photo(M.roofR,'roof',.55,{col:0xffffff,ns:1.2});
+M.roofG=new T.MeshStandardMaterial({color:0x4b4f56,roughness:.8});photo(M.roofG,'roof',.55,{col:0x5d636b,ns:1.2});
+M.ceilC=new T.MeshStandardMaterial({...texCeil,roughness:1,emissive:0x2e2d2a});photo(M.ceilC,'floor',.35,{col:0xeeece6,ns:.5});
 M.parq=new T.MeshStandardMaterial({...texWood,roughness:1});photo(M.parq,'parq',.5,{col:0xffffff,ns:.6});
 /* Umgebungsverdeckung (AO): weiche Schattenkanten wo Wand auf Boden und Decke trifft – aus einem Verlauf, alles in einem Mesh */
 const AOM=(()=>{const c=document.createElement('canvas');c.width=4;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(0,0,0,.32)');g.addColorStop(.3,'rgba(0,0,0,.11)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,4,64);
@@ -343,7 +346,7 @@ function buildLevel(i){
   FL.forEach((F,k)=>{const yb=fy(k),fl=nf>1?k:null;
     // Boden/Decke (mit Stiegenloch)
     slabPlanes(yb+(k?.001:0),true,LV.service?M.parq:LV.hub?M.concrete:M.concrete,k>0?st:null,X0-te,Z0-te,X1+te,Z1+te);
-    slabPlanes(yb+H,false,M.ceil,k<nf-1?st:null,X0-te,Z0-te,X1+te,Z1+te);
+    slabPlanes(yb+H,false,LV.service||LV.hub?M.ceil:M.ceilC,k<nf-1?st:null,X0-te,Z0-te,X1+te,Z1+te);
     for(const[a,b,c,d]of holeRects(X0-te,Z0-te,X1+te,Z1+te,k<nf-1?st:null)){const sl=mesh(new T.BoxGeometry(c-a,.25,d-b),M.ceil);sl.position.set((a+c)/2,yb+H+.125,(b+d)/2);world.add(sl)}
     wallSeg([X0-te,Z0],[X1+te,Z0],te,-te/2,F.ext.N,H,true,1,yb,fl);
     wallSeg([X0-te,Z1],[X1+te,Z1],te,te/2,F.ext.S,H,true,-1,yb,fl);
@@ -1216,10 +1219,10 @@ function obMesh(k,r){const g=new T.Group();
     for(let i=0;i<3;i++){const c=mesh(new T.BoxGeometry(.16,.012,.02),new T.MeshStandardMaterial({color:0xc89a5a,roughness:.7}));c.position.set(0,.078,-.12+i*.12);c.rotation.y=.5;q.add(c)}g.userData.spin=1}
   return g}
 function house(x,z,r,night){const w=6+r()*3,d=7+r()*2,h=3+r()*3.5,g=new T.Group();g.position.set(x,0,z);world.add(g);
-  const m=new T.MeshStandardMaterial({map:texPlaster.map,color:new T.Color().setHSL(.05+r()*.12,.25+r()*.3,.72+r()*.15),roughness:1});
+  const m=new T.MeshStandardMaterial({map:M.plaster.map,normalMap:M.plaster.normalMap||null,roughnessMap:M.plaster.roughnessMap||null,color:new T.Color().setHSL(.05+r()*.12,.25+r()*.3,.72+r()*.15),roughness:1});
   const b=mesh(boxUV(w,h,d),m);b.position.y=h/2;g.add(b);
   const sh=new T.Shape();sh.moveTo(-w/2-.35,0);sh.lineTo(w/2+.35,0);sh.lineTo(0,2+r()*1.5);sh.lineTo(-w/2-.35,0);
-  const roof=mesh(new T.ExtrudeGeometry(sh,{depth:d+.6,bevelEnabled:false}),new T.MeshStandardMaterial({color:r()<.6?0x8a3a2a:0x4b4f56,roughness:.7}));roof.position.set(0,h,-d/2-.3);g.add(roof);
+  const roof=mesh(new T.ExtrudeGeometry(sh,{depth:d+.6,bevelEnabled:false}),(r()<.6?M.roofR:M.roofG));roof.position.set(0,h,-d/2-.3);g.add(roof);
   const side=x<0?1:-1,fx=x+side*(w/2),ry=side*Math.PI/2,lit=night&&r()<.6;
   for(let fz=-d/2+1.2;fz<d/2-.8;fz+=1.9)for(let fy=1.1;fy<h-.6;fy+=2.2){const wy=fy+.5,wz=z+fz;
     DRI.put(lit?'winL':'win',fx+side*.03,wy,wz,ry,1,1,1);DRI.put('frame',fx,wy,wz,ry,1,1,1);DRI.put('sill',fx+side*.07,wy-.66,wz,ry,1,1,1);

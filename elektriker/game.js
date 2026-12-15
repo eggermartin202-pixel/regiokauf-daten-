@@ -68,13 +68,13 @@ M.panelW=new T.MeshStandardMaterial({color:0xf3f2ee,roughness:.33});
 M.smoke=new T.MeshStandardMaterial({color:0x2a3036,roughness:.05,metalness:.2,transparent:true,opacity:.45,depthWrite:false});
 /* Foto-Texturen (CC0, Poly Haven) – ersetzen die prozeduralen Texturen, sobald sie geladen sind */
 const TXL=new T.TextureLoader();
-function photo(mat,name,rep,{col=null,ns=1}={}){const ld=(k,srgb)=>new Promise(res=>TXL.load(`assets/tex/${name}_${k}.jpg`,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());if(srgb)t.encoding=T.sRGBEncoding;res(t)},undefined,()=>res(null)));
-  Promise.all([ld('c',1),ld('n'),ld('r')]).then(([c,n,r])=>{if(!c)return;mat.map=c;if(n){mat.normalMap=n;mat.normalScale.set(ns,ns)}if(r)mat.roughnessMap=r;if(col!=null)mat.color.set(col);mat.needsUpdate=true;R.shadowMap.needsUpdate=true})}
+function photo(mat,name,rep,{col=null,ns=1,bare=false}={}){const ld=(k,srgb)=>new Promise(res=>TXL.load(`assets/tex/${name}_${k}.jpg`,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());if(srgb)t.encoding=T.sRGBEncoding;res(t)},undefined,()=>res(null)));
+  Promise.all([ld('c',1),ld('n'),ld('r')]).then(([c,n,r])=>{if(!c)return;mat.map=bare?null:c;if(n){mat.normalMap=n;mat.normalScale.set(ns,ns)}if(r)mat.roughnessMap=r;if(col!=null)mat.color.set(col);mat.needsUpdate=true;R.shadowMap.needsUpdate=true})}
 photo(M.plaster,'wall',.5,{col:0xffffff,ns:.8});photo(M.concrete,'floor',.4,{ns:1});
 photo(M.asphalt,'road',1,{ns:1});photo(M.wood,'wood',.9,{col:0xffffff,ns:.8});photo(M.grass,'grass',.5,{col:0x8cc46c,ns:1});
 M.roofR=new T.MeshStandardMaterial({color:0x8a3a2a,roughness:.8});photo(M.roofR,'roof',.55,{col:0xffffff,ns:1.2});
 M.roofG=new T.MeshStandardMaterial({color:0x4b4f56,roughness:.8});photo(M.roofG,'roof',.55,{col:0x5d636b,ns:1.2});
-M.ceilC=new T.MeshStandardMaterial({...texCeil,roughness:1,emissive:0x2e2d2a});photo(M.ceilC,'floor',.35,{col:0xeeece6,ns:.5});
+M.ceilC=new T.MeshStandardMaterial({...texCeil,roughness:1,emissive:0x2e2d2a});photo(M.ceilC,'floor',.35,{col:0xd9d6cf,ns:.5,bare:true}); // ohne Farbfoto: die Schalungslinien wirkten an der Decke wie Streifen
 M.parq=new T.MeshStandardMaterial({...texWood,roughness:1});photo(M.parq,'parq',.5,{col:0xffffff,ns:.6});
 /* Umgebungsverdeckung (AO): weiche Schattenkanten wo Wand auf Boden und Decke trifft – aus einem Verlauf, alles in einem Mesh */
 const AOM=(()=>{const c=document.createElement('canvas');c.width=4;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(0,0,0,.32)');g.addColorStop(.3,'rgba(0,0,0,.11)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,4,64);
@@ -574,7 +574,7 @@ function rebuildBase(d){const b=d.base;while(b.children.length)b.remove(b.childr
       [0,Math.PI/2].forEach(a=>{const l=new T.Mesh(new T.PlaneGeometry(.06,.0012),M.pencil);l.rotation.z=a;l.position.set(x,0,.001);b.add(l)})});return}
   const pt=new T.Mesh(new T.CircleGeometry(d.kind==='double'?.11:.075,40),M.patch);pt.position.z=.0008;pt.receiveShadow=true;if(d.kind==='double')pt.scale.set(1.25,.75,1);b.add(pt);
   offs.forEach(x=>{const ring=mesh(new T.TorusGeometry(rad,.0035,8,36),M.box);ring.position.set(x,0,.0015);b.add(ring);const h=new T.Mesh(new T.CircleGeometry(rad-.002,32),M.hole);h.position.set(x,0,.0012);b.add(h)})}
-function stub(d,stripped){const v=d.vis,thick=FIVE.has(d.kind)?.0062:.0048;const pts=[new V3(0,.01,-.01),new V3(0,0,.025),new V3(.01,-.035,.05)];
+function stub(d,stripped){let v=d.vis;if(d.kind==='lamp'){const g=new T.Group();g.scale.setScalar(2.6);d.vis.add(g);v=g}const thick=FIVE.has(d.kind)?.0062:.0048;const pts=[new V3(0,.01,-.01),new V3(0,0,.025),new V3(.01,-.035,.05)];
   v.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3(stripped?[pts[0],new V3(0,.007,.006),new V3(0,.004,.012)]:pts),12,thick,8),M.cable));
   if(stripped){const ws=DEV[d.kind].w;ws.forEach((w,i)=>{const a=(i-(ws.length-1)/2)*.5;const e=new V3(Math.sin(a)*.045,-.03-Math.cos(a)*.02,.06+i*.004);
     const c=new T.CatmullRomCurve3([new V3(0,.004,.012),new V3(Math.sin(a)*.012,-.004,.035),e]);v.add(mesh(new T.TubeGeometry(c,12,.0017,6),wireMat[w]));
@@ -604,15 +604,19 @@ function device3D(d){const v=d.vis;
   else if(d.kind==='lamp'){
     if(d.style==='led'){const fr=mesh(new T.BoxGeometry(.62,.62,.03),M.white);fr.position.z=.015;v.add(fr);
       d.bulb=new T.Mesh(new T.PlaneGeometry(.58,.58),new T.MeshStandardMaterial({color:0xf4f6f8,roughness:.4,emissive:0xf2f6ff,emissiveIntensity:0}));d.bulb.position.z=.031;v.add(d.bulb)}
-    else{const can=mesh(new T.CylinderGeometry(.055,.055,.025,32),M.white);can.rotation.x=Math.PI/2;can.position.z=.0125;v.add(can);
-      const cord=mesh(new T.CylinderGeometry(.0028,.0028,.62,8),M.black);cord.rotation.x=Math.PI/2;cord.position.z=.34;v.add(cord);
-      const sock=mesh(new T.CylinderGeometry(.016,.016,.05,16),M.black);sock.rotation.x=Math.PI/2;sock.position.z=.66;v.add(sock);
-      const prof=[];for(let k=0;k<=14;k++){const t=k/14;prof.push(new T.Vector2(.02+Math.pow(t,1.6)*.15,-t*.17))}
-      const shade=mesh(new T.LatheGeometry(prof,40),new T.MeshStandardMaterial({color:0x1e2a2c,roughness:.35,metalness:.6,side:T.DoubleSide}));shade.rotation.x=-Math.PI/2;shade.position.z=.64;v.add(shade);
-      d.bulb=new T.Mesh(new T.SphereGeometry(.032,24,16),new T.MeshStandardMaterial({color:0xfff7e8,roughness:.2,emissive:0xffc985,emissiveIntensity:0}));d.bulb.position.z=.72;v.add(d.bulb)}}
+    else{const can=mesh(new T.CylinderGeometry(.07,.062,.035,40),M.white);can.rotation.x=Math.PI/2;can.position.z=.0175;v.add(can);
+      const cord=mesh(new T.CylinderGeometry(.0035,.0035,.5,8),new T.MeshStandardMaterial({color:0x2b2b2b,roughness:.9}));cord.rotation.x=Math.PI/2;cord.position.z=.28;v.add(cord);
+      const sock=mesh(new T.CylinderGeometry(.02,.022,.06,20),new T.MeshStandardMaterial({color:0xb08a4a,roughness:.3,metalness:.8}));sock.rotation.x=Math.PI/2;sock.position.z=.55;v.add(sock);
+      const prof=[];for(let k=0;k<=18;k++){const t=k/18;prof.push(new T.Vector2(.026+Math.pow(t,1.8)*.17+(t>.92?(t-.92)*.25:0),-t*.15))}
+      const lg=new T.LatheGeometry(prof,48),out=mesh(lg,new T.MeshStandardMaterial({color:0x2f5a55,roughness:.3,metalness:.15}));out.rotation.x=-Math.PI/2;out.position.z=.55;v.add(out);
+      const inn=mesh(lg,new T.MeshStandardMaterial({color:0xf4f1ea,roughness:.5,side:T.BackSide}));inn.rotation.x=-Math.PI/2;inn.position.z=.55;inn.scale.setScalar(.985);v.add(inn);
+      const rim=mesh(new T.TorusGeometry(.198,.004,8,48),new T.MeshStandardMaterial({color:0xb08a4a,roughness:.3,metalness:.8}));rim.position.z=.70;v.add(rim);
+      d.bulb=new T.Mesh(new T.SphereGeometry(.04,24,16),new T.MeshStandardMaterial({color:0xfff7e8,roughness:.2,emissive:0xffc985,emissiveIntensity:0}));d.bulb.scale.set(1,1,1.25);d.bulb.position.z=.64;v.add(d.bulb)}}
 }
 function updRocker(d){if(d.rocker)d.rocker.rotation.x=d.on?-.07:.07}
 function rebuild(d){while(d.vis.children.length)d.vis.remove(d.vis.children[0]);d.bulb=null;d.rocker=null;
+  if(d.kind==='lamp'&&d.stage<3){const r=mesh(new T.CylinderGeometry(.075,.075,.006,32),M.white);r.rotation.x=Math.PI/2;r.position.z=.003;d.vis.add(r);
+    const h=new T.Mesh(new T.CircleGeometry(.045,28),new T.MeshStandardMaterial({color:0x2a2a2a,roughness:1}));h.position.z=.0065;d.vis.add(h)}
   if(d.stage===1)stub(d,false);else if(d.stage===2)stub(d,true);else if(d.stage===3)device3D(d)}
 
 /* Kabelwege: Wand hoch → Decke (L-förmig) → Wand runter */
@@ -959,12 +963,13 @@ function completeTicket(msg){const pay=Math.round(140*rank()[2]*(COOP.on?TEAM:1)
   const t=tk();if(t){setupTicket(t);setTimeout(()=>toast(`Nächster Anruf: ${t.n.replace(/^Ticket \d\/\d: /,'')}`),3300)}refresh();if(!t){S.phase='done';setTimeout(finishLevel,2400)}}
 
 /* ================= Minispiel: Abisolieren ================= */
-const ST={};function openStrip(d){Object.assign(ST,{d,step:0,t:0,sp:1.6});newZone();ov('#strip',true);stripLabel()}
-function newZone(){const w=((ST.step===0?.2:.13)+(UP('strip')?.1:0))*(S.drunk>0?.65:1);ST.z0=.1+Math.random()*(.8-w);ST.z1=ST.z0+w;$('#zone').style.left=ST.z0*100+'%';$('#zone').style.width=w*100+'%';ST.sp=(1.5+ST.step*.6)*(S.stress>70?1.35:1)*(S.drunk>0?1.3:1)}
+const ST={};function openStrip(d){Object.assign(ST,{d,step:0,t:0,sp:1,miss:0});newZone();ov('#strip',true);stripLabel()}
+function newZone(){const w=Math.min(.5,((ST.step===0?.3:.24)+(UP('strip')?.1:0)+(ST.miss||0)*.06)*(S.drunk>0?.7:1));ST.z0=.15+Math.random()*(.7-w);ST.z1=ST.z0+w;$('#zone').style.left=ST.z0*100+'%';$('#zone').style.width=w*100+'%';ST.sp=(.85+ST.step*.2)*Math.pow(.85,ST.miss||0)*(S.stress>70?1.12:1)*(S.drunk>0?1.25:1)}
 function stripLabel(){$('#stT').textContent=UP('strip')?'Automatik-Abisolierzange: Mantel + Adern in einem Zug':ST.step===0?`Abmanteln (${FIVE.has(ST.d.kind)?'NYM 5×2,5':'NYM 3×1,5'})`:'Adern abisolieren (10 mm)';$('#stP').textContent='Tippe „Schneiden“, wenn die Markierung im grünen Bereich ist. Zu tief beschädigt die Ader.'}
-$('#cut').onclick=()=>{const x=ST.x;sfx.cut();buzz(20);
-  if(x>=ST.z0&&x<=ST.z1){ST.step++;if(ST.step>=2||UP('strip')){ST.d.stage=2;rebuild(ST.d);ov('#strip',false);sfx.ok();toast('Sauber abisoliert ✓','good');refresh()}else{newZone();stripLabel()}}
-  else{S.money-=5;S.pen+=5;money();sfx.bad();addStress(6);toast('Ader eingeschnitten – nochmal. −5 €','bad');newZone()}};
+const doCut=()=>{if(!$('#strip').classList.contains('show'))return;const x=ST.x,g=.03;sfx.cut();buzz(20);
+  if(x>=ST.z0-g&&x<=ST.z1+g){ST.step++;ST.miss=0;if(ST.step>=2||UP('strip')){ST.d.stage=2;rebuild(ST.d);ov('#strip',false);sfx.ok();toast('Sauber abisoliert ✓','good');refresh()}else{newZone();stripLabel()}}
+  else{ST.miss=(ST.miss||0)+1;S.money-=2;S.pen+=2;money();sfx.bad();addStress(3);toast(ST.miss>1?'Daneben – keine Eile, der grüne Bereich wird breiter. −2 €':'Daneben – nochmal, ruhig tippen. −2 €','bad');newZone()}};
+$('#cut').addEventListener('pointerdown',e=>{e.preventDefault();doCut()});$('#cut').onclick=e=>{if(e.detail===0)doCut()};
 $('#stX').onclick=()=>ov('#strip',false);
 function ov(id,on){$(id).classList.toggle('show',on);paused=on||document.querySelector('.ov.show')!==null}
 
@@ -1096,10 +1101,11 @@ function startLevel(i,o={}){const keepMoney=prog.money||0;endCut();MODE='level';
   else{S.built=false;S.mods=[];FB.mods=[];FB.sel='HS'}
   P.x=LV.start[0];P.z=LV.start[1];P.yaw=LV.start[2];P.pitch=-.05;P.vx=P.vz=0;P.fl=0;P.y=0;
   headOn(i>0);if(LV.service)setupTicket(LV.tickets[0]);
+  if(i===0&&DV.l1&&!S.wait){const f=footOf(DV.l1);putLadder(f.x+.25,f.z,DV.l1.fl,0)}
   setTool('hand');updLamps();refresh();hearts();
   $('#pfusch').classList.remove('on');updStress();S.wait=COOP.on&&!COOP.host;if(COOP.on){coopSend({t:'need',lv:i});if(COOP.host){COOP.last='';COOP.dirty=true}}if(S.wait)setTimeout(()=>{if(S.wait&&MODE==='level')toast('👷 Warte auf den Chef – sein Baustellenstand wird übernommen, sobald er da ist.')},3500);
   document.body.classList.remove('menu','hub','drive');['#start','#shop','#board','#coop','#end'].forEach(x=>ov(x,false));paused=false;
-  toast(i===0?'Altbau: Verteiler hängt links an der Wand. Erst freischalten!':LV.service?'Nachtschicht, 23:40 Uhr. Kunde: „Der FI fliegt immer raus, alles dunkel!“ Verteiler im Flur.':`${LV.name}: Zuerst den leeren Verteiler bestücken.`)}
+  toast(i===0?'Altbau: Verteiler hängt links an der Wand. Erst freischalten! Die Stehleiter steht schon unter der Deckenleuchte.':LV.service?'Nachtschicht, 23:40 Uhr. Kunde: „Der FI fliegt immer raus, alles dunkel!“ Verteiler im Flur.':`${LV.name}: Zuerst den leeren Verteiler bestücken.`)}
 function openBoard(){$('#lvls').innerHTML=LEVELS.map((l,i)=>`<button data-l="${i}" ${i>prog.unlocked?'disabled':''} class="${i===prog.unlocked?'cur':''}"><b>${i+1}. ${l.name}</b><span>${l.sub}</span><span>${i>prog.unlocked?'gesperrt':l.service?l.tickets.length+' Störungen · Ziel '+fmtT(l.par):'Fläche '+((l.out[2]-l.out[0])*(l.out[3]-l.out[1]))+' m² · '+l.jobs.length+' Stromkreise · Ziel '+fmtT(l.par)}</span><span class="stars">${i>prog.unlocked?'':starStr(prog.stars[i]||0)}</span></button>`).join('');
   ov('#board',true)}
 $('#boardX').onclick=()=>ov('#board',false);

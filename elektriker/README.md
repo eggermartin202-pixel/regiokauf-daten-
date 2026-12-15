@@ -37,6 +37,8 @@ Die Neubau-Level enden mit dem Prüfbefund (Isolationsmessung, Schleifenimpedanz
 - **Effekte:** Bohrstaub, Funken beim Stromschlag, Konfetti bei fertigen Stromkreisen und Abnahmen, Bierschaum, Dampf beim Nervenzusammenbruch, Trümmer bei Unfällen.
 - **Akkord:** Stromkreise kurz hintereinander (unter 90 s, ohne Stromschlag dazwischen) bringen einen steigenden Bonus: ×2 +10 €, ×3 +20 € … bis +40 €.
 - **Baustellen-Ereignisse:** Alle 1,5–2 Minuten passiert etwas – Kaffee von der Kundin, Kipferl von der Oma, der Nachbar stemmt Fliesen, Kupferreste für den Schrotthändler, das Lieblingslied im Radio oder ein Anruf vom Chef (der lobt, wenn du im Akkord bist).
+- **Abisolieren:** Der grüne Bereich ist breit, die Markierung langsam, der Knopf reagiert schon beim Antippen. Nach jedem Fehlschnitt (−2 €) wird der Bereich breiter und die Markierung langsamer.
+- **Erstes Level:** Die Stehleiter steht schon unter der Deckenleuchte, der Deckenauslass ist als Rosette sichtbar.
 - **Geld-Popups:** Jede Kontobewegung fliegt als +/− am Kontostand vorbei.
 - **Karriere:** Sterne bringen Ränge (Lehrling → Geselle → Partieführer → Meister → Chef vom Ganzen). Jeder Rang erhöht den Lohn pro Auftrag (bis ×1,2). Rang und Urkunde hängen in der Werkstatt.
 - **Fahrt:** Gegenverkehr auf der linken Spur, knappe Ausweichmanöver senken den Stress, eine Fahrt ohne Delle bringt einen Pünktlichkeitsbonus. Motorgeräusch und Sichtfeld passen sich der Geschwindigkeit an. Straßenlaternen, Zebrastreifen und Schilder säumen die Straße.

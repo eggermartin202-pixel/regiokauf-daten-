@@ -542,6 +542,26 @@ def hand():
     p.append(tor(.042,.007,(.082,-.035,-.105),mat('Buendchen',srgb('#24272b'),.8),rot=(math.radians(55),0,math.radians(-15)),seg=20))
     o=join(p,'Hand');bpy.context.scene.cursor.location=(0,0,0);sel(o);bpy.ops.object.origin_set(type='ORIGIN_CURSOR');place(o,18.0)
 hand()
+def trees():
+    import random;rnd=random.Random(7)
+    BARK=mat('Rinde',srgb('#5a4635'),.95);LEAF=mat('Laub',srgb('#4d7a35'),.9);LEAF2=mat('Laub hell',srgb('#6f9a44'),.9);NEED=mat('Nadeln',srgb('#2f5230'),.9)
+    # Laubbaum: Stamm mit Ästen, Krone aus verschmolzenen Blattballen
+    p=[rod((0,0,0),(0,0,2.2),.16,BARK,v=10),rod((0,0,2.0),(.7,.2,3.1),.07,BARK,v=8),rod((0,0,2.1),(-.6,-.3,3.0),.07,BARK,v=8),rod((0,0,2.2),(0,0,3.5),.1,BARK,v=8)]
+    p.append(squash(sph(.28,(0,0,.08),BARK,seg=12,ring=6),(1,1,.35)))
+    C=Blob('Krone',LEAF,.09);C2=Blob('Krone2',LEAF2,.09)
+    for i in range(9): C.ball(((rnd.random()-.5)*1.2,(rnd.random()-.5)*1.2,3.3+rnd.random()*1.2),.62)        # Kern
+    for i in range(30):
+        a=rnd.random()*math.tau;e=(rnd.random()-.3)*1.3;r=1.25
+        (C if i%3 else C2).ball((math.cos(a)*math.cos(e)*r,math.sin(a)*math.cos(e)*r,3.7+math.sin(e)*1.05),.32+rnd.random()*.2)
+    p.append(C.mesh(.2));p.append(C2.mesh(.2))
+    o=join(p,'Baum');ground(o);place(o,20.0)
+    # Nadelbaum: Stamm und gestufte Kegel
+    p=[cyl(.12,1.2,(0,0,.6),BARK,'Z',v=10)]
+    for k in range(5):
+        z=1.0+k*.75;r=1.5-k*.27
+        p.append(cyl(r,1.25,(0,0,z+.55),NEED,'Z',v=14,r2=.05))
+    o=join(p,'Tanne');ground(o);place(o,22.0)
+trees()
 def face(p,c,r,skin_blob,eye_y,hair=None):
     """Augen mit Weiss, Brauen, Nase, Mund vor einem Kopf mit Mittelpunkt c und Radius r (Blender: vorne = -Y)."""
     x0,y0,z0=c

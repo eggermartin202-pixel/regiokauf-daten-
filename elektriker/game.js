@@ -119,6 +119,8 @@ let skyMat,envTex;
  x.fillStyle='#6f7a5a';x.fillRect(0,512,2048,512);
  const r=rng(4);x.fillStyle='rgba(255,255,255,.6)';if(!img)for(let i=0;i<30;i++){const cx=r()*2048,cy=120+r()*240;for(let k=0;k<7;k++){x.beginPath();x.ellipse(cx+k*26,cy+Math.sin(k)*7,46+r()*34,15+r()*9,0,0,7);x.fill()}}
  const hz=x.createLinearGradient(0,440,0,512);hz.addColorStop(0,'rgba(200,215,225,0)');hz.addColorStop(1,'rgba(205,215,220,.75)');x.fillStyle=hz;x.fillRect(0,440,2048,72);
+ if(img){const hill=(col,base,amp,f,ph)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,512);for(let i=0;i<=2048;i+=8)x.lineTo(i,base-amp*(.5+.5*Math.sin(i/2048*Math.PI*2*f+ph))*(.6+.4*Math.sin(i/2048*Math.PI*2*f*2.7+ph*2)));x.lineTo(2048,512);x.fill()};
+   hill('rgba(150,170,190,.55)',496,38,3,1);hill('rgba(118,140,120,.75)',506,22,5,2.3);hill('#7d8f62',512,9,9,.7);if(skyT)skyT.needsUpdate=true;return}
  for(let i=0;i<34;i++){const bx=i*62+r()*20,bw=50+r()*50,bh=30+r()*60;x.fillStyle=`hsl(${20+r()*25},${10+r()*14}%,${58+r()*14}%)`;x.fillRect(bx,512-bh,bw,bh);
    x.fillStyle=r()<.5?'#8a4a3a':'#5b5f66';x.beginPath();x.moveTo(bx-4,512-bh);x.lineTo(bx+bw/2,512-bh-18-r()*14);x.lineTo(bx+bw+4,512-bh);x.fill()}
  for(let i=0;i<40;i++){x.fillStyle=`hsl(${95+r()*35},30%,${26+r()*12}%)`;const tx=r()*2048;x.beginPath();x.ellipse(tx,505,16+r()*18,26+r()*24,0,0,7);x.fill()}
@@ -141,11 +143,11 @@ function applyTime(k){const t=TIMES[k]||TIMES.day;sun.intensity=t.sun;sun.color.
 
 /* ================= Blender-Modelle ================= */
 const A={};
-const ASSET_NAMES=['LS','LS_lever','LS_ind','FI','FI_lever','FI_ind','HS','HS_lever','HS_ind','LS3','LS3_lever','LS3_ind','Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel','Chef','Chef_arm','Hand'];
+const ASSET_NAMES=['LS','LS_lever','LS_ind','FI','FI_lever','FI_ind','HS','HS_lever','HS_ind','LS3','LS3_lever','LS3_ind','Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel','Chef','Chef_arm','Hand','Baum','Tanne'];
 function prepAssets(root){
   for(const n of ASSET_NAMES){const o=root.getObjectByName(n);if(o)A[n]=o}
   for(const m of ['LS','FI','HS','LS3']){const b=A[m];if(!b)continue;const off=b.position.clone();for(const k of [m,m+'_lever',m+'_ind'])if(A[k])A[k].position.sub(off)}
-  for(const k of ['Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel','Chef','Chef_arm','Hand'])if(A[k])A[k].position.set(0,0,0);
+  for(const k of ['Steckdose','Steckdose2','Schalterrahmen','Wippe','Herddose','W_Pruefer','W_Schrauber','W_Zange','W_Messgeraet','W_Bohrer','W_Kabel','W_Sucher','Wallbox','Wechselrichter','Bewegungsmelder','Aussensteckdose','Wandleuchte','Stehleiter','Auto','Transporter','Bierkasten','Kaffeemaschine','Pylon','Arbeiter','Funkgeraet','Oma','Radfahrer','Mistkuebel','Chef','Chef_arm','Hand','Baum','Tanne'])if(A[k])A[k].position.set(0,0,0);
   for(const k in A){A[k].parent&&A[k].parent.remove(A[k]);A[k].traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.envMapIntensity=.8}}})}
 }
 function inst(name,fallback){const a=A[name];if(a){const c=a.clone(true);return c}return fallback?fallback():new T.Group()}
@@ -1238,7 +1240,8 @@ const DRI={m:{},put(k,x,y,z,ry,sx,sy,sz){(this.m[k]=this.m[k]||[]).push(new T.Ma
     hedge:[new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x2f5d2a,roughness:1})],picket:[new T.BoxGeometry(.07,1,.03),new T.MeshStandardMaterial({color:0x7a6248,roughness:.9})],
     dash:G0.dash||[new T.PlaneGeometry(.15,2.6).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xf2f2ee})]};
     for(const k in this.m){const L=this.m[k];if(!L.length||!G[k])continue;const im=new T.InstancedMesh(G[k][0],G[k][1],L.length);L.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=k!=='win'&&k!=='winL';im.receiveShadow=true;world.add(im)}this.m={}}};
-function tree(x,z,r){const t=mesh(new T.CylinderGeometry(.15,.2,2,8),M.wood);t.position.set(x,1,z);world.add(t);const c=mesh(new T.SphereGeometry(1.3+r()*.8,14,10),new T.MeshStandardMaterial({color:new T.Color().setHSL(.27+r()*.06,.45,.25+r()*.1),roughness:.9}));c.position.set(x,2.8+r(),z);world.add(c)}
+function tree(x,z,r){if(A.Baum&&A.Tanne){const k=r(),sc=.75+r()*.5,ry=r()*6.28,t=r();const o=inst(k<.68?'Baum':'Tanne');o.position.set(x,0,z);o.rotation.y=ry;o.scale.set(sc*(.9+t*.2),sc,sc*(.9+t*.2));world.add(o);return}
+  const t=mesh(new T.CylinderGeometry(.15,.2,2,8),M.wood);t.position.set(x,1,z);world.add(t);const c=mesh(new T.SphereGeometry(1.3+r()*.8,14,10),new T.MeshStandardMaterial({color:new T.Color().setHSL(.27+r()*.06,.45,.25+r()*.1),roughness:.9}));c.position.set(x,2.8+r(),z);world.add(c)}
 function clearDrive(){document.body.classList.remove('drive');DR.on=false;scene.fog=null;engine(0);if(cam.fov!==70){cam.fov=70;cam.updateProjectionMatrix()}if(DR.lights){DR.lights.forEach(l=>cam.remove(l))}}
 function startDrive(i){const L=LEVELS[i];MODE='drive';clearWorld();room(.03,0);world=new T.Group();scene.add(world);obstacles=[];interactables=[];DV={};lampLights=[];LV=null;
   applyTime(L.time);const night=L.time==='night',len=460,r=rng(i*131+7);

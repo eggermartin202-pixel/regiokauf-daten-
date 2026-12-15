@@ -46,6 +46,8 @@ Die Neubau-Level enden mit dem Prüfbefund (Isolationsmessung, Schleifenimpedanz
 - **Aufgeräumte Oberfläche:** Zeit, Stress, Leben und Geld stehen in einer Leiste. Jause, Pfusch, Stirnlampe und Chat liegen klein am rechten Rand. Die Werkzeugleiste zeigt nur Symbole, der Name erscheint kurz beim Wechseln. Die Auftragskarte zeigt nur den nächsten Schritt; antippen klappt die Details auf. Meldungen erscheinen oben statt mitten im Bild. Im Hochformat ordnet sich alles neu.
 - **Mehr Realismus:** FI mit Prüftaste „T“ (einmal pro Auftrag drücken bringt +10 €). Ein gebrauchter Flohmarkt-LS fliegt schon bei normaler Last raus. Verputzte Schlitze sind erst nass-dunkel und trocknen in etwa 20 s. Auf der Baustelle liegen Gipssäcke, Staub und Schuhabdrücke. Steckdosen haben Kinderschutz und Befestigungsschraube.
 - **Räume wirken echter:** weiche Schattenkanten, wo Wand auf Boden und Decke trifft, ein echter Wolkenhimmel, Parkett und Türzargen im fertigen Haus, Fenstergriffe, Werkbank und Kisten aus Sperrholz.
+- **Blick nach draußen:** Um jede Baustelle stehen echte 3D-Nachbarhäuser mit Fenstern, Fensterläden und Kaminen, dazu eine Straße mit Gehsteig, geparkte Autos, Bäume und ein Gartenzaun. Durch sonnige Fenster fallen sichtbare Lichtbahnen mit schwebendem Staub.
+- **Werkzeuge im Detail:** VDE-Schraubendreher mit Softgrip-Einlagen, zweipoliger Prüfer mit LED-Skala, Messgerät im Gummi-Holster mit Display, Akku-Bohrhammer mit Ladeanzeige, Lüftungsschlitzen und Gürtelclip (Fantasiemarke „VOLTA“), Kabelring mit NYM-Aufdruck.
 - **Leistung:** Ausgeschaltete Lampen und Stirnlampe kosten keine Lichtberechnung, Schatten werden nur bei Bedarf neu gerendert, Fenster, Fensterläden, Hecken und Fahrbahnmarkierungen der Fahrt sind instanziert.
 
 ## Regeln

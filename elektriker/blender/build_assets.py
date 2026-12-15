@@ -403,37 +403,104 @@ def car():
     plate(p,-2.22,.42,-1);plate(p,2.22,.58,1)
     o=join(p,'Auto');ground(o);place(o,6.0)
 car()
+# ---------- Organische Figuren aus Metaballs ----------
+K_MB=.574  # Oberflaechenradius = K_MB * Einflussradius
+class Blob:
+    def __init__(s,name,m,res=.016):
+        s.mb=bpy.data.metaballs.new(name);s.mb.resolution=res;s.mb.threshold=.6
+        s.o=bpy.data.objects.new(name,s.mb);bpy.context.collection.objects.link(s.o);s.m=m
+    def ball(s,p,r,sc=None):
+        e=s.mb.elements.new();e.co=p;e.radius=r/K_MB
+        if sc: e.type='ELLIPSOID';e.size_x,e.size_y,e.size_z=sc
+        return e
+    def cap(s,a,b,r):
+        import mathutils
+        a=mathutils.Vector(a);b=mathutils.Vector(b);d=b-a
+        e=s.mb.elements.new();e.type='CAPSULE';e.co=(a+b)/2;e.radius=r/K_MB;e.size_x=d.length/2
+        e.rotation=mathutils.Vector((1,0,0)).rotation_difference(d.normalized());return e
+    def mesh(s,dec=.45):
+        sel(s.o);bpy.ops.object.convert(target='MESH');o=bpy.context.active_object
+        if dec<1:
+            md=o.modifiers.new('dec','DECIMATE');md.ratio=dec;bpy.ops.object.modifier_apply(modifier='dec')
+        o.data.materials.clear();return finish(o,s.m)
+def fingers(B,palm,base_a,end_a,zs,R,r,side=1):
+    """Gekruemmte Finger um eine senkrechte Griffachse (Ursprung) - fuer Faeuste."""
+    for k,z in enumerate(zs):
+        pts=[]
+        for t in (0,.35,.7,1):
+            a=math.radians(base_a+(end_a-base_a)*t);rr=R*(1-.12*t)
+            pts.append((math.cos(a)*rr*side,math.sin(a)*rr,z))
+        for i in range(3): B.cap(pts[i],pts[i+1],r*(1-.12*i))
 def worker():
+    SHIRT=mat('Arbeitsjacke',srgb('#d4651c'),.78);PANTS=mat('Latzhose anthrazit',srgb('#2d333b'),.82)
+    KNEE=mat('Knieschutz',srgb('#151618'),.6);HELM=mat('Helm weiss',srgb('#f2f1ec'),.3,coat=.6)
+    BROW=mat('Augenbraue',srgb('#4a3426'),.9);EYE=mat('Auge',srgb('#1a1410'),.2)
     p=[]
+    H=Blob('W_Hose',PANTS)
     for x in (-.1,.1):
-        p.append(cyl(.075,.44,(x,0,.3),WORK,'Z',v=16,r2=.07))
-        p.append(cyl(.08,.42,(x,0,.72),WORK,'Z',v=16,r2=.085))
-        p.append(box(.12,.04,.1,(x,-.07,.52),DARK,.02))           # Knieschoner
-        p.append(box(.13,.28,.1,(x,-.04,.05),BOOT,.035))
-        p.append(box(.135,.08,.04,(x,-.15,.02),YEL,.01))
-    p.append(box(.36,.22,.16,(0,0,.95),WORK,.06))
-    p.append(cyl(.19,.5,(0,0,1.25),HIVIS,'Z',v=24,r2=.22))       # Weste, nach oben breiter
-    p.append(box(.46,.2,.06,(0,0,1.48),WORK,.03))
-    for z in (1.12,1.3): p.append(cyl(.197 if z<1.2 else .207,.045,(0,0,z),REFL,'Z',v=24))
-    p.append(box(.38,.24,.06,(0,0,1.0),DARK,.02))                # Guertel
-    p.append(box(.12,.08,.12,(.16,-.1,.98),mat('Leder',srgb('#6b4426'),.6),.02))
-    p.append(cyl(.012,.16,(.19,-.11,1.07),RED,'Z',v=8))
+        H.cap((x,0,.93),(x*1.02,-.015,.5),.088);H.cap((x*1.02,-.015,.5),(x,.005,.13),.066)
+    H.ball((0,0,.96),.17,(1.15,.8,.72))
+    H.ball((0,-.07,1.18),.13,(1.05,.32,1.05))           # Latz
+    for x in (-.075,.075): H.cap((x,-.1,1.27),(x*1.3,.0,1.47),.018)  # Traeger
+    p.append(H.mesh())
+    J=Blob('W_Jacke',SHIRT)
+    J.ball((0,.005,1.24),.2,(1.0,.72,1.2));J.ball((0,0,1.39),.19,(1.22,.76,.7))
     for x in (-1,1):
-        p.append(sph(.075,(x*.25,0,1.46),HIVIS))
-        p.append(rod((x*.26,0,1.44),(x*.29,-.02,1.17),.05,WORK))
-        p.append(rod((x*.29,-.02,1.17),(x*.28,-.08,.93),.045,WORK))
-        p.append(sph(.05,(x*.28,-.09,.88),SKIN,(1,.8,1.2)))
-    p.append(cyl(.055,.08,(0,0,1.53),SKIN,'Z',v=16))
-    p.append(sph(.11,(0,0,1.65),SKIN,(1,1.05,1.15)))
-    p.append(sph(.02,(0,-.11,1.64),SKIN))
-    for x in (-.11,.11): p.append(sph(.025,(x,0,1.65),SKIN,(.5,1,1.2)))
-    for x in (-.04,.04): p.append(sph(.012,(x,-.1,1.68),DARK))
-    p.append(box(.07,.01,.01,(0,-.105,1.6),mat('Mund',srgb('#8a4a3a'),.6),0))
-    p.append(sph(.13,(0,0,1.71),YEL,(1,1.1,.75)))
-    p.append(cyl(.155,.015,(0,-.02,1.68),YEL,'Z',v=32))
-    p.append(box(.2,.09,.015,(0,-.15,1.685),YEL,.006))
+        J.ball((x*.205,0,1.43),.072)
+        J.cap((x*.215,0,1.42),(x*.255,-.02,1.16),.058);J.cap((x*.255,-.02,1.16),(x*.27,-.085,.97),.047)
+    p.append(J.mesh())
+    S=Blob('W_Haut',SKIN,.011)
+    S.cap((0,0,1.49),(0,-.005,1.58),.052)
+    S.ball((0,-.005,1.675),.1,(.88,1.0,1.17));S.ball((0,-.035,1.615),.072,(1,.95,.85))
+    S.cap((0,-.098,1.685),(0,-.113,1.652),.015)               # Nase
+    for x in (-1,1):
+        S.ball((x*.09,0,1.67),.026,(.45,1,1.35))                # Ohren
+        S.ball((x*.275,-.1,.92),.042,(.65,1,1.15))             # Hand
+        S.cap((x*.255,-.125,.94),(x*.245,-.14,.905),.013)      # Daumen
+        for k in range(4): S.cap((x*(.26+.012*k),-.13+.008*k,.89),(x*(.262+.012*k),-.12+.008*k,.85),.011)
+    p.append(S.mesh(.5))
+    for x in (-.035,.035):
+        p.append(sph(.011,(x,-.088,1.69),EYE,(1,.6,1),seg=10,ring=6))
+        p.append(box(.03,.008,.008,(x,-.09,1.712),BROW,.003,rot=(0,-x*3,0)))
+    p.append(box(.04,.006,.006,(0,-.093,1.618),mat('Mund',srgb('#8a4a3a'),.6),.002))
+    # Helm mit Schirm und Ratsche
+    p.append(sph(.128,(0,.005,1.715),HELM,(1,1.12,.82),seg=24,ring=12))
+    p.append(box(.2,.09,.012,(0,-.14,1.69),HELM,.005,rot=(-.12,0,0)))
+    p.append(box(.22,.03,.012,(0,.005,1.79),HELM,.006))
+    p.append(cyl(.13,.012,(0,.005,1.655),DARK,'Z',v=24))
+    # Knieschutz, Reflexstreifen, Schuhe
+    for x in (-.1,.1):
+        p.append(sph(.06,(x*1.02,-.085,.5),KNEE,(1.1,.55,1.3),seg=14,ring=8))
+        p.append(tor(.07,.008,(x,.0,.3),REFL,rot=(0,0,0),seg=20))
+        p.append(box(.12,.27,.1,(x,-.045,.055),BOOT,.035))
+        p.append(box(.125,.285,.025,(x,-.045,.012),DARK,.01))
+        p.append(sph(.055,(x,-.15,.06),BOOT,(1.05,1,.85),seg=12,ring=8))
+    for z in (1.13,): p.append(tor(.205,.012,(0,.005,z),REFL,rot=(0,0,0),seg=28))
+    # Werkzeuggurt, Tasche, Pruefer, Zollstock
+    p.append(tor(.2,.022,(0,0,.99),mat('Guertel',srgb('#1a1a1a'),.6),rot=(0,0,0),seg=28))
+    p.append(box(.11,.07,.13,(.17,-.11,.95),mat('Leder',srgb('#6b4426'),.6),.02))
+    p.append(cyl(.012,.16,(.2,-.13,1.06),RED,'Z',v=8));p.append(cyl(.01,.12,(.15,-.13,1.04),YEL,'Z',v=8))
+    p.append(box(.025,.015,.11,(-.15,-.08,.62),YEL,.003))
+    p.append(box(.11,.012,.08,(0,-.115,1.2),mat('Brusttasche',srgb('#252a31'),.8),.004))
+    p.append(cyl(.004,.07,(.03,-.122,1.25),mat('Bleistift',srgb('#e0b020'),.5),'Z',v=6))
     o=join(p,'Arbeiter');ground(o);place(o,12.2)
 worker()
+def hand():
+    """Rechte Hand mit Montagehandschuh, Faust um senkrechten Griff (Ursprung, r~16 mm), Arm Richtung Kamera."""
+    GL=mat('Handschuh grau',srgb('#7c8086'),.85);PALM=mat('Handschuh Nitril',srgb('#1c1d20'),.5)
+    SL=bpy.data.materials['Arbeitsjacke']
+    G=Blob('H_Glove',GL,.006)
+    G.ball((.04,.006,0),.032,(.75,1,1.25))                         # Handruecken/Ballen
+    fingers(G,None,-30,-205,(.03,.011,-.009,-.028),.03,.0105)
+    G.cap((.04,-.02,.035),(.012,-.034,.045),.012);G.cap((.012,-.034,.045),(-.012,-.03,.04),.011)  # Daumen ueber dem Griff
+    G.cap((.05,.02,-.03),(.075,-.02,-.085),.028)                   # Handgelenk
+    p=[G.mesh(.5)]
+    A=Blob('H_Arm',SL,.01)
+    A.cap((.075,-.02,-.085),(.13,-.2,-.3),.04);A.ball((.075,-.02,-.085),.04)
+    p.append(A.mesh(.5))
+    p.append(tor(.042,.007,(.082,-.035,-.105),mat('Buendchen',srgb('#24272b'),.8),rot=(math.radians(55),0,math.radians(-15)),seg=20))
+    o=join(p,'Hand');bpy.context.scene.cursor.location=(0,0,0);sel(o);bpy.ops.object.origin_set(type='ORIGIN_CURSOR');place(o,18.0)
+hand()
 def oma():
     COAT=mat('Mantel lila',srgb('#7a3c8f'),.85);HAIR=mat('Haar grau',srgb('#e8e8e6'),.9);BAG=mat('Handtasche',srgb('#5a2c18'),.5)
     p=[cyl(.17,.85,(0,.05,.55),COAT,'Z',v=24,r2=.21)]

@@ -374,8 +374,10 @@ function buildLevel(i){
   for(const d of LV.dev)buildDevice(d);
   LV.jobs.forEach((j,ci)=>{j.i=ci;j.dev.forEach(id=>DV[id].c=ci)});
   buildAO();
-  hood();lightShafts();
-  if(!LV.hub&&!LV.service)siteDeco();
+  // Nachbarschaft & Baustellen-Deko sind statisch: Matrizen einmal berechnen statt jedes Frame
+  const freeze=n0=>{for(let i=n0;i<world.children.length;i++)world.children[i].traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})};
+  let n0=world.children.length;hood();freeze(n0);lightShafts();
+  n0=world.children.length;if(!LV.hub&&!LV.service)siteDeco();freeze(n0);
   world.traverse(o=>{if(o.userData.it)interactables.push(o)});
 }
 
@@ -945,7 +947,10 @@ function payFor(j){return{herd:260,wallbox:380,inverter:340,pir:240,kreuz:300}[j
 function plaster(j){j.dev.forEach(id=>{const c=DV[id].cab;if(!c)return;const wm=M.patch.clone(),wet=new T.Color(0x8f8a82),dry=M.patch.color.clone();wm.color.copy(wet);wm.roughness=.55;c.m.material=wm;c.m.scale.set(1,1,1);c.clips.forEach(([,k])=>k.visible=false);
   anims.push({t:0,dur:18,f(k){wm.color.copy(wet).lerp(dry,k*k*(3-2*k));wm.roughness=.55+.45*k}})})}
 function complete(msg){if(LV.service)return completeTicket(msg);const j=job(),pay=Math.round(payFor(j)*rank()[2]*(COOP.on?TEAM:1));confetti(60);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);const pl=j.dev.some(id=>DV[id].cab);
-  toast(`${msg}  ·  +${pay} €`+(pl?' · Schlitze verputzt':''),'good');setTimeout(()=>plaster(j),900);S.job++;S.onBy=null;
+  // Akkord: Stromkreise kurz hintereinander und ohne Stromschlag dazwischen → steigender Bonus
+  S.streak=(S.t-S.lastC<90&&S.sdC===S.deaths)?S.streak+1:1;S.lastC=S.t;S.sdC=S.deaths;const ak=S.streak>1?Math.min(40,10*(S.streak-1)):0;
+  if(ak){S.money+=ak;S.earned+=ak;tone(660,.08,'square',.06,.25);tone(990,.12,'square',.06,.35)}
+  toast(`${msg}  ·  +${pay} €`+(ak?` · 🔥 Akkord ×${S.streak} +${ak} €`:'')+(pl?' · Schlitze verputzt':''),'good');setTimeout(()=>plaster(j),900);S.job++;S.onBy=null;
   if(!job()){S.phase='iso';setTimeout(()=>toast('Alle Stromkreise fertig – jetzt der Prüfbefund.'),3200)}refresh()}
 function setupTicket(t){const d=DV[t.dev];if(t.map){d.map={...t.map};d.fault=t.type==='npe'}if(t.type==='loose')d.loose=true;updLamps()}
 function completeTicket(msg){const pay=Math.round(140*rank()[2]*(COOP.on?TEAM:1));confetti(60);S.money+=pay;S.earned+=pay;sfx.win();buzz(60);toast(`${msg}  ·  +${pay} €`,'good');
@@ -1084,7 +1089,7 @@ function headOn(on){head.visible=!!on;head.intensity=on?(UP('lamp')?2.6:1.4):0;h
 function startLevel(i,o={}){const keepMoney=prog.money||0;endCut();MODE='level';clearDrive();room(.24,.05);
   Object.assign(S,{fiTested:false,firing:false,caught:0,fireWarn:0,lv:i,job:0,tk:0,phase:'jobs',money:keepMoney,pen:0,bonus:0,earned:0,lives:maxLives(),deaths:0,t:0,dying:null,parts:0,notes:[],busy:false,cableM:0,onBy:null,target:null,tool:S.tool||'hand',
     pirNear:false,svcFound:false,svcCirc:null,svcSeen:false,svcTried:false,trips:0,done:false,
-    stress:clamp((o.stress!=null?o.stress:10)-(S.coffee?20:0),0,100),coffee:0,snacks:UP('box')?4:2,pf:false,pfusch:[],beers:0,drunk:Math.min(S.drunk||0,30),melt:false,fb:false});S.t=o.t||0;
+    stress:clamp((o.stress!=null?o.stress:10)-(S.coffee?20:0),0,100),coffee:0,evT:70+Math.random()*40,streak:0,lastC:-1e9,sdC:0,snacks:UP('box')?4:2,pf:false,pfusch:[],beers:0,drunk:Math.min(S.drunk||0,30),melt:false,fb:false});S.t=o.t||0;
   cableCount=0;anims.length=0;buildLevel(i);
   const pd=LV.panel;if(pd.existing){S.built=true;S.mods=pd.existing.map(m=>({...m,p:m.k==='LS'?m.r:m.k,on:!m.off}));buildMods()}
   else{S.built=false;S.mods=[];FB.mods=[];FB.sel='HS'}
@@ -1486,6 +1491,15 @@ function collide(){if(!LV)return;const[X0,Z0,X1,Z1]=LV.out;
   P.x=clamp(P.x,X0-4,X1+4);P.z=clamp(P.z,Z0-4,Z1+4);
   const st=LV.stair;if(st&&P.x>st.x0&&P.x<st.x1&&P.z>st.z0&&P.z<st.z1){const t=clamp((P.x-st.x0)/(st.x1-st.x0));P.y=t*fy(1);P.fl=t>.5?1:0}else P.y=fy(P.fl)}
 let last=performance.now(),frame=0,slow=0,clock=0;
+// Baustellen-Ereignisse: kleine Überraschungen alle ~1,5–2 min, nie während Zwischensequenzen
+function siteEvent(){const E=[
+  ()=>{addStress(-20);tone(520,.1,'sine',.05);toast('☕ Die Kundin bringt dir einen Kaffee. „Sie schauen so gestresst aus.“ −20 Stress','good')},
+  ()=>{addStress(8);sfx.drill(1.6);shake=.25;toast('🔨 Der Nachbar stemmt seine Fliesen runter. Ausgerechnet jetzt. +8 Stress','bad')},
+  ()=>{S.snacks++;updStress();tone(700,.08,'sine',.05);toast('🥐 Die Oma von nebenan bringt Kipferl vorbei. +1 Brotzeit','good')},
+  ()=>{S.money+=12;S.earned+=12;money();tone(880,.06,'square',.05);toast('🪙 Kupferreste vom Abbruch zum Schrotthändler – +12 €','good')},
+  ()=>{for(let i=0;i<4;i++)tone([523,659,784,1047][i],.14,'triangle',.04,i*.15);addStress(-10);toast('📻 Im Baustellenradio läuft dein Lieblingslied. −10 Stress','good')},
+  ()=>{if(S.streak>1){S.money+=15;S.earned+=15;money();toast('📞 Chef: „Hab gehört, du bist im Akkord unterwegs. Passt! +15 €“','good')}else{addStress(6);toast('📞 Chef: „Und? Läuft’s? Ich zahl dich nicht fürs Schauen!“ +6 Stress','bad')}}];
+  E[Math.floor(Math.random()*E.length)]()}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;frame++;
   coopTick(dt);fxStep(dt);if(MOTES.length)motesStep(clock);
   R.shadowMap.needsUpdate=MODE==='drive'||!!CUT||frame%6===0;
@@ -1510,7 +1524,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
     const n=d?d.n:new V3(0,0,1).applyQuaternion(S.target.getWorldQuaternion(new T.Quaternion()));const ceil=n.y<-.5;
     marker.position.copy(tp).addScaledVector(n,ceil?0:.12).add(new V3(0,ceil?-.25:.16,0)).add(new V3(0,Math.sin(clock*4)*.02,0));marker.rotation.set(ceil?0:Math.PI,clock*2,0)}else marker.visible=false;
   if(!paused&&frame%3===0){const o=pick(0,0);$('#cross').classList.toggle('on',!!o);const tip=$('#tip');if(o){tip.style.display='block';tip.textContent=describe(o)}else tip.style.display='none';$('#use').setAttribute('aria-disabled',o?'false':'true')}
-  if(MODE==='level'&&!paused&&!S.dying&&S.phase!=='done'){S.t+=dt;if(!LV.hub&&!S.fireWarn&&S.t>LV.par){S.fireWarn=1;tone(880,.15,'sine',.08);tone(880,.15,'sine',.08,.3);toast('📞 Chef am Telefon: „Bist du immer noch nicht fertig?! Wenn ich vorbeikommen muss, dann gnade dir Gott!“','bad')}if(!LV.hub&&S.fireWarn===1&&S.t>LV.par*1.3){S.fireWarn=2;toast('📞 Chef: „Ich sitz schon im Auto!“ – noch ein paar Minuten …','bad')}if(!LV.hub&&S.t>LV.par*1.5&&!S.firing)fireScene('time');if(frame%20===0){const c=$('#clock');c.textContent=fmtT(S.t);c.classList.toggle('over',S.t>LV.par)}}
+  if(MODE==='level'&&!paused&&!S.dying&&S.phase!=='done'){S.t+=dt;if(!LV.hub&&!S.fireWarn&&S.t>LV.par){S.fireWarn=1;tone(880,.15,'sine',.08);tone(880,.15,'sine',.08,.3);toast('📞 Chef am Telefon: „Bist du immer noch nicht fertig?! Wenn ich vorbeikommen muss, dann gnade dir Gott!“','bad')}if(!LV.hub&&S.fireWarn===1&&S.t>LV.par*1.3){S.fireWarn=2;toast('📞 Chef: „Ich sitz schon im Auto!“ – noch ein paar Minuten …','bad')}if(!LV.hub&&S.t>LV.par*1.5&&!S.firing)fireScene('time');if(!LV.hub&&!CUT&&!S.busy&&!S.firing&&(S.evT-=dt)<=0){S.evT=80+Math.random()*50;siteEvent()}if(frame%20===0){const c=$('#clock');c.textContent=fmtT(S.t);c.classList.toggle('over',S.t>LV.par)}}
   if(LV&&!paused&&frame%15===0){const j=LV.jobs.find(x=>x.type==='pir');if(j){const p=DV[j.sw[0]];const near=Math.hypot(P.x-p.g.position.x,P.z-p.g.position.z)<6.5&&P.z>LV.out[3]+.3;
     if(near!==!!S.pirNear){S.pirNear=near;updLamps()}
     if(near&&p.stage===3&&circLive(j.i)&&chainMounted(p)&&evalDev(p)==='bad'&&!p.fault){p.fault=true;toast(badMsg(p),'bad');refresh()}
@@ -1525,9 +1539,16 @@ function boot(){buildVM();buildLevel(HUB);Object.assign(S,{mods:[],built:true,lv
   ready=true;$('#load').textContent='Querformat empfohlen · Ton an für Geräusche · Fortschritt wird auf diesem Gerät gespeichert';$('#bank').textContent=`Kontostand: ${prog.money||0} €`;document.body.classList.add('menu');requestAnimationFrame(loop)}
 $('#enter').onclick=()=>{if(!ready)return;ac();sfx.ok();goFull();enterHub()};
 const loader=T.GLTFLoader?new T.GLTFLoader():null;
-const onGLB=g=>{prepAssets(g.scene);boot()},onErr=err=>{console.warn('GLB',err);$('#load').textContent='Modelle nicht geladen – einfache Ersatzgrafik.';boot()};
-if(loader&&window.PROPS_GLB_B64){try{const bin=atob(window.PROPS_GLB_B64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);loader.parse(u.buffer,'',onGLB,onErr)}catch(e){onErr(e)}}
-else if(loader)loader.load('assets/props.glb',g=>{prepAssets(g.scene);boot()},ev=>{if(ev.total)$('#load').textContent=`Modelle werden geladen … ${Math.round(ev.loaded/ev.total*100)} %`},err=>{console.warn('GLB',err);$('#load').textContent='Modelle nicht geladen – einfache Ersatzgrafik.';boot()});
+// Laden: Draco (~0,75 MB) → GLB (4,4 MB) → eingebettetes Base64 (file://). Jede Stufe fällt bei Fehler/Timeout auf die nächste zurück.
+let booted=false;const done=g=>{if(booted)return;booted=true;if(g)prepAssets(g.scene);else $('#load').textContent='Modelle nicht geladen – einfache Ersatzgrafik.';boot()};
+const prog_=ev=>{if(ev&&ev.total&&!booted)$('#load').textContent=`Modelle werden geladen … ${Math.round(ev.loaded/ev.total*100)} %`};
+const tryB64=()=>{const go=()=>{try{const bin=atob(window.PROPS_GLB_B64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);loader.parse(u.buffer,'',done,e=>{console.warn('GLB',e);done(null)})}catch(e){console.warn('GLB',e);done(null)}};
+  if(window.PROPS_GLB_B64)return go();const sc=document.createElement('script');sc.src='assets/props.glb.js';sc.onload=go;sc.onerror=()=>done(null);document.head.appendChild(sc)};
+const tryPlain=()=>{if(booted)return;const l=new T.GLTFLoader();l.load('assets/props.glb',done,prog_,e=>{console.warn('GLB',e);tryB64()})};
+if(loader&&T.DRACOLoader&&location.protocol!=='file:'){let alive=true;const to=setTimeout(()=>{alive=false;tryPlain()},20000);
+  try{const dl=new T.DRACOLoader();dl.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');loader.setDRACOLoader(dl);
+    loader.load('assets/props.draco.glb',g=>{clearTimeout(to);if(alive){done(g);dl.dispose()}},prog_,e=>{console.warn('Draco',e);clearTimeout(to);if(alive){alive=false;tryPlain()}})}catch(e){clearTimeout(to);console.warn('Draco',e);tryPlain()}}
+else if(loader)(location.protocol==='file:'?tryB64:tryPlain)();
 else boot();
 
 }

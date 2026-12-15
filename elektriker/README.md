@@ -35,6 +35,8 @@ Die Neubau-Level enden mit dem Prüfbefund (Isolationsmessung, Schleifenimpedanz
 
 ## Spielgefühl
 - **Effekte:** Bohrstaub, Funken beim Stromschlag, Konfetti bei fertigen Stromkreisen und Abnahmen, Bierschaum, Dampf beim Nervenzusammenbruch, Trümmer bei Unfällen.
+- **Akkord:** Stromkreise kurz hintereinander (unter 90 s, ohne Stromschlag dazwischen) bringen einen steigenden Bonus: ×2 +10 €, ×3 +20 € … bis +40 €.
+- **Baustellen-Ereignisse:** Alle 1,5–2 Minuten passiert etwas – Kaffee von der Kundin, Kipferl von der Oma, der Nachbar stemmt Fliesen, Kupferreste für den Schrotthändler, das Lieblingslied im Radio oder ein Anruf vom Chef (der lobt, wenn du im Akkord bist).
 - **Geld-Popups:** Jede Kontobewegung fliegt als +/− am Kontostand vorbei.
 - **Karriere:** Sterne bringen Ränge (Lehrling → Geselle → Partieführer → Meister → Chef vom Ganzen). Jeder Rang erhöht den Lohn pro Auftrag (bis ×1,2). Rang und Urkunde hängen in der Werkstatt.
 - **Fahrt:** Gegenverkehr auf der linken Spur, knappe Ausweichmanöver senken den Stress, eine Fahrt ohne Delle bringt einen Pünktlichkeitsbonus. Motorgeräusch und Sichtfeld passen sich der Geschwindigkeit an. Straßenlaternen, Zebrastreifen und Schilder säumen die Straße.
@@ -67,6 +69,6 @@ Hand · Leiter · Leitungssucher · Bohrer · Kabel · Abisolierzange · Schraub
 
 ## Technik
 - `game.js` – Spiel (three.js r128, prozedurale Gebäude und Texturen, Tageszeit)
-- `assets/props.glb` – Modelle aus Blender (Reiheneinbaugeräte, Schalterprogramm, Wallbox, Wechselrichter, Bewegungsmelder, Außengeräte, Stehleiter, Auto, Transporter mit Dachträger, Bierkisterl, Kaffeemaschine, Pylon, Funkgerät, Kollege, Pensionistin mit Rollator, Radfahrer, Mistkübel, Werkzeuge). Bodenobjekte haben ihren Ursprung am Boden, damit nichts im Boden versinkt; `assets/props.glb.js` ist dieselbe Datei als Base64
+- `assets/props.glb` – Modelle aus Blender (Reiheneinbaugeräte, Schalterprogramm, Wallbox, Wechselrichter, Bewegungsmelder, Außengeräte, Stehleiter, Auto, Transporter mit Dachträger, Bierkisterl, Kaffeemaschine, Pylon, Funkgerät, Kollege, Pensionistin mit Rollator, Radfahrer, Mistkübel, Werkzeuge). Bodenobjekte haben ihren Ursprung am Boden, damit nichts im Boden versinkt; `assets/props.draco.glb` ist dieselbe Datei Draco-komprimiert (0,75 statt 4,4 MB, wird zuerst geladen); `assets/props.glb.js` ist das Base64-Notfallpaket für das Öffnen per `file://`
 - `assets/tex/` – Fototexturen von [Poly Haven](https://polyhaven.com) (CC0): beige_wall_001, concrete_floor_worn_001, brick_wall_001, asphalt_02, plywood, sparse_grass, laminate_floor_02, clay_roof_tiles_02 sowie der Himmel kloofendal_48d_partly_cloudy_puresky. Fehlen sie, nimmt das Spiel automatisch die prozeduralen Texturen
-- `blender/build_assets.py` – erzeugt das GLB neu: `pip install bpy && python3 blender/build_assets.py`
+- `blender/build_assets.py` – erzeugt das GLB neu: `pip install bpy && python3 blender/build_assets.py`, danach `npx @gltf-transform/cli draco assets/props.glb assets/props.draco.glb`

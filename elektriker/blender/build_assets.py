@@ -676,3 +676,4 @@ chef()
 
 bpy.ops.export_scene.gltf(filepath=OUT,export_format='GLB',export_apply=True,export_yup=True,export_materials='EXPORT')
 print('OK',OUT,os.path.getsize(OUT))
+# Draco: npx @gltf-transform/cli draco assets/props.glb assets/props.draco.glb

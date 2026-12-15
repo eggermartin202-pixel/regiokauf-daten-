@@ -418,7 +418,7 @@ class Blob:
         a=mathutils.Vector(a);b=mathutils.Vector(b);d=b-a
         e=s.mb.elements.new();e.type='CAPSULE';e.co=(a+b)/2;e.radius=r/K_MB;e.size_x=d.length/2
         e.rotation=mathutils.Vector((1,0,0)).rotation_difference(d.normalized());return e
-    def mesh(s,dec=.45):
+    def mesh(s,dec=.28):
         sel(s.o);bpy.ops.object.convert(target='MESH');o=bpy.context.active_object
         if dec<1:
             md=o.modifiers.new('dec','DECIMATE');md.ratio=dec;bpy.ops.object.modifier_apply(modifier='dec')
@@ -463,7 +463,7 @@ def worker():
         S.ball((x*.275,-.1,.92),.042,(.65,1,1.15))             # Hand
         S.cap((x*.255,-.125,.94),(x*.245,-.14,.905),.013)      # Daumen
         for k in range(4): S.cap((x*(.26+.012*k),-.13+.008*k,.89),(x*(.262+.012*k),-.12+.008*k,.85),.011)
-    p.append(S.mesh(.5))
+    p.append(S.mesh(.33))
     for x in (-.038,.038):
         p.append(sph(.015,(x,-.097,1.70),WHITE,(1,.5,.8),seg=12,ring=8));p.append(sph(.0085,(x,-.104,1.70),EYE,(1,.5,1),seg=10,ring=6))
         p.append(box(.034,.01,.009,(x,-.104,1.727),BROW,.003,rot=(0,-x*3,0)))
@@ -507,17 +507,33 @@ def hand():
     p.append(tor(.042,.007,(.082,-.035,-.105),mat('Buendchen',srgb('#24272b'),.8),rot=(math.radians(55),0,math.radians(-15)),seg=20))
     o=join(p,'Hand');bpy.context.scene.cursor.location=(0,0,0);sel(o);bpy.ops.object.origin_set(type='ORIGIN_CURSOR');place(o,18.0)
 hand()
+def face(p,c,r,skin_blob,eye_y,hair=None):
+    """Augen mit Weiss, Brauen, Nase, Mund vor einem Kopf mit Mittelpunkt c und Radius r (Blender: vorne = -Y)."""
+    x0,y0,z0=c
+    skin_blob.cap((x0,y0-r*.95,z0+r*.05),(x0,y0-r*1.08,z0-r*.22),r*.13)
+    for sx in (-1,1):
+        p.append(sph(r*.14,(x0+sx*r*.36,y0-r*.86,z0+r*.18),WHITE,(1,.5,.8),seg=12,ring=8))
+        p.append(sph(r*.08,(x0+sx*r*.36,y0-r*.93,z0+r*.18),DARK,(1,.5,1),seg=10,ring=6))
+        if hair: p.append(box(r*.3,r*.08,r*.07,(x0+sx*r*.36,y0-r*.9,z0+r*.38),hair,.002))
+    p.append(box(r*.36,r*.06,r*.05,(x0,y0-r*.9,z0-r*.45),mat('Mund',srgb('#8a4a3a'),.6),.002))
 def oma():
     COAT=mat('Mantel lila',srgb('#7a3c8f'),.85);HAIR=mat('Haar grau',srgb('#e8e8e6'),.9);BAG=mat('Handtasche',srgb('#5a2c18'),.5)
-    p=[cyl(.17,.85,(0,.05,.55),COAT,'Z',v=24,r2=.21)]
-    for x in (-.08,.08): p.append(cyl(.04,.14,(x,.05,.07),mat('Strumpf',srgb('#c9a58a'),.7),'Z',v=10));p.append(box(.09,.16,.06,(x,.02,.03),DARK,.02))
-    p.append(sph(.1,(0,.0,1.02),COAT,(1.4,1.1,.8)))
-    p.append(sph(.1,(0,-.02,1.17),SKIN,(1,1.05,1.12)))
-    p.append(sph(.105,(0,.01,1.2),HAIR,(1,1.05,1.05)))
-    p.append(sph(.06,(0,.08,1.28),HAIR))
-    for x in (-.04,.04): p.append(tor(.022,.004,(x,-.11,1.18),DARK,rot=(math.pi/2,0,0),seg=16))
-    for x in (-1,1): p.append(rod((x*.15,0,1.0),(x*.2,-.32,.85),.035,COAT));p.append(sph(.035,(x*.2,-.34,.85),SKIN))
-    p.append(box(.18,.08,.14,(-.22,-.05,.78),BAG,.03))
+    SCARF=mat('Schal',srgb('#c94f4f'),.9);LEG=mat('Strumpf',srgb('#c9a58a'),.7)
+    p=[]
+    C=Blob('O_Mantel',COAT)
+    C.ball((0,.05,.5),.2,(1.05,.95,1.5));C.ball((0,.03,.85),.19,(1.1,1,1));C.ball((0,.06,1.0),.15,(1.2,1,.8))   # Mantel, leicht gebeugt
+    for x in (-1,1): C.cap((x*.15,.02,1.02),(x*.2,-.16,.9),.045);C.cap((x*.2,-.16,.9),(x*.21,-.33,.86),.04)
+    p.append(C.mesh())
+    S=Blob('O_Haut',SKIN,.01)
+    S.cap((0,.0,1.06),(0,-.02,1.12),.04);S.ball((0,-.03,1.18),.095,(.9,1,1.08))
+    for x in (-1,1): S.ball((x*.21,-.35,.86),.035,(.8,1,1));S.ball((x*.08,.05,.1),.04,(1,1,2.2))
+    face(p,(0,-.03,1.18),.095,S,0,HAIR)
+    p.append(S.mesh(.33))
+    for x in (-.035,.035): p.append(tor(.02,.003,(x,-.122,1.2),DARK,rot=(math.pi/2,0,0),seg=16))   # Brille
+    H=Blob('O_Haar',HAIR,.01);H.ball((0,0,1.22),.1,(.98,1,.85));H.ball((0,.07,1.27),.06);H.ball((0,.04,1.2),.09,(1,.9,1));p.append(H.mesh(.5))
+    p.append(squash(tor(.07,.025,(0,-.01,1.07),SCARF,rot=(0,0,0),seg=20),(1.1,1,1)))
+    for x in (-.08,.08): p.append(box(.09,.16,.06,(x,.02,.03),DARK,.025))
+    p.append(box(.18,.08,.14,(-.24,-.05,.78),BAG,.03))
     # Rollator
     for x in (-.22,.22):
         p.append(rod((x,-.35,.85),(x,-.5,.12),.014,ALU));p.append(rod((x,-.35,.85),(x,-.05,.12),.014,ALU))
@@ -528,25 +544,33 @@ def oma():
     o=join(p,'Oma');ground(o);place(o,13.2)
 oma()
 def biker():
-    FR=mat('Rahmen rot',srgb('#c8231b'),.3,.4);JER=mat('Trikot',srgb('#f2e600'),.6);HEL=mat('Radhelm',srgb('#2a7de1'),.3)
+    FR=mat('Rahmen rot',srgb('#c8231b'),.3,.4);JER=mat('Trikot',srgb('#f2e600'),.6);HEL=mat('Radhelm',srgb('#2a7de1'),.3);SH=mat('Radhose',srgb('#18191c'),.6)
     p=[]
     for y in (-.52,.52):
         p.append(tor(.33,.022,(0,y,.35),RUB,seg=28));p.append(tor(.31,.008,(0,y,.35),ALU,seg=28))
         p.append(cyl(.03,.08,(0,y,.35),ALU,'X',v=12))
+        for k in range(12):
+            a=k/12*math.pi*2;p.append(rod((0,y,.35),(0,y+math.cos(a)*.3,.35+math.sin(a)*.3),.002,ALU,v=4))
     bb=(0,.02,.33);seat=(0,.22,.85);head=(0,-.38,.9)
     for a,b in [(bb,seat),(bb,head),(seat,head),(bb,(0,.52,.35)),(seat,(0,.52,.35)),(head,(0,-.52,.35))]: p.append(rod(a,b,.022,FR))
     p.append(box(.1,.22,.04,(0,.24,.88),DARK,.02))
-    p.append(rod((-.22,-.4,1.0),(.22,-.4,1.0),.015,DARK))
-    p.append(rod(head,(0,-.4,1.0),.018,DARK))
-    # Fahrer
-    for x in (-1,1):
-        p.append(rod((x*.1,.2,.9),(x*.12,-.02,.62),.05,DARK))
-        p.append(rod((x*.12,-.02,.62),(x*.1,.02,.3),.04,DARK))
-    p.append(rod((0,.18,.95),(0,-.12,1.38),.15,JER))
-    for x in (-1,1): p.append(rod((x*.14,-.1,1.35),(x*.2,-.38,1.02),.035,JER));p.append(sph(.03,(x*.2,-.4,1.0),SKIN))
-    p.append(sph(.1,(0,-.24,1.5),SKIN,(1,1.05,1.1)))
-    p.append(sph(.12,(0,-.22,1.56),HEL,(1,1.3,.75)))
-    p.append(box(.14,.03,.04,(0,-.36,1.5),DARK,.01))
+    p.append(rod((-.22,-.4,1.0),(.22,-.4,1.0),.015,DARK));p.append(rod(head,(0,-.4,1.0),.018,DARK))
+    p.append(cyl(.09,.02,(0,.02,.33),ALU,'X',v=20))
+    L=Blob('R_Hose',SH)
+    for x in (-1,1): L.cap((x*.1,.2,.92),(x*.12,-.02,.64),.06);L.cap((x*.12,-.02,.64),(x*.1,.02,.32),.045)
+    L.ball((0,.2,.93),.13,(1.1,1,.7));p.append(L.mesh())
+    J=Blob('R_Trikot',JER)
+    J.cap((0,.18,.98),(0,-.1,1.36),.14)
+    for x in (-1,1): J.cap((x*.14,-.08,1.36),(x*.19,-.25,1.18),.04);J.cap((x*.19,-.25,1.18),(x*.2,-.38,1.02),.035)
+    p.append(J.mesh())
+    S=Blob('R_Haut',SKIN,.01)
+    S.cap((0,-.14,1.4),(0,-.2,1.46),.045);S.ball((0,-.24,1.52),.095,(.9,1,1.08))
+    for x in (-1,1): S.ball((x*.2,-.4,1.0),.03)
+    face(p,(0,-.24,1.52),.095,S,0,mat('Haar braun',srgb('#4a3426'),.9))
+    p.append(S.mesh(.33))
+    p.append(hemi(.12,(0,-.22,1.56),HEL,(1,1.3,.85)))
+    for k in (-1,0,1): p.append(box(.02,.2,.012,(k*.05,-.22,1.66),DARK,.004))
+    p.append(box(.16,.03,.035,(0,-.34,1.53),mat('Brille',srgb('#202428'),.1,.5),.01))
     o=join(p,'Radfahrer');ground(o);place(o,14.2)
 biker()
 def bin():
@@ -562,30 +586,33 @@ bin()
 def chef():
     OV=mat('Latzhose blau',srgb('#1f3f73'),.75);SH=mat('Hemd kariert',srgb('#c8d2dc'),.7);RF=mat('Haut rot',srgb('#e08a72'),.55);HR=mat('Haar Chef',srgb('#4a3a30'),.85)
     p=[]
-    for x in (-.15,.15):
-        p.append(cyl(.11,.55,(x,0,.32),OV,'Z',v=18,r2=.12))
-        p.append(box(.18,.32,.12,(x,-.05,.06),BOOT,.04))
-    p.append(sph(.42,(0,-.06,1.05),OV,(1,1.05,1.05),seg=24,ring=14))     # Bauch
-    p.append(sph(.34,(0,.02,1.4),SH,(1.15,.95,.9),seg=24,ring=14))       # Brust
-    p.append(box(.34,.06,.3,(0,-.43,1.12),OV,.04))                         # Latz
-    p.append(box(.12,.02,.08,(0,-.47,1.16),mat('Logo',srgb('#f2c200'),.4),.01))
-    for x in (-.13,.13): p.append(rod((x,-.38,1.27),(x*1.6,-.1,1.62),.025,OV));p.append(cyl(.025,.02,(x,-.47,1.25),STEEL,'Y',v=12))
-    p.append(sph(.1,(-.4,0,1.58),SH))                                       # linke Schulter
-    p.append(rod((-.42,0,1.56),(-.5,-.1,1.25),.085,SH));p.append(rod((-.5,-.1,1.25),(-.38,-.3,1.1),.075,SH))
-    p.append(sph(.075,(-.36,-.33,1.08),RF))                                 # Faust in der Hueft
-    p.append(cyl(.1,.1,(0,0,1.7),RF,'Z',v=16))
-    p.append(sph(.2,(0,-.02,1.88),RF,(1,1,1.05),seg=24,ring=14))            # Kopf
-    p.append(sph(.2,(0,.02,1.9),HR,(1.03,1.02,.6),seg=24,ring=10))         # Haarkranz
-    p.append(sph(.17,(0,-.04,2.0),RF,(1,1,.7)))                             # Glatze
-    for x in (-.2,.2): p.append(sph(.05,(x,0,1.88),RF,(.5,1,1.3)))
-    p.append(sph(.05,(0,-.21,1.86),RF,(1,1,.9)))                            # Knollennase
-    p.append(sph(.07,(-.06,-.2,1.79),HR,(1.3,.5,.45)));p.append(sph(.07,(.06,-.2,1.79),HR,(1.3,.5,.45)))  # Schnauzer
+    O=Blob('C_Hose',OV,.02)
+    for x in (-1,1): O.cap((x*.15,0,.95),(x*.16,-.02,.5),.13);O.cap((x*.16,-.02,.5),(x*.15,0,.14),.11)
+    O.ball((0,-.08,1.02),.42,(1,1.05,1.0))                                  # Bauch
+    O.ball((0,-.36,1.16),.16,(1.2,.25,1.0))                                 # Latz
+    p.append(O.mesh())
+    H=Blob('C_Hemd',SH,.02)
+    H.ball((0,.02,1.42),.34,(1.15,.95,.85))
+    H.ball((-.4,0,1.56),.11);H.cap((-.42,0,1.55),(-.5,-.1,1.25),.085);H.cap((-.5,-.1,1.25),(-.38,-.3,1.1),.075)
+    p.append(H.mesh())
+    S=Blob('C_Haut',RF,.012)
+    S.cap((0,0,1.64),(0,-.01,1.74),.1);S.ball((0,-.02,1.88),.2,(1,1,1.05));S.ball((0,-.06,1.77),.15,(1.05,.95,.7))   # Kopf, Doppelkinn
+    for x in (-1,1): S.ball((x*.2,0,1.88),.05,(.5,1,1.3))
+    S.ball((0,-.21,1.86),.055,(1,1,.9))                                        # Knollennase
+    S.ball((-.36,-.33,1.08),.075)                                             # Faust in der Hueft
+    p.append(S.mesh(.33))
+    p.append(box(.12,.02,.08,(0,-.47,1.18),mat('Logo',srgb('#f2c200'),.4),.01))
+    for x in (-.12,.12): p.append(rod((x,-.43,1.28),(x*1.6,-.27,1.6),.022,OV));p.append(cyl(.022,.016,(x,-.445,1.27),STEEL,'Y',v=12))
+    p.append(squash(hemi(.2,(0,.02,1.9),HR),(1.03,1.02,.6)))
+    p.append(squash(sph(.07,(-.06,-.2,1.79),HR),(1.3,.5,.45)));p.append(squash(sph(.07,(.06,-.2,1.79),HR),(1.3,.5,.45)))
     for x in (-.075,.075):
         p.append(sph(.028,(x,-.18,1.92),WHITE));p.append(sph(.014,(x,-.205,1.92),DARK))
-        p.append(box(.09,.02,.022,(x,-.19,1.98),HR,.006,rot=(0,x*4,0)))     # boese Augenbrauen
-    p.append(box(.09,.012,.02,(0,-.195,1.74),mat('Mund',srgb('#8a4a3a'),.6),0))
+        p.append(box(.09,.02,.022,(x,-.19,1.98),HR,.006,rot=(0,x*4,0)))
+    p.append(box(.09,.012,.02,(0,-.2,1.735),mat('Mund',srgb('#8a4a3a'),.6),0))
+    for x in (-1,1): p.append(box(.18,.32,.12,(x*.15,-.05,.06),BOOT,.04))
     o=join(p,'Chef');ground(o);place(o,16.2)
-    a=[sph(.1,(0,0,0),SH),rod((0,0,0),(0,-.05,-.32),.085,SH),rod((0,-.05,-.32),(0,-.12,-.6),.075,SH),sph(.08,(0,-.13,-.66),RF)]
+    A=Blob('C_Arm',SH,.015);A.ball((0,0,0),.1);A.cap((0,0,0),(0,-.05,-.32),.085);A.cap((0,-.05,-.32),(0,-.12,-.6),.075)
+    a=[A.mesh(),sph(.08,(0,-.13,-.66),RF)]
     a.append(box(.03,.24,.32,(0,-.18,-.8),mat('Klemmbrett',srgb('#8a6a3a'),.6),.01))
     a.append(box(.035,.2,.26,(0,-.18,-.82),WHITE,.003))
     a.append(box(.04,.08,.03,(0,-.18,-.64),STEEL,.005))

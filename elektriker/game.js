@@ -622,8 +622,9 @@ const TOOLS=[
  {id:'meter',n:'Messgerät',i:'<rect x="5" y="2" width="14" height="20" rx="2"/><rect x="8" y="5" width="8" height="4"/><circle cx="12" cy="15" r="3"/><path d="M12 15l2-2"/>'},
 ];
 $('#tools').innerHTML=TOOLS.map(t=>`<button data-t="${t.id}" aria-label="${t.n}"><svg viewBox="0 0 24 24">${t.i}</svg><small>${t.n}</small></button>`).join('');
+$('#job').addEventListener('click',()=>$('#job').classList.toggle('open'));
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)});
-function setTool(id){S.tool=id;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));for(const k in VM)VM[k].visible=k===id;if(S.hidG)S.hidG.visible=id==='finder';sfx.beep()}
+function setTool(id){S.tool=id;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));for(const k in VM)VM[k].visible=k===id;if(S.hidG)S.hidG.visible=id==='finder';sfx.beep();const t=TOOLS.find(t=>t.id===id),tn=$('#toolName');if(t&&tn){tn.textContent=t.n;tn.classList.add('show');clearTimeout(setTool.tm);setTool.tm=setTimeout(()=>tn.classList.remove('show'),1400)}}
 let toastT;function toast(msg,cls=''){const t=$('#toast');t.textContent=msg;t.className='show '+cls;clearTimeout(toastT);toastT=setTimeout(()=>t.className=cls,3200)}
 const money=()=>{const v=Math.round(S.money);if(shownMoney!==null&&v!==shownMoney&&MODE!=='title'&&Math.abs(v-shownMoney)<100000)moneyPop(v-shownMoney);shownMoney=v;$('#money').textContent=`${v} €`};
 const cTex=c=>{const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t};

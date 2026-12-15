@@ -174,6 +174,51 @@ body.drive #steerL,body.drive #steerR{display:grid;place-items:center}
 #mate{position:fixed;top:calc(var(--st) + 62px);right:calc(var(--sr) + 8px);background:var(--pan);border-radius:6px;padding:3px 8px;font-size:12px;display:none;z-index:2}
 #mate.on{display:block}
 @media (prefers-reduced-motion:reduce){#toast,#flash{transition:none}}
+
+/* ===== UI v2: aufgeräumt ===== */
+#top{gap:6px}
+#job{pointer-events:auto;cursor:pointer;padding:6px 11px 7px;border-left-width:3px;max-width:min(360px,46vw);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#job small{font-size:11px;letter-spacing:.02em}
+#job b{display:none}
+#job .now{color:#fff;font-size:14.5px;margin-top:1px}
+#job ol{gap:3px;margin-top:6px}
+#job li{font-size:0;padding:0;width:16px;height:4px;border-radius:2px;background:rgba(255,255,255,.16)}
+#job li.c{background:var(--y)}#job li.d{background:var(--grn)}
+#job.open b{display:block;margin-top:2px}#job.open li{font-size:11px;width:auto;height:auto;padding:1px 6px}
+#stat{margin-left:auto;display:flex;align-items:center;background:var(--pan);border-radius:10px;padding:0 4px;height:40px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#stat>*{background:none!important;border-radius:0;padding:0 9px;height:24px;display:flex;align-items:center}
+#stat>*+*{border-left:1px solid rgba(255,255,255,.12)}
+#clock{margin:0;font-size:20px}
+#stressW{width:70px;flex-direction:column;align-items:stretch;justify-content:center}
+#stressW small{display:none}#stressW b{margin:0;height:7px}#stressW em{position:absolute;margin-top:14px;font-size:10px}
+#stressW.hi{animation:none}#stressW.hi b{animation:pulse .6s infinite alternate}
+#lives{gap:3px}#lives i{width:14px;height:13px;transform:scale(.8);transform-origin:center}
+#money{font-size:21px}
+.tb{width:40px;height:40px;border-radius:10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.tb svg{width:20px;height:20px}
+#acts{position:fixed;right:calc(var(--sr) + 8px);top:calc(var(--st) + 56px);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#acts .tb{width:38px;height:38px;background:rgba(17,19,22,.6);font-size:17px}
+#mate{top:calc(var(--st) + 56px);right:calc(var(--sr) + 54px);border-radius:8px}
+#chat{top:calc(var(--st) + 56px);right:calc(var(--sr) + 54px)}
+#tools{gap:2px;background:rgba(17,19,22,.62);padding:4px;border-radius:14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);bottom:calc(var(--sb) + 8px)}
+#tools button{width:44px;height:44px;border:0;background:transparent;border-radius:10px;color:#cfcac0;position:relative}
+#tools button.on{background:var(--y);color:#111}
+#tools svg{width:22px;height:22px}
+#tools small{display:none}
+#tools button.on small{display:block;position:fixed;bottom:calc(var(--sb) + 62px);left:50%;transform:translateX(-50%);background:var(--pan);color:var(--y);padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
+#use{width:74px;height:74px;font-size:15px;letter-spacing:.03em;bottom:calc(var(--sb) + 74px);right:calc(var(--sr) + 22px)}
+#use[aria-disabled=true]{opacity:.28;box-shadow:none}
+#joyGhost{width:104px;height:104px;border-color:rgba(255,255,255,.16);background:rgba(0,0,0,.1);bottom:calc(var(--sb) + 70px)}
+#toast{top:calc(var(--st) + 74px);transform:translateX(-50%);font-size:14.5px;padding:8px 14px;border-radius:10px;max-width:min(520px,70vw);border-bottom:0;border-left:3px solid var(--y);text-align:left;line-height:1.3}
+#toast.bad{border-left-color:var(--red)}#toast.good{border-left-color:var(--grn)}
+#tip{font-size:13px;border-radius:6px;top:calc(50% + 14px)}
+@media (max-height:430px){#job{max-width:40vw}#tools button{width:40px;height:40px}#use{width:66px;height:66px;bottom:calc(var(--sb) + 62px)}#joyGhost{bottom:calc(var(--sb) + 56px)}#tools button.on small{bottom:calc(var(--sb) + 56px)}}
+@media (max-width:480px){#tools button{width:36px;height:40px}#stressW{width:44px}#stat>*{padding:0 6px}}
+body.cut #acts,body.menu #acts,body.drive #acts{display:none!important}
+@media (orientation:portrait){#top{flex-wrap:wrap}#job{order:3;max-width:none;flex:1 1 100%;margin-right:46px}#stat{margin-left:0;flex:1;justify-content:space-between}#stressW{width:auto;flex:1}#toast{top:calc(var(--st) + 150px);max-width:86vw}}
+#toolName{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 64px);background:var(--pan);color:var(--y);padding:2px 9px;border-radius:6px;font-size:12px;font-weight:600;pointer-events:none;z-index:2;opacity:0;transition:opacity .3s}
+#toolName.show{opacity:1}
+body.hub #toolName,body.drive #toolName,body.menu #toolName,body.cut #toolName{display:none}
 </style>
 </head>
 <body>
@@ -181,20 +226,19 @@ body.drive #steerL,body.drive #steerR{display:grid;place-items:center}
 
 <div id="top">
   <div id="job"><small id="lvlT">Level</small><b id="jobT">Auftrag</b><div class="now" id="jobNow">…</div><ol id="jobP"></ol></div>
-  <div id="clock" aria-label="Zeit">0:00</div>
-  <div id="stressW" aria-label="Stress"><small>Stress</small><b><i id="stressB"></i></b><em id="promille"></em></div>
-  <div id="lives" aria-label="Leben"></div>
-  <div id="money">0 €</div>
+  <div id="stat"><div id="clock" aria-label="Zeit">0:00</div><div id="stressW" aria-label="Stress"><small>Stress</small><b><i id="stressB"></i></b><em id="promille"></em></div><div id="lives" aria-label="Leben"></div><div id="money">0 €</div></div>
+  <div id="acts">
   <button class="tb" id="snack" aria-label="Jause"><svg viewBox="0 0 24 24"><path d="M3 13c0-4 4-7 9-7s9 3 9 7H3zM3 13h18v2a3 3 0 01-3 3H6a3 3 0 01-3-3zM8 9.5h.01M12 8.5h.01M16 9.5h.01"/></svg><small>2</small></button>
   <button class="tb" id="chatB" aria-label="Schnellchat">💬</button>
   <button class="tb" id="pfusch" aria-label="Pfusch-Modus"><svg viewBox="0 0 24 24"><path d="M5 3l3 5M19 3l-3 5M12 21a7 7 0 01-7-7c0-3.5 3-6 7-6s7 2.5 7 6a7 7 0 01-7 7zM9 13l2 1M15 13l-2 1M9.5 17.5q2.5 1.5 5 0"/></svg><small>Pfusch</small></button>
   <button class="tb on" id="lampBtn" aria-label="Stirnlampe"><svg viewBox="0 0 24 24"><path d="M4 13a8 5 0 0016 0M7 13V10a5 5 0 0110 0v3M12 5V2M18 6l1.5-1.5M6 6L4.5 4.5"/></svg></button>
+  </div>
   <button class="tb" id="pause" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 </div>
 <div id="cross"></div><div id="tip"></div>
-<div id="joyGhost">Laufen</div><div id="joy"><i></i></div>
+<div id="joyGhost"></div><div id="joy"><i></i></div>
 <button id="use" aria-disabled="true">BENUTZEN</button>
-<div id="tools"></div>
+<div id="tools"></div><div id="toolName"></div>
 <div id="toast"></div><div id="flash"></div>
 <div id="dhud"><div class="r"><b id="dT">Fahrt zur Baustelle</b><button id="dSkip">Überspringen</button></div><div class="bar"><i id="dBar"></i></div><div class="r"><span id="dInfo">0 Dellen</span><span id="dTime">0:00</span></div></div>
 <button id="steerL" aria-label="Links">◀</button><button id="steerR" aria-label="Rechts">▶</button>

@@ -653,13 +653,13 @@ function buildVM(){for(const k in VM)cam.remove(VM[k]);
   const HP={cable:[[.03,-.07,0],[0,0,0]],strip:[[0,-.05,0],[0,0,0]],driver:[[0,-.04,0],[0,0,0]],tester:[[0,-.05,0],[0,0,0]],meter:[[.03,-.06,.01],[0,0,0]],drill:[[0,-.06,0],[0,0,0]],finder:[[0,-.05,0],[0,0,0]]};
   const mk=(id,name,pos,rot,fb)=>{const g=new T.Group();g.position.set(...pos);g.rotation.set(...rot);const m=inst(name,fb);m.traverse(o=>{if(o.isMesh)o.castShadow=false});g.add(m);
     if(A.Hand&&HP[id]){const h=inst('Hand');h.position.set(...HP[id][0]);h.rotation.set(...HP[id][1]);h.traverse(o=>{if(o.isMesh)o.castShadow=false});g.add(h);g.userData.hand=h}g.visible=false;g.userData.base=new V3(...pos);cam.add(g);VM[id]=g;return m};
-  mk('cable','W_Kabel',[.2,-.2,-.42],[.3,.6,0],()=>mesh(new T.TorusGeometry(.06,.02,10,24),M.cable));
+  mk('cable','W_Kabel',[.2,-.165,-.42],[.3,.6,0],()=>mesh(new T.TorusGeometry(.06,.02,10,24),M.cable));
   mk('strip','W_Zange',[.2,-.19,-.42],[.5,-.3,.4],()=>mesh(new T.BoxGeometry(.03,.15,.02),M.red));
   mk('driver','W_Schrauber',[.2,-.2,-.4],[-1.1,0,.35],()=>mesh(new T.CylinderGeometry(.015,.015,.15),M.yellow));
   const t=mk('tester','W_Pruefer',[.19,-.19,-.4],[-.8,-.2,.25],()=>mesh(new T.BoxGeometry(.035,.15,.024),M.yellow));
   const scr=new T.Mesh(new T.PlaneGeometry(.022,.03),new T.MeshBasicMaterial({color:0x1a2a20}));scr.position.set(0,.03,.0135);t.parent.add(scr);VM.tester.screen=scr;
   mk('meter','W_Messgeraet',[.2,-.2,-.42],[-.6,-.25,.15],()=>mesh(new T.BoxGeometry(.08,.155,.035),M.yellow));
-  mk('drill','W_Bohrer',[.22,-.24,-.36],[0,Math.PI+.15,0],()=>mesh(new T.BoxGeometry(.06,.06,.2),M.yellow));
+  mk('drill','W_Bohrer',[.22,-.195,-.38],[0,Math.PI+.15,0],()=>mesh(new T.BoxGeometry(.06,.06,.2),M.yellow));
   const lcd=(txt,w,h,fg='#1b2420',bg='#a9bfa8',size=34)=>{const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.font=`700 ${size}px "Courier New",monospace`;x.textAlign='center';x.textBaseline='middle';
     txt.split('|').forEach((l,i,a)=>x.fillText(l,c.width/2,c.height*(i+1)/(a.length+1)));return new T.MeshBasicMaterial({map:cTex(c),toneMapped:false})};
   if(A.W_Messgeraet&&VM.meter){const d=new T.Mesh(new T.PlaneGeometry(.052,.026),lcd('0,27 Ω|RCD 30mA  ✓',52,26,'#1b2420','#a9bfa8',40));d.position.set(0,.043,.0228);VM.meter.children[0].add(d)}

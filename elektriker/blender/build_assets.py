@@ -140,22 +140,29 @@ herd()
 
 # ---------- Werkzeuge ----------
 def tester():
-    p=[box(.032,.024,.15,(0,0,0),YEL,.007,4),
-       box(.024,.003,.032,(0,-.012,.03),GLASS,.0015),
-       box(.028,.004,.05,(0,-.011,-.045),RUB,.003)]
-    for i in range(5): p.append(box(.03,.003,.004,(0,-.0125,-.03-i*.008),DARK,.0008))
-    p.append(cyl(.006,.03,(0,0,.09),DARK,'Z',bev=.001))
-    p.append(cyl(.0016,.018,(0,0,.112),STEEL,'Z'))
-    p.append(cyl(.0028,.0015,(.009,-.0125,.055),IND,'Y'))
+    GRN=mat('LED gruen',srgb('#2fd06a'),.3)
+    p=[box(.034,.026,.15,(0,0,0),YEL,.008,4),
+       box(.036,.028,.05,(0,0,-.05),RUB,.006,4),                          # Softgrip
+       box(.024,.003,.034,(0,-.013,.03),GLASS,.0015)]
+    for i in range(6): p.append(box(.03,.003,.003,(0,-.0138,-.035-i*.0065),DARK,.0008))   # Griffrillen
+    for i in range(7): p.append(sph(.0022,(-.009+i*.003,-.0135,.055),IND if i>3 else GRN,seg=8,ring=6))   # LED-Skala 12-400 V
+    p.append(cyl(.0065,.032,(0,0,.091),DARK,'Z',bev=.001))
+    p.append(cyl(.009,.003,(0,0,.077),RED,'Z',v=20))                       # Fingerschutz
+    p.append(cyl(.0016,.02,(0,0,.115),STEEL,'Z'))
+    p.append(box(.012,.006,.008,(0,.013,.02),DARK,.002))                    # Taste hinten
+    p.append(cyl(.004,.02,(0,0,-.085),DARK,'Z'))                            # Kabelausgang
     o=join(p,'W_Pruefer');place(o,1.0)
 tester()
 def driver():
-    p=[cyl(.0145,.075,(0,0,0),RED,'Z',bev=.004,v=6),
-       cyl(.0148,.025,(0,0,.045),YEL,'Z',bev=.003,v=6),
-       cyl(.0095,.012,(0,0,.063),RED,'Z',r2=.006,bev=.001),
-       cyl(.0036,.09,(0,0,.115),RED,'Z'),
-       cyl(.0028,.016,(0,0,.168),STEEL,'Z')]
-    p.append(box(.0055,.0012,.008,(0,0,.178),STEEL,0))
+    p=[cyl(.0145,.08,(0,0,0),RED,'Z',bev=.004,v=24),
+       cyl(.0125,.02,(0,0,-.048),RED,'Z',r2=.0145,bev=.002,v=24),
+       cyl(.0098,.014,(0,0,.046),RED,'Z',r2=.0065,bev=.001,v=24),
+       cyl(.0038,.09,(0,0,.098),RED,'Z',v=16),
+       cyl(.0028,.016,(0,0,.151),STEEL,'Z',v=12)]
+    for i in range(6):
+        a=i/6*math.tau;p.append(box(.006,.004,.07,(math.cos(a)*.0136,math.sin(a)*.0136,0),YEL,.0015,rot=(0,0,a)))   # Softgrip-Einlagen
+    p.append(cyl(.0105,.002,(0,0,-.058),YEL,'Z',v=24))
+    p.append(box(.0055,.0012,.008,(0,0,.161),STEEL,0))
     o=join(p,'W_Schrauber');place(o,1.1)
 driver()
 def stripper():
@@ -168,27 +175,35 @@ def stripper():
     o=join(p,'W_Zange');place(o,1.2)
 stripper()
 def meter():
-    p=[box(.08,.036,.155,(0,0,0),YEL,.008,4),
-       box(.068,.006,.138,(0,-.0175,0),GREY,.004),
-       box(.054,.002,.028,(0,-.0208,.043),LCD,.002),
-       cyl(.019,.006,(0,-.021,-.006),DARK,'Y',bev=.0015,v=48),
-       box(.004,.003,.016,(0,-.0245,.002),YEL,.0005)]
-    for i,m in enumerate((RED,DARK,DARK)): p.append(cyl(.0045,.004,(-.022+i*.022,-.0205,-.055),m,'Y'))
-    for i in range(4): p.append(box(.01,.002,.005,(-.024+i*.016,-.0205,.017),DARK,.0008))
+    p=[box(.086,.04,.162,(0,.002,0),RUB,.012,4),                         # Gummi-Holster
+       box(.078,.036,.152,(0,0,0),YEL,.008,4),
+       box(.066,.006,.136,(0,-.0175,0),GREY,.004),
+       box(.056,.003,.03,(0,-.0208,.043),LCD,.002),
+       cyl(.02,.006,(0,-.021,-.006),DARK,'Y',bev=.0015,v=48),
+       box(.004,.003,.017,(0,-.0245,.002),YEL,.0005)]
+    for i in range(12):
+        a=i/12*math.tau;p.append(box(.0012,.001,.004,(math.cos(a)*.026,-.0208,-.006+math.sin(a)*.026),WHITE,0,rot=(0,-a+math.pi/2,0)))   # Skalenstriche
+    for i,m in enumerate((RED,DARK,DARK)):
+        p.append(cyl(.0055,.005,(-.022+i*.022,-.0205,-.058),m,'Y',v=20));p.append(cyl(.0022,.006,(-.022+i*.022,-.022,-.058),STEEL,'Y',v=10))
+    for i in range(4): p.append(box(.011,.002,.006,(-.024+i*.016,-.0205,.017),DARK,.0008))
     o=join(p,'W_Messgeraet');place(o,1.3)
 meter()
 def drill():
-    p=[cyl(.031,.16,(0,-.02,.0),TEAL,'Y',bev=.006),
-       cyl(.026,.03,(0,.075,0),DARK,'Y',bev=.004),
+    p=[cyl(.031,.15,(0,-.02,.0),TEAL,'Y',bev=.006,v=32),
+       cyl(.027,.032,(0,.07,0),DARK,'Y',bev=.004,v=32),
        box(.036,.05,.13,(0,.025,-.085),DARK,.01,4,rot=(-.18,0,0)),
-       box(.06,.1,.04,(0,.02,-.165),DARK,.006),
-       box(.05,.07,.012,(0,.02,-.14),TEAL,.003),
-       cyl(.016,.035,(0,-.115,0),STEEL,'Y',bev=.002),
-       cyl(.034,.05,(0,-.16,0),STEEL,'Y',bev=.0015,v=48),
-       cyl(.003,.07,(0,-.17,0),STEEL,'Y')]
-    for i in range(12):
-        a=i/12*math.tau
-        p.append(box(.004,.006,.004,(math.cos(a)*.033,-.187,math.sin(a)*.033),STEEL,0,rot=(0,-a,0)))
+       box(.07,.11,.055,(0,.025,-.175),DARK,.008),                         # Akku 18 V
+       box(.072,.112,.012,(0,.025,-.15),TEAL,.003),
+       cyl(.016,.035,(0,-.11,0),STEEL,'Y',bev=.002),
+       cyl(.034,.05,(0,-.155,0),DARK,'Y',bev=.0015,v=48),
+       cyl(.003,.075,(0,-.215,0),STEEL,'Y'),
+       box(.012,.01,.016,(0,-.03,-.03),RED,.003)]                          # Abzug
+    for i in range(16):
+        a=i/16*math.tau;p.append(box(.004,.04,.004,(math.cos(a)*.034,-.155,math.sin(a)*.034),RUB,0,rot=(0,-a,0)))   # Bohrfutter-Rillen
+    for i in range(5): p.append(box(.003,.022,.002,(.0315,.045+i*.0,-.012+i*.006),DARK,0))    # Lueftungsschlitze
+    for i in range(5): p.append(box(.003,.022,.002,(-.0315,.045,-.012+i*.006),DARK,0))
+    for i in range(4): p.append(box(.008,.004,.003,(-.015+i*.01,-.031,-.2),mat('LED Akku',srgb('#3ddc84'),.3),0))   # Ladeanzeige
+    p.append(box(.004,.04,.06,(.037,.03,-.1),STEEL,.002))                  # Gürtelclip
     o=join(p,'W_Bohrer');place(o,1.45)
 drill()
 def coil():

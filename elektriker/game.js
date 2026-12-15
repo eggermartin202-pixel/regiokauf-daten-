@@ -320,7 +320,8 @@ function doorFrame(horiz,c,o,t,yb){const g=new T.Group();if(horiz)g.position.set
   const leaf=new T.Group();leaf.position.set(-o.w/2+fw,0,t/2+.01);leaf.rotation.y=-1.45;g.add(leaf);
   const lw=o.w-fw*2,dl=mesh(new T.BoxGeometry(lw,o.y1-fw-.01,.04),M.white);dl.position.set(lw/2,(o.y1-fw)/2,0);leaf.add(dl);
   [-1,1].forEach(s=>{const hn=mesh(new T.BoxGeometry(.11,.018,.022),M.steel);hn.position.set(lw-.09,1.05,s*.035);leaf.add(hn)})}
-function windowAt(horiz,c,at,o,t,inward,yb=0){const ww=o.w,hh=o.y1-o.y0,yc=(o.y0+o.y1)/2,g=new T.Group();
+let WINQ=[];
+function windowAt(horiz,c,at,o,t,inward,yb=0){if(inward)WINQ.push({horiz,c,at,o,t,inward,yb});const ww=o.w,hh=o.y1-o.y0,yc=(o.y0+o.y1)/2,g=new T.Group();
   if(horiz)g.position.set(at,yb,c);else{g.position.set(c,yb,at);g.rotation.y=Math.PI/2}world.add(g);
   const fr=.06,fm=M.white;
   [[o.y0+fr/2],[o.y1-fr/2]].forEach(([y])=>{const b=mesh(new T.BoxGeometry(ww,fr,.07),fm);b.position.set(0,y,0);g.add(b)});
@@ -335,7 +336,7 @@ function windowAt(horiz,c,at,o,t,inward,yb=0){const ww=o.w,hh=o.y1-o.y0,yc=(o.y0
 function holeRects(x0,z0,x1,z1,h){if(!h)return[[x0,z0,x1,z1]];const r=[[x0,z0,x1,h.z0],[x0,h.z1,x1,z1],[x0,h.z0,h.x0,h.z1],[h.x1,h.z0,x1,h.z1]];return r.filter(q=>q[2]-q[0]>.01&&q[3]-q[1]>.01)}
 function slabPlanes(y,up,mat,hole,X0,Z0,X1,Z1){for(const[a,b,c,d]of holeRects(X0,Z0,X1,Z1,hole)){const w=c-a,h=d-b,p=mesh(scaleUV(new T.PlaneGeometry(w,h),w,h),mat,{cast:!up});p.rotation.x=up?-Math.PI/2:Math.PI/2;p.position.set((a+c)/2,y,(b+d)/2);world.add(p)}}
 function buildLevel(i){
-  clearWorld();AOQ=[];LV=typeof i==='number'?LEVELS[i]:i;world=new T.Group();scene.add(world);obstacles=[];interactables=[];DV={};lampLights=[];
+  clearWorld();AOQ=[];WINQ=[];MOTES.length=0;LV=typeof i==='number'?LEVELS[i]:i;world=new T.Group();scene.add(world);obstacles=[];interactables=[];DV={};lampLights=[];
   const [X0,Z0,X1,Z1]=LV.out,H=LV.H,te=.3,ti=.12;
   const W=X1-X0+te*2,D=Z1-Z0+te*2,cx=(X0+X1)/2,cz=(Z0+Z1)/2;
   const FL=LV.floors||[{ext:LV.ext,walls:LV.walls}],nf=FL.length,st=LV.stair;
@@ -368,6 +369,7 @@ function buildLevel(i){
   for(const d of LV.dev)buildDevice(d);
   LV.jobs.forEach((j,ci)=>{j.i=ci;j.dev.forEach(id=>DV[id].c=ci)});
   buildAO();
+  hood();lightShafts();
   if(!LV.hub&&!LV.service)siteDeco();
   world.traverse(o=>{if(o.userData.it)interactables.push(o)});
 }
@@ -379,6 +381,39 @@ function decoTex(k){if(DECO[k])return DECO[k];const c=document.createElement('ca
   else{c.width=64;c.height=160;x.fillStyle='rgba(40,36,32,.5)';const sole=(cy,h,w)=>{x.beginPath();x.ellipse(32,cy,w,h,0,0,7);x.fill()};sole(48,40,22);sole(128,26,18);
     x.globalCompositeOperation='destination-out';x.fillStyle='#000';for(let y=14;y<154;y+=9)x.fillRect(8,y,48,3)}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return DECO[k]=new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})}
+/* Nachbarschaft: echte 3D-Häuser, Straße, Bäume und parkende Autos rund um die Baustelle – für den Blick aus dem Fenster */
+function hood(){if(!LV.out)return;const [X0,Z0,X1,Z1]=LV.out,r=rng((LV.name||'w').length*53+11),night=LV.time==='night',cz=(Z0+Z1)/2,cx=(X0+X1)/2;
+  const gap=LV.hub?7:9;
+  // Straße entlang der Westseite mit Gehsteig und Mittellinie
+  const sx=X0-gap+2.5,len=Z1-Z0+70;const road=mesh(scaleUV(new T.PlaneGeometry(7,len),1.75,len/4),M.asphalt,{cast:false});road.rotation.x=-Math.PI/2;road.position.set(sx,.015,cz);world.add(road);
+  [-4.2,4.2].forEach(o=>{const sw=mesh(boxUV(1.4,.14,len),M.concrete);sw.position.set(sx+o,.07,cz);world.add(sw)});
+  for(let z=cz-len/2+2;z<cz+len/2;z+=6)DRI.put('dash',sx,.02,z,0,1,1,1);
+  // Häuserreihen
+  for(let z=cz-30;z<cz+30;z+=11+r()*3){house(sx-12-r()*2,z,r,night);if(r()<.7)tree(sx-6.2,z+5,r)}
+  for(let z=cz-30;z<cz+30;z+=12+r()*3){if(Math.abs(z-cz)<(Z1-Z0)/2+6)continue;house(X1+gap+4+r()*3,z,r,night)}
+  for(let x=X0-2;x<X1+16;x+=12+r()*4){house(x,Z0-gap-5-r()*3,r,night);house(x+4,Z1+gap+5+r()*3,r,night)}
+  for(let k=0;k<7;k++){const z=cz+(r()-.5)*40,x=X1+3+r()*(gap-2);if(Math.abs(z-cz)<(Z1-Z0)/2+1.5&&x<X1+gap-1)continue;tree(x,z,r)}
+  // geparkte Autos am Straßenrand
+  for(let k=0;k<3;k++){if(!A.Auto)break;const car=inst('Auto');car.position.set(sx+2.2,0,cz+(k-1)*9+(r()-.5)*3);car.rotation.y=r()<.5?0:Math.PI;world.add(car)}
+  // Gartenzaun um das Grundstück
+  const fm=new T.MeshStandardMaterial({color:0x6b5a46,roughness:.9});
+  for(let z=Z0-gap+1.5;z<=Z1+gap-1.5;z+=.24)DRI.put('picket',X1+gap-1,.5,z,0,1,1,1);
+  DRI.build(night)}
+/* Lichtbahnen: sichtbare Sonnenstrahlen durch die Fenster mit schwebendem Staub */
+const MOTES=[];
+const SHAFTM=(()=>{const c=document.createElement('canvas');c.width=4;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(255,240,210,.55)');g.addColorStop(.7,'rgba(255,240,210,.25)');g.addColorStop(1,'rgba(255,240,210,0)');x.fillStyle=g;x.fillRect(0,0,4,64);
+  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,opacity:.13,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide})})();
+function lightShafts(){if(LV.time==='night'||!LV.sunDir)return;const dir=new V3(...LV.sunDir).normalize().negate();if(dir.y>-.05)return;
+  const P=[],U=[],mp=[];
+  for(const w of WINQ){const n=w.horiz?new V3(0,0,w.inward):new V3(w.inward,0,0);if(dir.dot(n)<.12)continue;const{o}=w,wt=o.w-.12;
+    const at=(s,y)=>w.horiz?new V3(w.at+s,w.yb+y,w.c):new V3(w.c,w.yb+y,w.at+s);
+    const top=[at(-wt/2,o.y1-.06),at(wt/2,o.y1-.06),at(wt/2,o.y0+.06),at(-wt/2,o.y0+.06)],bot=top.map(p=>{const t=(p.y-w.yb-.01)/(-dir.y);return p.clone().addScaledVector(dir,Math.min(t,9))});
+    for(let i=0;i<4;i++){const a=top[i],b=top[(i+1)%4],c=bot[(i+1)%4],d=bot[i];P.push(...a.toArray(),...b.toArray(),...c.toArray(),...a.toArray(),...c.toArray(),...d.toArray());U.push(0,0,1,0,1,1,0,0,1,1,0,1)}
+    for(let k=0;k<26;k++){const u=Math.random(),v=Math.random(),q=Math.random(),pt=top[0].clone().lerp(top[1],u).lerp(top[3].clone().lerp(top[2],u),v);const pb=bot[0].clone().lerp(bot[1],u).lerp(bot[3].clone().lerp(bot[2],u),v);mp.push(pt.lerp(pb,q*.85))}}
+  if(!P.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));const m=new T.Mesh(g,SHAFTM);m.renderOrder=3;world.add(m);
+  const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(mp.flatMap(p=>p.toArray()),3));const pts=new T.Points(pg,new T.PointsMaterial({color:0xfff2d8,size:.012,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}));world.add(pts);
+  MOTES.push({pg,base:Float32Array.from(pg.attributes.position.array),ph:mp.map(()=>Math.random()*6.28)})}
+function motesStep(t){for(const m of MOTES){const a=m.pg.attributes.position.array;for(let i=0;i<m.ph.length;i++){const p=m.ph[i];a[i*3]=m.base[i*3]+Math.sin(t*.3+p)*.04;a[i*3+1]=m.base[i*3+1]+Math.sin(t*.2+p*1.7)*.06;a[i*3+2]=m.base[i*3+2]+Math.cos(t*.25+p)*.04}m.pg.attributes.position.needsUpdate=true}}
 function siteDeco(){const [X0,Z0,X1,Z1]=LV.out,r=rng(LV.name.length*97+7),nf=(LV.floors||[0]).length,st=LV.stair;
   const inStair=(x,z)=>st&&x>st.x0-.3&&x<st.x1+.3&&z>st.z0-.3&&z<st.z1+.3;
   for(let k=0;k<nf;k++){const y=fy(k)+.004;
@@ -625,6 +660,11 @@ function buildVM(){for(const k in VM)cam.remove(VM[k]);
   const scr=new T.Mesh(new T.PlaneGeometry(.022,.03),new T.MeshBasicMaterial({color:0x1a2a20}));scr.position.set(0,.03,.0135);t.parent.add(scr);VM.tester.screen=scr;
   mk('meter','W_Messgeraet',[.2,-.2,-.42],[-.6,-.25,.15],()=>mesh(new T.BoxGeometry(.08,.155,.035),M.yellow));
   mk('drill','W_Bohrer',[.22,-.24,-.36],[0,Math.PI+.15,0],()=>mesh(new T.BoxGeometry(.06,.06,.2),M.yellow));
+  const lcd=(txt,w,h,fg='#1b2420',bg='#a9bfa8',size=34)=>{const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.font=`700 ${size}px "Courier New",monospace`;x.textAlign='center';x.textBaseline='middle';
+    txt.split('|').forEach((l,i,a)=>x.fillText(l,c.width/2,c.height*(i+1)/(a.length+1)));return new T.MeshBasicMaterial({map:cTex(c),toneMapped:false})};
+  if(A.W_Messgeraet&&VM.meter){const d=new T.Mesh(new T.PlaneGeometry(.052,.026),lcd('0,27 Ω|RCD 30mA  ✓',52,26,'#1b2420','#a9bfa8',40));d.position.set(0,.043,.0228);VM.meter.children[0].add(d)}
+  if(A.W_Bohrer&&VM.drill){const l=new T.Mesh(new T.PlaneGeometry(.085,.018),lcd('VOLTA  SDS 18V',85,18,'#f2f0ea','#0e5f67',44));l.position.set(.0322,0,.02);l.rotation.y=Math.PI/2;VM.drill.children[0].add(l)}
+  if(VM.cable)VM.cable.traverse(o=>{if(o.isMesh)o.material=M.cable});
   const f=mk('finder','W_Sucher',[.19,-.19,-.4],[-.75,-.2,.2],()=>{const g=new T.Group();g.add(plate(.065,.14,.028,.015,M.yellow));const s=new T.Mesh(new T.PlaneGeometry(.04,.03),new T.MeshBasicMaterial({color:0x1a2a20}));s.position.set(0,.03,.03);g.add(s);return g})}
 
 /* ================= Audio ================= */
@@ -1188,11 +1228,12 @@ function house(x,z,r,night){const w=6+r()*3,d=7+r()*2,h=3+r()*3.5,g=new T.Group(
   if(r()<.7)DRI.put('chim',x+(r()-.5)*w*.4,h+1.2+r()*.5,z+(r()-.5)*d*.5,0,1,1,1);
   if(r()<.6)DRI.put('hedge',fx+side*1.1,.45,z,0,.6,.9,d*.85)}
 const DRI={m:{},put(k,x,y,z,ry,sx,sy,sz){(this.m[k]=this.m[k]||[]).push(new T.Matrix4().compose(new V3(x,y,z),new T.Quaternion().setFromAxisAngle(new V3(0,1,0),ry),new V3(sx,sy,sz)))},
-  build(night){const G={win:[new T.PlaneGeometry(1,1.2),new T.MeshStandardMaterial({color:0x26384a,roughness:.08,metalness:.3})],winL:[new T.PlaneGeometry(1,1.2),new T.MeshStandardMaterial({color:0x26384a,emissive:0xffb860,emissiveIntensity:1.3,roughness:.2})],
+  build(night){const G0={};const G={win:[new T.PlaneGeometry(1,1.2),new T.MeshStandardMaterial({color:0x26384a,roughness:.08,metalness:.3})],winL:[new T.PlaneGeometry(1,1.2),new T.MeshStandardMaterial({color:0x26384a,emissive:0xffb860,emissiveIntensity:1.3,roughness:.2})],
     frame:[new T.BoxGeometry(1.16,1.36,.04),new T.MeshStandardMaterial({color:0xf2f0ea,roughness:.5})],sill:[new T.BoxGeometry(1.3,.06,.16),new T.MeshStandardMaterial({color:0xb9b4aa,roughness:.6})],
     shut:[new T.BoxGeometry(.42,1.3,.04),new T.MeshStandardMaterial({color:0x3f6b45,roughness:.7})],door:[new T.BoxGeometry(1.05,2.1,.08),new T.MeshStandardMaterial({color:0x6b4426,roughness:.6})],
     plinth:[new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x8d8a84,roughness:.9})],chim:[new T.BoxGeometry(.5,1.4,.5),new T.MeshStandardMaterial({color:0x8a3a2a,roughness:.8})],
-    hedge:[new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x2f5d2a,roughness:1})]};
+    hedge:[new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x2f5d2a,roughness:1})],picket:[new T.BoxGeometry(.07,1,.03),new T.MeshStandardMaterial({color:0x7a6248,roughness:.9})],
+    dash:G0.dash||[new T.PlaneGeometry(.15,2.6).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xf2f2ee})]};
     for(const k in this.m){const L=this.m[k];if(!L.length||!G[k])continue;const im=new T.InstancedMesh(G[k][0],G[k][1],L.length);L.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=k!=='win'&&k!=='winL';im.receiveShadow=true;world.add(im)}this.m={}}};
 function tree(x,z,r){const t=mesh(new T.CylinderGeometry(.15,.2,2,8),M.wood);t.position.set(x,1,z);world.add(t);const c=mesh(new T.SphereGeometry(1.3+r()*.8,14,10),new T.MeshStandardMaterial({color:new T.Color().setHSL(.27+r()*.06,.45,.25+r()*.1),roughness:.9}));c.position.set(x,2.8+r(),z);world.add(c)}
 function clearDrive(){document.body.classList.remove('drive');DR.on=false;scene.fog=null;engine(0);if(cam.fov!==70){cam.fov=70;cam.updateProjectionMatrix()}if(DR.lights){DR.lights.forEach(l=>cam.remove(l))}}
@@ -1440,7 +1481,7 @@ function collide(){if(!LV)return;const[X0,Z0,X1,Z1]=LV.out;
   const st=LV.stair;if(st&&P.x>st.x0&&P.x<st.x1&&P.z>st.z0&&P.z<st.z1){const t=clamp((P.x-st.x0)/(st.x1-st.x0));P.y=t*fy(1);P.fl=t>.5?1:0}else P.y=fy(P.fl)}
 let last=performance.now(),frame=0,slow=0,clock=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;frame++;
-  coopTick(dt);fxStep(dt);
+  coopTick(dt);fxStep(dt);if(MOTES.length)motesStep(clock);
   R.shadowMap.needsUpdate=MODE==='drive'||!!CUT||frame%6===0;
   if(prog.fps){FPSN++;FPST+=dt;if(FPST>.5){$('#fps').textContent=`${Math.round(FPSN/FPST)} FPS · ${QN[Q]} · ${PR.toFixed(2)}x · ${R.info.render.calls} DC`;FPSN=0;FPST=0}}
   if(CUT&&MODE==='level'){cutStep(dt);R.render(scene,cam);return}

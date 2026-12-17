@@ -892,7 +892,7 @@ function cannonIdle(C) {
 }
 
 // ================= Finale: Die Pumpe =================
-const PUMP_Z = 1803, SW_POS = [[-24, 1794], [24, 1794], [9, 1824]], SW_N = 12;
+const PUMP_Z = 1803, SW_POS = [[-24, 1794], [24, 1794], [9, 1824]], SW_N = 8;
 const F = { active: false, phase: '', t: 0, pump: null, switches: [], done: 0, spawnT: 0, suckT: 0, suck: 0, near: null, dawn: 0, geysers: [] };
 const pumpLight = new THREE.PointLight(0xff2a10, 0, 40, 1.5); scene.add(pumpLight);
 function makePump() {
@@ -948,9 +948,9 @@ function startFinale() {
 }
 function geyser(x, z, dur) { F.geysers.push({ x, z, t: dur }); thump(45, 0.6, 0.8); noiseHit(1.2, 900, 0.7); }
 function spawnMinion() {
-  const a = rnd(0, Math.PI * 2), x = clamp(Math.sin(a) * 9, -34, 34), z = PUMP_Z + Math.cos(a) * 9;
+  const a = Math.atan2(-(P.x), -(P.z - PUMP_Z)) + rnd(-0.8, 0.8), x = clamp(Math.sin(a) * 9, -34, 34), z = PUMP_Z + Math.cos(a) * 9;
   const L = makeLanzer(x, z); lz.push(L);
-  L.state = 'unfold'; L.uT = 0; L.rip = 1; L.legs.visible = true; L.teeth.forEach(t => t.visible = true);
+  L.state = 'unfold'; L.uT = 0; L.rip = 1; L.speed = 3.0; L.legs.visible = true; L.teeth.forEach(t => t.visible = true);
   for (let i = 0; i < 50; i++) fine.emit(x, h(x, z) + 0.2, z, rnd(-3, 3), rnd(2, 7), rnd(-3, 3), rnd(0.6, 0.95), rnd(0, 0.9), rnd(0, 0.95), 2);
   noiseHit(0.6, 600, 0.6); addDecal(x, z, 3);
 }
@@ -971,35 +971,35 @@ function updFinale(dt) {
     for (let i = 0; i < 12; i++) { const a = rnd(0, 6.28), r = rnd(2, 5); fine.emit(Math.sin(a) * r, pm.base + 0.2, PUMP_Z + Math.cos(a) * r, Math.sin(a) * rnd(2, 6), rnd(3, 9), Math.cos(a) * rnd(2, 6), 0.93, 0.95, 1, 2); }
     F.roar = (0.5 * (1 - k) + 0.2);
     if (F.t > 3.6 && !F.r1) { F.r1 = true; radio('Du bist unten?! Dann siehst du sie. Das ist die Pumpe! Drei Notschalter, rot, an der Station. Drück sie alle drei!'); }
-    if (F.t > 7) { F.phase = 'fight'; P.state = 'foot'; document.body.classList.remove('cine'); card('Finale', 'Drück die drei Notschalter', 2.5); }
+    if (F.t > 7) { F.phase = 'fight'; P.state = 'foot'; document.body.classList.remove('cine'); card('Finale', 'Drück die drei Notschalter. Jeder Schalter wirft die Lanzer um. Wenn das Maul glüht: weg da!', 4); }
     return;
   }
   if (F.phase === 'fight') {
     // Lanzer ausspucken
     F.spawnT -= dt;
     const hunting = lz.filter(L => L.state === 'hunt' || L.state === 'unfold').length;
-    if (F.spawnT <= 0 && hunting < 2 + F.done) { spawnMinion(); F.spawnT = 7 - F.done * 1.6; }
+    if (F.spawnT <= 0 && hunting < (F.done >= 2 ? 2 : 1)) { spawnMinion(); F.spawnT = 11 - F.done * 2; }
     // Ansaugen
     F.suckT -= dt;
     const dx = P.x - mouthW.x, dz = P.z - mouthW.z, d = Math.hypot(dx, dz) || 1;
-    if (F.suckT < 1.2 && F.suckT > 0) { pm.glow.material.opacity = 1 - F.suckT / 1.2; F.roar = (0.3); }
+    if (F.suckT < 2 && F.suckT > 0) { pm.glow.material.opacity = 1 - F.suckT / 2; F.roar = (0.3); }
     if (F.suckT <= 0) {
       pm.glow.material.opacity = 1; F.roar = (0.7); if (roar && AC) roar.fl.frequency.setTargetAtTime(1300, AC.currentTime, 0.1);
       for (let i = 0; i < 6; i++) { const a = rnd(0, 6.28), r = rnd(4, 14), sx = mouthW.x + Math.sin(a) * r, sz = mouthW.z + Math.cos(a) * r; fine.emit(sx, h(sx, sz) + rnd(0, 2), sz, 0, 0, 0, 0.93, 0.95, 1, 3, { att: mouthW.clone() }); }
-      if (d < 28 && P.state !== 'dead') {
-        const s = 10 * Math.pow(1 - d / 28, 0.7) * (P.anchor > 0 ? (F.near ? 0.04 : 0.22) : 1);
-        P.dvx += -dx / d * s * dt; P.dvz += -dz / d * s * dt; P.suck = Math.max(P.suck, s / 10);
-        if (d < 3.8) { die('pumpe', null); F.phase = 'eat'; }
+      if (d < 22 && P.state !== 'dead') {
+        const s = 7 * Math.pow(1 - d / 22, 0.7) * (P.anchor > 0 ? (F.near ? 0.04 : 0.22) : 1);
+        P.dvx += -dx / d * s * dt; P.dvz += -dz / d * s * dt; P.suck = Math.max(P.suck, s / 7);
+        if (d < 3.2) { die('pumpe', null); F.phase = 'eat'; }
       }
-      if (F.suckT < -3.2) { F.suckT = 9 - F.done * 1.8; pm.glow.material.opacity = 0.2; F.roar = (0.05); }
-    } else if (F.suckT > 1.2) pm.glow.material.opacity = 0.2 + beat * 0.3;
+      if (F.suckT < -2.5) { F.suckT = 11 - F.done * 1.5; pm.glow.material.opacity = 0.2; F.roar = (0.05); }
+    } else if (F.suckT > 2) pm.glow.material.opacity = 0.2 + beat * 0.3;
     // Notschalter
     F.near = null;
     for (const S of F.switches) {
       if (S.done) continue;
       S.gl.material.opacity = 0.5 + Math.sin(F.t * 6) * 0.4;
       if (Math.hypot(S.x - P.x, S.z - P.z) < 2.4 && (P.state === 'foot' || P.state === 'down')) F.near = S;
-      S.prog = Math.max(0, S.prog - 1.6 * dt);
+      S.prog = Math.max(0, S.prog - 0.4 * dt);
     }
     return;
   }
@@ -1025,7 +1025,8 @@ function pressSwitch() {
   const S = F.near; if (!S || S.done || F.phase !== 'fight') return false;
   S.prog += 1; thump(260, 0.04, 0.2);
   if (S.prog >= SW_N) {
-    S.done = true; F.done++; S.btnMat.color.setRGB(0.3, 6, 0.8); S.gl.material.opacity = 0;
+    S.done = true; F.done++; F.spawnT = Math.max(F.spawnT, 5);
+    lz.forEach(L => { if ((L.state === 'hunt' || L.state === 'unfold') && Math.hypot(L.g.position.x - P.x, L.g.position.z - P.z) < 16) { L.state = 'collapse'; L.cT = 0; } }); S.btnMat.color.setRGB(0.3, 6, 0.8); S.gl.material.opacity = 0;
     noiseHit(1.6, 2400, 0.8, 'bandpass'); thump(30, 1, 1); shake = 1.2; flash('#f00', 120);
     const a = rnd(0, 6.28); geyser(Math.sin(a) * 12, PUMP_Z + Math.cos(a) * 12, 2.5);
     if (F.done === 1) radio('Einer ist aus! Hörst du, wie sie schreit? Weiter!');
@@ -1090,7 +1091,7 @@ function updPlayer(dt) {
   } else if (P.state === 'foot') {
     P.th += (keys.l - keys.r) * 2.6 * dt;
     const fw = keys.u - keys.b * 0.5;
-    P.x = clamp(P.x + Math.sin(P.th) * fw * WALK * dt, -FENCE, FENCE); P.z += Math.cos(P.th) * fw * WALK * dt;
+    const ws = WALK * (F.active ? 1.25 : 1); P.x = clamp(P.x + Math.sin(P.th) * fw * ws * dt, -FENCE, FENCE); P.z += Math.cos(P.th) * fw * ws * dt;
     const sw = fw ? Math.sin(t * 9) * 0.6 : 0; fig.legs[0].rotation.x = sw; fig.legs[1].rotation.x = -sw; fig.arms[0].rotation.x = -sw; fig.arms[1].rotation.x = sw;
     player.rotation.set(0, P.th, 0); player.position.set(P.x, h(P.x, P.z), P.z); inflate.position.y = 1.1;
     if (pickup && Math.hypot(pickup.x - P.x, pickup.z - P.z) < 1.5) regain();
@@ -1253,7 +1254,7 @@ function updLanzers(dt) {
       if (d < 1.8 && P.state !== 'dead') impale(L);
     } else if (L.state === 'hunt') {
       face(L.g, dx, dz, dt);
-      if (d > 0.01) { gp.x += dx / d * LZ_SPEED * dt; gp.z += dz / d * LZ_SPEED * dt; }
+      if (d > 0.01) { gp.x += dx / d * (L.speed || LZ_SPEED) * dt; gp.z += dz / d * (L.speed || LZ_SPEED) * dt; }
       gp.y = h(gp.x, gp.z); L.body.position.y = 1.5 + Math.sin(L.t * 24) * 0.07; L.body.rotation.z = Math.sin(L.t * 12) * 0.06;
       poseLanzerLegs(L, L.body.position.y + 0.4, 1.9, true);
       if (Math.random() < 0.15) fine.emit(gp.x, gp.y + 2.2, gp.z, rnd(-0.5, 0.5), -1, rnd(-0.5, 0.5), 0.35, 0, 0, 40, { stick: true });
@@ -1422,6 +1423,7 @@ function updHud(lzState, canState) {
     const r = lz.reduce((m, L) => L.state === 'rip' ? Math.max(m, L.rip) : m, 0); $('ripBar').style.width = Math.min(1, r) * 100 + '%';
     msg(sucked ? 'Es zieht dich rein! Hämmern!' : r > 0 ? 'Steh auf! Es zischt!' : 'Gestürzt – steh auf!', sucked ? 'bad' : 'warn');
   } else if (sucked) msg(P.state === 'ski' ? 'SOG! Lenk weg!' : 'SOG! Festkrallen!', 'bad');
+  else if (P.state === 'foot' && F.active && F.phase === 'fight' && F.suckT < 2 && F.suckT > 0 && !F.near) msg('Sie holt Luft! Weg vom Maul!', 'bad');
   else if (P.state === 'foot' && F.active) msg(F.near ? 'Drück! Hämmern!' : `Notschalter ${F.done}/3`, F.near ? 'bad' : 'warn');
   else if (P.state === 'foot') {
     const hunting = lz.some(L => L.state === 'hunt' || L.state === 'unfold');

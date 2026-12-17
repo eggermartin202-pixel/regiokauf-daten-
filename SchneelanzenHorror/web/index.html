@@ -15,6 +15,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,#000a 100%)}
 #grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;opacity:.07;mix-blend-mode:overlay}
 #blood{pointer-events:none;opacity:0;transition:opacity 1.2s}
+#fade{position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:5}
+#sw{left:50%;bottom:36%;transform:translateX(-50%);width:min(60vw,360px);display:none;text-align:center;font:600 13px Inter,sans-serif;color:var(--y)}
+#sw.on{display:block}
 #flash{position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0}
 .lb{position:fixed;left:0;right:0;height:0;background:#000;transition:height .8s;pointer-events:none;z-index:3}
 #lbT{top:0}#lbB{bottom:0}body.cine .lb{height:11vh}
@@ -25,7 +28,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #chap{top:66px;left:16px;font:600 13px Inter,sans-serif;opacity:.75}
 #notes{top:66px;right:16px;font:600 13px Inter,sans-serif;opacity:.75}
 body.cine #spd,body.cine #dist,body.cine #chap,body.cine #notes{opacity:0}
-#msg{top:20%;left:0;right:0;text-align:center;font-size:clamp(24px,5vw,40px);font-weight:700;padding:0 16px}
+#msg{top:24%;left:0;right:0;text-align:center;font-size:clamp(24px,5vw,40px);font-weight:700;padding:0 16px}
 #msg.warn{color:var(--y)}#msg.bad{color:#ff3b3b}
 #card{top:36%;left:0;right:0;text-align:center;opacity:0;transition:opacity 1s;z-index:4;padding:0 16px}
 #card b{display:block;font:700 clamp(40px,9vw,84px)/1 Oswald,sans-serif;color:var(--y)}
@@ -67,6 +70,7 @@ body.cine #spd,body.cine #dist,body.cine #chap,body.cine #notes{opacity:0}
 .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:16px 0;font-size:15px}
 .keys kbd{font:600 13px Inter,sans-serif;background:#ffffff1c;border:1px solid #fff3;border-radius:5px;padding:2px 7px;white-space:nowrap}
 .go{font:700 22px Oswald,sans-serif;background:var(--y);color:#111;border:0;border-radius:10px;padding:14px 28px;min-height:52px;cursor:pointer;margin-top:6px}
+#cpBtn{margin-right:10px;background:#ffffff22;color:#fff}
 .go:focus-visible,#mash:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .small{font-size:13px;opacity:.75}
 #skip{position:fixed;right:16px;bottom:calc(11vh + 10px);font:600 13px Inter,sans-serif;opacity:0;z-index:4;pointer-events:none}
@@ -79,7 +83,7 @@ body.cine #skip{opacity:.7}
 <canvas id="grain" width="128" height="128"></canvas>
 <div id="vig"></div>
 <canvas id="blood"></canvas>
-<div id="flash"></div>
+<div id="flash"></div><div id="fade"></div>
 <div class="lb" id="lbT"></div><div class="lb" id="lbB"></div>
 
 <div class="hud" id="spd">0<small>km/h</small></div>
@@ -96,6 +100,7 @@ body.cine #skip{opacity:.7}
   <div class="bar y"><i id="ripBar"></i></div>
   <span><em>Aufstehen</em><em>Es reißt sich raus</em></span>
 </div>
+<div class="hud" id="sw">NOTSCHALTER<div class="bar"><i id="swBar"></i></div></div>
 <div class="hud" id="suck">SOG<div class="bar"><i id="suckBar"></i></div></div>
 <button id="mash" type="button">AUFSTEHEN<br><small>hämmern!</small></button>
 <div id="skip">Leertaste: überspringen</div>
@@ -126,6 +131,7 @@ body.cine #skip{opacity:.7}
     <h2 id="overT">AUFGESPIESST</h2>
     <p id="overP"></p>
     <p class="small" id="overS"></p>
+    <button class="go" id="cpBtn" type="button">An der Talstation weiter</button>
     <button class="go" id="againBtn" type="button">Nochmal hoch</button>
   </div>
 </section>
@@ -150,7 +156,8 @@ const chapter = z => z >= 1120 ? 2 : z >= 520 ? 1 : 0;
 
 function h(x, z) {
   const e = Math.max(0, Math.abs(x) - 34);
-  return -z * SL + 0.7 * Math.sin(x * 0.13 + z * 0.045) * Math.sin(z * 0.09) + 0.3 * Math.sin(x * 0.4 - z * 0.21) + e * e * 0.014;
+  const zz = z > 1780 ? 1780 + (z - 1780) * 0.12 : z;
+  return -zz * SL + 0.7 * Math.sin(x * 0.13 + z * 0.045) * Math.sin(z * 0.09) + 0.3 * Math.sin(x * 0.4 - z * 0.21) + e * e * 0.014;
 }
 function grad(x, z) { const e = 0.5; return [(h(x + e, z) - h(x - e, z)) / (2 * e), (h(x, z + e) - h(x, z - e)) / (2 * e)]; }
 
@@ -731,6 +738,7 @@ function reset() {
   for (const k in pmat) pmat[k].color.copy(baseCol[k]);
   winMat.color.setHex(0xffc35a);
   [creak, grind].forEach(n => n && setG(n, 0));
+  clearFinale();
   ['card', 'radio', 'note'].forEach(i => $(i).classList.remove('on'));
 }
 
@@ -760,10 +768,11 @@ function crash(loseSki) {
 }
 function mash() {
   if (P.state === 'cine') { P.cineT = 99; return; }
+  if (P.state === 'foot' && pressSwitch()) { if (P.suck > 0.05) P.anchor = 0.35; return; }
   if (P.state === 'down') { P.rec += 1; thump(200, 0.05, 0.15); }
   if (P.suck > 0.05 && (P.state === 'down' || P.state === 'foot' || P.state === 'ski')) { P.anchor = 0.35; thump(140, 0.05, 0.12); }
 }
-function standUp() { P.state = pickup ? 'foot' : 'ski'; P.rec = 0; P.v = 0; }
+function standUp() { P.state = pickup || F.active ? 'foot' : 'ski'; P.rec = 0; P.v = 0; }
 function regain() {
   scene.remove(pickup.g); pickup = null; skis.visible = true; P.state = 'ski';
   P.th = clamp(Math.atan2(Math.sin(P.th), Math.cos(P.th)), -1.45, 1.45); P.v = 6; thump(300, 0.08, 0.3);
@@ -794,6 +803,164 @@ function wakeCannon(C) {
 function cannonIdle(C) {
   C.state = 'idle'; C.body.position.set(0, 0, 0); C.body.rotation.set(0, 0, 0); C.legs.visible = false; C.throat.visible = false;
   C.glow.material.opacity = 0; C.idleAim = Math.atan2(-C.g.position.x, 22); C.yoke.rotation.y = C.idleAim; C.pitch.rotation.x = -0.45;
+}
+
+// ================= Finale: Die Pumpe =================
+const PUMP_Z = 1803, SW_POS = [[-24, 1794], [24, 1794], [9, 1824]], SW_N = 12;
+const F = { active: false, phase: '', t: 0, pump: null, switches: [], done: 0, spawnT: 0, suckT: 0, suck: 0, near: null, dawn: 0, geysers: [] };
+const pumpLight = new THREE.PointLight(0xff2a10, 0, 40, 1.5); scene.add(pumpLight);
+function makePump() {
+  const base = h(0, PUMP_Z), g = new THREE.Group(); g.position.set(0, base - 9, PUMP_Z); scene.add(g);
+  const hg = new THREE.SphereGeometry(3.2, 40, 30), p = hg.attributes.position, v = new V3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = 1 + 0.12 * Math.sin(v.x * 2.1) * Math.sin(v.y * 1.7 + 1) + 0.08 * Math.sin(v.z * 3.3 + v.y); v.multiplyScalar(n); p.setXYZ(i, v.x, v.y * 1.15, v.z); }
+  hg.computeVertexNormals();
+  const heart = new THREE.Mesh(hg, M.flesh); heart.position.y = 3; heart.castShadow = true; g.add(heart);
+  for (let i = 0; i < 12; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(rnd(2.9, 3.5), rnd(0.06, 0.14), 6, 40, rnd(1.2, 2.8)), M.joint); t.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); heart.add(t); }
+  for (let i = 0; i < 9; i++) { const e = new THREE.Mesh(GEO.head, M.pole); const a = rnd(0, 6.28), b = rnd(-0.6, 0.9); e.position.set(Math.cos(a) * Math.cos(b) * 3.3, Math.sin(b) * 3.6, Math.sin(a) * Math.cos(b) * 3.3); e.lookAt(e.position.clone().multiplyScalar(2)); e.rotateX(Math.PI / 2); heart.add(e); const gl = new THREE.Sprite(glowMat()); gl.material.opacity = 0.8; gl.scale.set(1.1, 1.1, 1); gl.position.copy(e.position).multiplyScalar(1.08); heart.add(gl); }
+  const mouth = new THREE.Group(); mouth.position.y = 6.5; g.add(mouth);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(1.4, 24), new THREE.MeshBasicMaterial({ color: 0x140000 })); hole.rotation.x = -Math.PI / 2; mouth.add(hole);
+  for (let i = 0; i < 18; i++) { const pv = new THREE.Group(); pv.rotation.y = i / 18 * Math.PI * 2; mouth.add(pv); const tt = new THREE.Mesh(new THREE.ConeGeometry(0.17, rnd(0.6, 1.2), 5), M.tooth); tt.position.z = 1.45; tt.rotation.x = -0.7; pv.add(tt); }
+  const glow = new THREE.Sprite(glowMat()); glow.scale.set(7, 7, 1); glow.position.y = 0.5; mouth.add(glow);
+  for (let i = 0; i < 8; i++) {
+    const pg = new THREE.Group(); pg.position.y = 2; pg.rotation.y = i / 8 * Math.PI * 2 + 0.2; g.add(pg);
+    const len = rnd(12, 24), pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, len, 12), i % 2 ? M.yellow : M.grey);
+    pipe.rotation.x = Math.PI / 2 + 0.2; pipe.position.set(0, -Math.sin(0.2) * (len / 2 + 2.5), Math.cos(0.2) * (len / 2 + 2.5)); pipe.castShadow = true; pg.add(pipe);
+  }
+  const tents = [];
+  for (let i = 0; i < 6; i++) {
+    const b = new THREE.Group(), a = i / 6 * Math.PI * 2; b.position.set(Math.sin(a) * 2.2, 5.2, Math.cos(a) * 2.2); b.rotation.y = a; g.add(b);
+    const segs = []; let par = b;
+    for (let k = 0; k < 8; k++) { const sg = new THREE.Group(); sg.position.y = k ? 0.85 : 0; par.add(sg); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1 - k * 0.009, 0.13 - k * 0.009, 0.9, 8), k % 2 ? M.pole : M.chitin); m.position.y = 0.45; m.castShadow = true; sg.add(m); segs.push(sg); par = sg; }
+    const tip = new THREE.Mesh(GEO.head, M.pole); tip.position.y = 1.0; par.add(tip);
+    const gl = new THREE.Sprite(glowMat()); gl.material.opacity = 0.9; gl.scale.set(1.3, 1.3, 1); gl.position.y = 1.1; par.add(gl);
+    tents.push({ segs, ph: rnd(0, 6) });
+  }
+  return { g, heart, mouth, glow, tents, base };
+}
+function makeSwitch(x, z, i) {
+  const g = new THREE.Group(); g.position.set(x, h(x, z), z); g.rotation.y = Math.atan2(-x, PUMP_Z - z) + Math.PI; scene.add(g);
+  const post = new THREE.Mesh(BX(0.22, 1.3, 0.22), M.metal); post.position.y = 0.65; post.castShadow = true; g.add(post);
+  const box = new THREE.Mesh(BX(0.62, 0.62, 0.34), phong(0xf2c200)); box.position.y = 1.55; box.castShadow = true; g.add(box);
+  const btnMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a });
+  const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.14, 16), btnMat); btn.rotation.x = Math.PI / 2; btn.position.set(0, 1.55, -0.22); g.add(btn);
+  const gl = new THREE.Sprite(glowMat()); gl.material.opacity = 0.9; gl.scale.set(2.4, 2.4, 1); gl.position.set(0, 1.55, -0.3); g.add(gl);
+  return { g, btnMat, gl, x, z, prog: 0, done: false, i };
+}
+function clearFinale() {
+  if (F.pump) scene.remove(F.pump.g); F.switches.forEach(s => scene.remove(s.g));
+  Object.assign(F, { active: false, phase: '', t: 0, pump: null, switches: [], done: 0, near: null, dawn: 0, geysers: [], suck: 0 });
+  pumpLight.intensity = 0; $('fade').style.transition = 'none'; $('fade').style.opacity = 0; $('skip').style.display = '';
+}
+function startFinale() {
+  F.active = true; F.phase = 'rise'; F.t = 0; F.done = 0; F.spawnT = 5; F.suckT = 8; stats.cp = true; saveStats();
+  P.state = 'fcine'; P.v = 0; P.dvx = P.dvz = 0; skis.visible = false;
+  if (pickup) { scene.remove(pickup.g); pickup = null; }
+  lz.forEach(L => { if (L.state !== 'idle') toIdle(L, false); }); cans.forEach(C => { if (C.state !== 'idle') cannonIdle(C); });
+  F.pump = makePump(); F.switches = SW_POS.map(([x, z], i) => makeSwitch(x, z, i));
+  document.body.classList.add('cine'); card('Die Talstation', 'Die Tür steht offen. Die Fenster sind dunkel. Unter dem Boden pumpt etwas.', 3.2);
+  thump(30, 2.5, 1); noiseHit(3, 220, 0.9);
+}
+function geyser(x, z, dur) { F.geysers.push({ x, z, t: dur }); thump(45, 0.6, 0.8); noiseHit(1.2, 900, 0.7); }
+function spawnMinion() {
+  const a = rnd(0, Math.PI * 2), x = clamp(Math.sin(a) * 9, -34, 34), z = PUMP_Z + Math.cos(a) * 9;
+  const L = makeLanzer(x, z); lz.push(L);
+  L.state = 'unfold'; L.uT = 0; L.rip = 1; L.legs.visible = true; L.teeth.forEach(t => t.visible = true);
+  for (let i = 0; i < 50; i++) fine.emit(x, h(x, z) + 0.2, z, rnd(-3, 3), rnd(2, 7), rnd(-3, 3), rnd(0.6, 0.95), rnd(0, 0.9), rnd(0, 0.95), 2);
+  noiseHit(0.6, 600, 0.6); addDecal(x, z, 3);
+}
+function updFinale(dt) {
+  if (!F.active || !F.pump) return;
+  F.t += dt; const pm = F.pump, mouthW = pm.mouth.getWorldPosition(tmpV.clone());
+  // Herzschlag & Tentakel
+  const rate = 4 + F.done * 2.5 + (F.phase === 'die' ? 8 : 0), beat = Math.pow(Math.max(0, Math.sin(F.t * rate)), 6);
+  pm.heart.scale.setScalar(1 + beat * 0.08 + (F.phase === 'die' ? rnd(-0.05, 0.05) : 0));
+  pm.tents.forEach((T, i) => T.segs.forEach((s, k) => { s.rotation.x = (k ? 0.12 : 0.7) + Math.sin(F.t * 1.6 + T.ph + k * 0.5) * 0.22 * (1 + F.done * 0.4); s.rotation.z = Math.cos(F.t * 1.3 + T.ph + k * 0.4) * 0.15; }));
+  pumpLight.position.copy(mouthW); pumpLight.intensity = (1.2 + beat * 2) * (F.phase === 'gone' ? 0 : 1);
+  if (beat > 0.9 && F.phase === 'fight') thump(36, 0.25, 0.5);
+  // Geysire
+  for (const G of F.geysers) { if (G.t <= 0) continue; G.t -= dt; const gy = h(G.x, G.z); for (let i = 0; i < 8; i++) fine.emit(G.x + rnd(-0.3, 0.3), gy + 0.2, G.z + rnd(-0.3, 0.3), rnd(-2.5, 2.5), rnd(9, 17), rnd(-2.5, 2.5), rnd(0.4, 0.75), 0, 0, 90, { stick: true }); if (Math.random() < 0.3) mist.emit(G.x, gy + rnd(1, 6), G.z, rnd(-1, 1), rnd(1, 4), rnd(-1, 1), 0.6, 0.03, 0.05, 1.8, { grav: 0.2, drag: 1 }); if (Math.random() < 0.1) addDecal(G.x + rnd(-5, 5), G.z + rnd(-5, 5), rnd(2, 4)); }
+  if (F.phase === 'rise') {
+    const k = Math.min(1, F.t / 5.5), e = 1 - Math.pow(1 - k, 3);
+    pm.g.position.y = pm.base - 9 + e * 9; shake = Math.max(shake, 0.8 * (1 - k) + 0.2);
+    for (let i = 0; i < 12; i++) { const a = rnd(0, 6.28), r = rnd(2, 5); fine.emit(Math.sin(a) * r, pm.base + 0.2, PUMP_Z + Math.cos(a) * r, Math.sin(a) * rnd(2, 6), rnd(3, 9), Math.cos(a) * rnd(2, 6), 0.93, 0.95, 1, 2); }
+    F.roar = (0.5 * (1 - k) + 0.2);
+    if (F.t > 3.6 && !F.r1) { F.r1 = true; radio('Du bist unten?! Dann siehst du sie. Das ist die Pumpe! Drei Notschalter, rot, an der Station. Drück sie alle drei!'); }
+    if (F.t > 7) { F.phase = 'fight'; P.state = 'foot'; document.body.classList.remove('cine'); card('Finale', 'Drück die drei Notschalter', 2.5); }
+    return;
+  }
+  if (F.phase === 'fight') {
+    // Lanzer ausspucken
+    F.spawnT -= dt;
+    const hunting = lz.filter(L => L.state === 'hunt' || L.state === 'unfold').length;
+    if (F.spawnT <= 0 && hunting < 2 + F.done) { spawnMinion(); F.spawnT = 7 - F.done * 1.6; }
+    // Ansaugen
+    F.suckT -= dt;
+    const dx = P.x - mouthW.x, dz = P.z - mouthW.z, d = Math.hypot(dx, dz) || 1;
+    if (F.suckT < 1.2 && F.suckT > 0) { pm.glow.material.opacity = 1 - F.suckT / 1.2; F.roar = (0.3); }
+    if (F.suckT <= 0) {
+      pm.glow.material.opacity = 1; F.roar = (0.7); if (roar && AC) roar.fl.frequency.setTargetAtTime(1300, AC.currentTime, 0.1);
+      for (let i = 0; i < 6; i++) { const a = rnd(0, 6.28), r = rnd(4, 14), sx = mouthW.x + Math.sin(a) * r, sz = mouthW.z + Math.cos(a) * r; fine.emit(sx, h(sx, sz) + rnd(0, 2), sz, 0, 0, 0, 0.93, 0.95, 1, 3, { att: mouthW.clone() }); }
+      if (d < 28 && P.state !== 'dead') {
+        const s = 10 * Math.pow(1 - d / 28, 0.7) * (P.anchor > 0 ? (F.near ? 0.04 : 0.22) : 1);
+        P.dvx += -dx / d * s * dt; P.dvz += -dz / d * s * dt; P.suck = Math.max(P.suck, s / 10);
+        if (d < 3.8) { die('pumpe', null); F.phase = 'eat'; }
+      }
+      if (F.suckT < -3.2) { F.suckT = 9 - F.done * 1.8; pm.glow.material.opacity = 0.2; F.roar = (0.05); }
+    } else if (F.suckT > 1.2) pm.glow.material.opacity = 0.2 + beat * 0.3;
+    // Notschalter
+    F.near = null;
+    for (const S of F.switches) {
+      if (S.done) continue;
+      S.gl.material.opacity = 0.5 + Math.sin(F.t * 6) * 0.4;
+      if (Math.hypot(S.x - P.x, S.z - P.z) < 2.4 && (P.state === 'foot' || P.state === 'down')) F.near = S;
+      S.prog = Math.max(0, S.prog - 1.6 * dt);
+    }
+    return;
+  }
+  if (F.phase === 'die') {
+    shake = Math.max(shake, 0.6);
+    if (Math.random() < 0.05) geyser(rnd(-30, 30), PUMP_Z + rnd(-30, 20), 1.5);
+    for (let i = 0; i < 6; i++) fine.emit(mouthW.x, mouthW.y, mouthW.z, rnd(-6, 6), rnd(8, 18), rnd(-6, 6), rnd(0.4, 0.75), 0, 0, 90, { stick: true });
+    pm.g.position.y = pm.base + rnd(-0.15, 0.15);
+    if (F.t > 5) {
+      F.phase = 'gone'; scene.remove(pm.g);
+      const c = new V3(0, pm.base + 3, PUMP_Z);
+      for (let i = 0; i < 1600; i++) { const vv = new V3(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(4, 22)); fine.emit(c.x, c.y, c.z, vv.x, vv.y + 4, vv.z, rnd(0.4, 0.75), 0, 0, 120, { stick: true }); }
+      for (let i = 0; i < 40; i++) spawnGib(gibGeo[i % 4], i % 3 ? gibMat.flesh : gibMat.dark, c, new V3(rnd(-14, 14), rnd(6, 16), rnd(-14, 14)));
+      for (let i = 0; i < 12; i++) addDecal(rnd(-18, 18), PUMP_Z + rnd(-18, 14), rnd(4, 8));
+      flash('#fff', 600); bloodScreen(8); noiseHit(3, 500, 1); thump(25, 2, 1); shake = 3; F.roar = (0);
+      setTimeout(startEnding, 2600);
+    }
+  }
+}
+function pressSwitch() {
+  const S = F.near; if (!S || S.done || F.phase !== 'fight') return false;
+  S.prog += 1; thump(260, 0.04, 0.2);
+  if (S.prog >= SW_N) {
+    S.done = true; F.done++; S.btnMat.color.setHex(0x22ff55); S.gl.material.opacity = 0;
+    noiseHit(1.6, 2400, 0.8, 'bandpass'); thump(30, 1, 1); shake = 1.2; flash('#f00', 120);
+    const a = rnd(0, 6.28); geyser(Math.sin(a) * 12, PUMP_Z + Math.cos(a) * 12, 2.5);
+    if (F.done === 1) radio('Einer ist aus! Hörst du, wie sie schreit? Weiter!');
+    else if (F.done === 2) radio('Noch einer! Die ganze Leitung bebt, bis rauf zur Bergstation!');
+    else { F.phase = 'die'; F.t = 0; F.near = null; radio('… sie stirbt. Alle stehen still. Alle.'); lz.forEach(L => { if (L.state !== 'idle' && L.state !== 'impale') { L.state = 'collapse'; L.cT = 0; } }); cans.forEach(C => C.fanV = 0); }
+  }
+  return true;
+}
+function startEnding() {
+  if (P.state === 'dead') return;
+  P.state = 'ending'; P.endT = 0; F.dawn = 1; document.body.classList.add('cine'); $('skip').style.display = 'none';
+  const fd = $('fade'); fd.style.transition = 'opacity 2.5s'; fd.style.opacity = 1;
+  const trueEnd = stats.notes.length >= NOTES.length;
+  stats.ends = Math.max(stats.ends || 0, trueEnd ? 2 : 1); saveStats();
+  const seq = [
+    [2.7, () => { clearBlood(); fd.style.opacity = 0; card('', 'Die Pumpe ist still. Auf der ganzen Piste fallen die Lanzen um, eine nach der anderen.', 4); }],
+    [7.2, () => card('6:12 Uhr', 'Die Sonne geht auf. Der Schnee ist rosa bis hinauf zur Bergstation.', 4)],
+    [11.6, () => trueEnd ? radio('Du hast sie abgeschaltet. … Weißt du, wie lange ich sie gefüttert hab? Zwölf Winter.', 'FUNK · LIFTWART') : card('', 'Die Talstation ist leer. Auf dem Tisch steht eine Thermoskanne. Sie ist noch warm.', 4)],
+    [16.5, () => trueEnd ? radio('Unter der Bergstation ist noch eine. Die erste Bergfahrt ist um 8:30. Ich mach dir einen Kaffee.', 'FUNK · LIFTWART') : null],
+    [trueEnd ? 22 : 17, () => { F.lastLanzer = true; noiseHit(0.4, 4500, 0.5, 'bandpass'); }],
+    [trueEnd ? 25 : 20, () => showOver(trueEnd ? 'true' : 'end')]
+  ];
+  seq.forEach(([t, fn]) => setTimeout(() => { if (P.state === 'ending' && fn) fn(); }, t * 1000));
 }
 
 // ================= Update: Spieler =================
@@ -839,12 +1006,20 @@ function updPlayer(dt) {
     const sw = fw ? Math.sin(t * 9) * 0.6 : 0; fig.legs[0].rotation.x = sw; fig.legs[1].rotation.x = -sw; fig.arms[0].rotation.x = -sw; fig.arms[1].rotation.x = sw;
     player.rotation.set(0, P.th, 0); player.position.set(P.x, h(P.x, P.z), P.z); inflate.position.y = 1.1;
     if (pickup && Math.hypot(pickup.x - P.x, pickup.z - P.z) < 1.5) regain();
+  } else if (P.state === 'fcine' || P.state === 'ending') {
+    P.endT = (P.endT || 0) + dt; player.rotation.set(0, Math.atan2(-P.x, PUMP_Z - P.z), 0); player.position.set(P.x, gy, P.z); inflate.position.y = 1.1;
+    if (F.lastLanzer && !F.ll) {
+      F.ll = true;
+      const L = lz.filter(l => l.state === 'idle' && l.g.position.z > 1640 && l.g.position.z < 1765).sort((a, b) => Math.abs(a.g.position.x) - Math.abs(b.g.position.x))[0];
+      if (L) { L.eye.color.setRGB(1, 0.05, 0.02); L.glow.material.opacity = 1; L.poleG.rotation.z = L.lean * 2; }
+    }
   } else if (P.state === 'dead') {
     P.deathT += dt;
-    if (P.deathBy === 'lanzer') deathLanzer(dt); else deathCannon(dt);
+    if (P.deathBy === 'lanzer') deathLanzer(dt); else if (P.deathBy === 'pumpe') deathPump(dt); else deathCannon(dt);
   }
   if (P.state !== 'dead' && P.state !== 'win') stats.best = Math.max(stats.best, Math.round(P.z));
-  if (P.z >= END_Z && (P.state === 'ski' || P.state === 'foot')) { P.state = 'win'; P.v = 0; saveStats(); showOver('win'); }
+  if (!F.active && P.z >= 1790 && (P.state === 'ski' || P.state === 'foot' || P.state === 'down')) startFinale();
+  if (F.active) { P.x = clamp(P.x, -FENCE, FENCE); P.z = clamp(P.z, 1770, 1850); }
   // Story
   if (P.state === 'ski' || P.state === 'foot' || P.state === 'down') {
     for (const s of story) if (!s.done && P.z >= s.z) {
@@ -898,6 +1073,20 @@ function burstLanzer() {
   addDecal(P.x, P.z, 6.5, true); for (let i = 0; i < 4; i++) addDecal(P.x + rnd(-4, 4), P.z + rnd(-3, 6), rnd(2, 4));
   shake = 1.8; noiseHit(1.3, 700, 1); thump(40, 0.7, 1); flash('#600', 200); bloodScreen(6);
 }
+function deathPump(dt) {
+  const t = P.deathT, mw = F.pump.mouth.getWorldPosition(tmpV.clone());
+  if (t < 1) {
+    player.position.lerp(mw.clone().add(new V3(0, -0.6, 0)), Math.min(1, dt * 4)); player.rotation.set(t * 6, P.th + t * 10, t * 4); inflate.scale.setScalar(1 - t * 0.5);
+    fig.arms.forEach((a, i) => a.rotation.x = Math.sin(t * 40 + i) * 1.5); fig.legs.forEach((l, i) => l.rotation.x = Math.cos(t * 40 + i) * 1.2);
+    setG(grind, 0.4); shake = Math.max(shake, 1);
+  } else if (!burst) {
+    burst = true; P.burstT = t; player.visible = false; flash('#900', 260); bloodScreen(8); noiseHit(1.6, 700, 1); thump(30, 1, 1); shake = 2; setG(grind, 0);
+    for (let i = 0; i < 4; i++) { const a = rnd(0, 6.28), r = rnd(6, 16); geyser(Math.sin(a) * r, PUMP_Z + Math.cos(a) * r, 3); }
+  } else {
+    if (t < P.burstT + 3) { for (let i = 0; i < 10; i++) fine.emit(mw.x, mw.y, mw.z, rnd(-5, 5), rnd(10, 20), rnd(-5, 5), rnd(0.4, 0.75), 0, 0, 90, { stick: true }); if (Math.random() < 0.08) spawnGib(gibGeo[Math.random() * 4 | 0], Math.random() < 0.3 ? pmat.jacket : gibMat.flesh, mw.clone(), new V3(rnd(-5, 5), rnd(10, 16), rnd(-5, 5))); }
+    if (t > P.burstT + 4.5 && !overShown) showOver('pumpe');
+  }
+}
 function deathCannon(dt) {
   const t = P.deathT, C = killer;
   if (t < 0.8) {
@@ -934,6 +1123,12 @@ function updLanzers(dt) {
       L.poleG.rotation.z = L.lean + Math.sign(dx || 1) * -0.5 * k; L.eye.color.setRGB(k, 0.03, 0.02); L.glow.material.opacity = k; openMouth(L, k * 0.35);
       if (L.twT < dt * 1.5) { noiseHit(0.35, 4500, 0.6, 'bandpass'); thump(90, 0.15, 0.5); flash('#fff', 60); shake = 0.5; }
       if (L.twT > 0.35) toIdle(L, false);
+      continue;
+    }
+    if (L.state === 'collapse') {
+      L.cT += dt; const k = Math.min(1, L.cT / 1.2);
+      L.body.position.y = lerp(L.body.position.y, 0.15, dt * 3); L.body.rotation.z = k * 0.9; openMouth(L, 1.1);
+      poseLanzerLegs(L, L.body.position.y + 0.3, 1.9 + k * 0.6, false, 0.9 - k * 0.8); L.eye.color.setRGB(1 - k, 0.03, 0.02); L.glow.material.opacity = 1 - k;
       continue;
     }
     active = L;
@@ -1060,7 +1255,8 @@ function aimCannon(C, dx, dz, d, dt, rate) {
 // ================= Umgebung =================
 const tmpC = new THREE.Color();
 function updEnv(dt, now) {
-  const n = clamp((P.z - 250) / 1250, 0, 1);
+  let n = clamp((P.z - 250) / 1250, 0, 1);
+  if (P.state === 'ending') { F.dawn = Math.max(0.1, F.dawn - dt * 0.1); n = F.dawn; }
   hemi.intensity = 0.72 - 0.5 * n; sun.intensity = 0.6 * (1 - n) + 0.04;
   scene.fog.color.copy(fogDusk).lerp(fogNight, n); scene.fog.far = 240 - 120 * n; scene.fog.near = 30 - 15 * n;
   skyMat.color.setScalar(1 - 0.8 * n); mtnMat.color.setScalar(1 - 0.75 * n);
@@ -1088,7 +1284,11 @@ function updCam(dt, active) {
     camera.position.lerp(camT, 1 - Math.exp(-dt * 3)); lookS.lerp(look, 1 - Math.exp(-dt * 3)); camera.lookAt(lookS);
     return;
   }
-  if (P.state === 'ski' || P.state === 'foot' || P.state === 'win') {
+  if (P.state === 'fcine') {
+    camT.set(P.x + 7, py + 3.5, P.z - 9); look.set(0, h(0, PUMP_Z) + 4, PUMP_Z);
+  } else if (P.state === 'ending') {
+    const e = P.endT || 0; camT.set(9, h(0, 1832) + 4 + e * 0.35, 1832); look.set(0, h(0, 1700) + 3 + e * 0.2, 1700);
+  } else if (P.state === 'ski' || P.state === 'foot' || P.state === 'win') {
     const back = P.state === 'foot' ? 5.5 : 7.5, sx = Math.sin(P.th), sz = Math.cos(P.th);
     camT.set(P.x - sx * back, py + 3.2, P.z - sz * back); look.set(P.x + sx * 4, py + 1, P.z + sz * 4);
   } else if (active) {
@@ -1110,24 +1310,27 @@ function updHud(lzState, canState) {
   $('notes').textContent = `Notizen ${notes.filter(n => n.got).length}/${NOTES.length}`;
   const down = P.state === 'down', sucked = P.suck > 0.05 && P.state !== 'dead';
   $('bars').classList.toggle('on', down);
-  $('mash').classList.toggle('on', down || sucked);
-  $('mash').firstChild.nodeValue = down ? 'AUFSTEHEN' : 'FESTKRALLEN';
+  $('mash').classList.toggle('on', down || sucked || !!(F.near && P.state === 'foot'));
+  $('mash').firstChild.nodeValue = down ? 'AUFSTEHEN' : F.near && P.state === 'foot' ? 'DRÜCKEN' : 'FESTKRALLEN';
+  $('sw').classList.toggle('on', !!(F.near && P.state === 'foot')); if (F.near) $('swBar').style.width = Math.min(100, F.near.prog / SW_N * 100) + '%';
   $('suck').classList.toggle('on', sucked); if (sucked) $('suckBar').style.width = Math.min(100, P.suck * 100) + '%';
   if (down) {
     $('recBar').style.width = (P.rec / REC_N * 100) + '%';
     const r = lz.reduce((m, L) => L.state === 'rip' ? Math.max(m, L.rip) : m, 0); $('ripBar').style.width = Math.min(1, r) * 100 + '%';
     msg(sucked ? 'Es zieht dich rein! Hämmern!' : r > 0 ? 'Steh auf! Es zischt!' : 'Gestürzt – steh auf!', sucked ? 'bad' : 'warn');
   } else if (sucked) msg(P.state === 'ski' ? 'SOG! Lenk weg!' : 'SOG! Festkrallen!', 'bad');
+  else if (P.state === 'foot' && F.active) msg(F.near ? 'Drück! Hämmern!' : `Notschalter ${F.done}/3`, F.near ? 'bad' : 'warn');
   else if (P.state === 'foot') {
     const hunting = lz.some(L => L.state === 'hunt' || L.state === 'unfold');
     msg(hunting ? 'LAUF! Hol deinen Ski!' : 'Hol deinen Ski', hunting ? 'bad' : 'warn');
   } else if (P.state === 'ski' && (lz.some(L => L.state === 'hunt') || cans.some(C => C.state === 'suck'))) msg('Es ist hinter dir', 'bad');
   else msg('');
   const ar = $('arrow');
-  if (P.state === 'foot' && pickup) {
-    ar.classList.add('on');
-    ar.firstChild.style.transform = `rotate(${-(Math.atan2(pickup.x - P.x, pickup.z - P.z) - P.th)}rad)`;
-    $('skiD').textContent = 'Ski ' + Math.round(Math.hypot(pickup.x - P.x, pickup.z - P.z)) + ' m';
+  const tgt = P.state !== 'foot' ? null : pickup ? ['Ski', pickup] : F.phase === 'fight' ? ['Schalter', F.switches.filter(S => !S.done).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]] : null;
+  if (tgt && tgt[1] && !F.near) {
+    const o = tgt[1]; ar.classList.add('on');
+    ar.firstChild.style.transform = `rotate(${-(Math.atan2(o.x - P.x, o.z - P.z) - P.th)}rad)`;
+    $('skiD').textContent = tgt[0] + ' ' + Math.round(Math.hypot(o.x - P.x, o.z - P.z)) + ' m';
   } else ar.classList.remove('on');
   $('pad').classList.toggle('on', running && (P.state === 'ski' || P.state === 'foot'));
 }
@@ -1137,9 +1340,15 @@ function showOver(kind) {
   const T = {
     lanzer: ['AUFGESPIESST', 'Die Lanze hat dich aufgespießt und mit Kunstschnee vollgepumpt, bis deine Haut gerissen ist. Dein Helm rollt noch den Hang hinunter. Der Fleck bleibt.'],
     kanone: ['ZERSCHREDDERT', 'Die Kanone hat dich eingesaugt. Was danach vorne rauskam, hat die halbe Piste rosa gefärbt. Morgen früh walzt der Pistenbully darüber.'],
-    win: ['TALSTATION', 'Du bist unten. Die Fenster sind dunkel, die Tür steht offen, und unter dem Boden pumpt etwas. Wie es weitergeht, entscheidet sich später, das Ende fehlt noch.']
+    pumpe: ['VERDAUT', 'Die Pumpe hat dich geschluckt. Einen Moment später kam aus jedem Rohr am Hang ein Schwall von dir. Die Lanzen haben getrunken.'],
+    end: ['ENDE', 'Ende 1 von 2 · Abgeschaltet. Morgen früh walzt der Pistenbully alles glatt, und die Lanzen stehen wieder gerade. Fast alle. Es gibt 6 Notizen. Wer alle findet, erfährt, wer sie gefüttert hat.'],
+    true: ['ENDE', 'Ende 2 von 2 · Das wahre Ende. Der Liftwart hat nie hochgeschaut, weil er wusste, was oben steht. Unter der Bergstation schlägt noch ein Herz. Die erste Bergfahrt ist um 8:30.'],
+    win: ['TALSTATION', '']
   }[kind];
-  $('overT').textContent = T[0]; $('overT').className = kind === 'win' ? 'ok' : ''; $('overP').textContent = T[1];
+  const ending = kind === 'end' || kind === 'true';
+  if (ending) running = false;
+  $('cpBtn').style.display = F.active && !ending ? '' : 'none';
+  $('overT').textContent = T[0]; $('overT').className = ending ? 'ok' : ''; $('overP').textContent = T[1];
   $('overS').textContent = `Opfer bisher: ${stats.deaths} · weiteste Fahrt: ${stats.best} m · Notizen gefunden: ${stats.notes.length}/${NOTES.length}`;
   $('over').classList.remove('hide'); $('againBtn').focus();
 }
@@ -1168,6 +1377,7 @@ function begin(skipIntro) {
 }
 $('startBtn').addEventListener('click', () => begin(false));
 $('againBtn').addEventListener('click', () => begin(true));
+$('cpBtn').addEventListener('click', () => { begin(true); P.x = 0; P.z = 1786; P.th = 0; P.v = 4; story.forEach(s => { if (s.z < 1786) s.done = true; }); winMat.color.setHex(0x111111); });
 
 // ================= Loop =================
 let last = performance.now(), gT = 0;
@@ -1179,10 +1389,12 @@ function frame(now) {
   if (running) {
     updPlayer(dt);
     const ls = updLanzers(dt), cs = updCannons(dt, night);
+    updFinale(dt);
     active = ls.active || cs.active;
     if (P.state === 'dead' && killer) active = killer;
+    if (P.state === 'dead' && P.deathBy === 'pumpe' && F.pump) active = F.pump;
     setG(hiss, ls.hissLv); if (hiss && AC) hiss.fl.frequency.setTargetAtTime(2600 + ls.hissLv * 4000, AC.currentTime, 0.1);
-    setG(roar, cs.roarLv); if (roar && AC) roar.fl.frequency.setTargetAtTime(500 + cs.suckLv * 900, AC.currentTime, 0.1);
+    setG(roar, Math.max(cs.roarLv, F.active ? F.roar || 0 : 0)); if (roar && AC) roar.fl.frequency.setTargetAtTime(500 + cs.suckLv * 900, AC.currentTime, 0.1);
     setG(wind, 0.03 + Math.min(1, P.v / MAX_V) * 0.22 + night * 0.04);
     if (P.state === 'dead' && burst && P.deathBy === 'kanone') setG(grind, Math.max(0, 0.3 - (P.deathT - P.burstT) * 0.06)); else if (P.state !== 'dead') setG(grind, 0);
     const hunted = Math.max(ls.hunted, cs.hunted);
@@ -1203,7 +1415,7 @@ const hot = window.claude && window.claude.hot;
 hot && hot.snapshot && hot.snapshot(() => ({ stats }));
 const boot = d => { if (d && d.stats) Object.assign(stats, d.stats); updStartStats(); requestAnimationFrame(frame); };
 hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data || {});
-window.__lz = { P, get lz() { return lz; }, get cans() { return cans; } };
+window.__lz = { P, F, get lz() { return lz; }, get cans() { return cans; }, stats };
 }
 </script>
 </body>

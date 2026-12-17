@@ -1,2 +1,4 @@
 Texturen: Poly Haven (polyhaven.com), Lizenz CC0.
 snow_02, fabric_leather_02, metal_plate, rusty_metal_02
+
+Stimmen und Geräusche (snd/): erzeugt mit ElevenLabs (elevenlabs.io), kostenloser Tarif: nur nicht-kommerziell, mit Namensnennung.

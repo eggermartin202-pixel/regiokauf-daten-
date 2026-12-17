@@ -152,6 +152,7 @@ body.cine #skip{opacity:.7}
 <script>
 {
 const $ = i => document.getElementById(i);
+const DEMO = window.LANZER_DEMO || '';
 if (!window.THREE) { $('startBtn').textContent = '3D konnte nicht laden'; $('startBtn').disabled = true; throw new Error('THREE fehlt'); }
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0);
@@ -971,6 +972,7 @@ function updFinale(dt) {
     for (let i = 0; i < 12; i++) { const a = rnd(0, 6.28), r = rnd(2, 5); fine.emit(Math.sin(a) * r, pm.base + 0.2, PUMP_Z + Math.cos(a) * r, Math.sin(a) * rnd(2, 6), rnd(3, 9), Math.cos(a) * rnd(2, 6), 0.93, 0.95, 1, 2); }
     F.roar = (0.5 * (1 - k) + 0.2);
     if (F.t > 3.6 && !F.r1) { F.r1 = true; radio('Du bist unten?! Dann siehst du sie. Das ist die Pumpe! Drei Notschalter, rot, an der Station. Drück sie alle drei!'); }
+    if (F.t > 7 && DEMO) { F.phase = 'fight'; P.state = 'foot'; document.body.classList.remove('cine'); F.switches.forEach(S => { S.done = true; S.btnMat.color.setRGB(0.3, 6, 0.8); S.gl.material.opacity = 0; }); F.done = 3; F.phase = 'die'; F.t = 0; radio('… sie stirbt. Alle stehen still. Alle.'); return; }
     if (F.t > 7) { F.phase = 'fight'; P.state = 'foot'; document.body.classList.remove('cine'); card('Finale', 'Drück die drei Notschalter. Jeder Schalter wirft die Lanzer um. Wenn das Maul glüht: weg da!', 4); }
     return;
   }
@@ -1039,7 +1041,7 @@ function startEnding() {
   if (P.state === 'dead') return;
   P.state = 'ending'; P.endT = 0; F.dawn = 1; document.body.classList.add('cine'); $('skip').style.display = 'none';
   const fd = $('fade'); fd.style.transition = 'opacity 2.5s'; fd.style.opacity = 1;
-  const trueEnd = stats.notes.length >= NOTES.length;
+  const trueEnd = DEMO ? DEMO === 'wahr' : stats.notes.length >= NOTES.length;
   stats.ends = Math.max(stats.ends || 0, trueEnd ? 2 : 1); saveStats();
   const seq = [
     [2.7, () => { clearBlood(); fd.style.opacity = 0; card('', 'Die Pumpe ist still. Auf der ganzen Piste fallen die Lanzen um, eine nach der anderen.', 4); }],
@@ -1480,7 +1482,11 @@ function begin(skipIntro) {
   const seq = [[0.3, '17. Dezember, 16:41', 'Letzte Bergfahrt. Die Bahn hat dich als Letzten hochgelassen.'], [3.3, '', 'Unten hat der Liftwart gesagt, die Beschneiung läuft heute Nacht durch. Er hat dabei nicht hochgeschaut.'], [6.3, 'Kapitel 1', 'Letzte Abfahrt']];
   seq.forEach(([t, a, b]) => setTimeout(() => { if (P.state === 'cine') card(a, b, 2.8); }, t * 1000));
 }
-$('startBtn').addEventListener('click', () => begin(false));
+$('startBtn').addEventListener('click', () => {
+  if (!DEMO) return begin(false);
+  begin(true); P.x = 0; P.z = 1791; P.th = 0; P.v = 0; story.forEach(s => s.done = true); winMat.color.setRGB(0.05, 0.05, 0.05);
+});
+if (DEMO) { $('startBtn').textContent = DEMO === 'wahr' ? 'Wahres Ende ansehen' : 'Normales Ende ansehen'; document.querySelector('#start .tag').lastChild.textContent = DEMO === 'wahr' ? ' Demo · springt zum wahren Ende (alle 6 Notizen)' : ' Demo · springt zum normalen Ende'; }
 $('againBtn').addEventListener('click', () => begin(true));
 $('cpBtn').addEventListener('click', () => { begin(true); P.x = 0; P.z = 1786; P.th = 0; P.v = 4; story.forEach(s => { if (s.z < 1786) s.done = true; }); winMat.color.setHex(0x111111); });
 

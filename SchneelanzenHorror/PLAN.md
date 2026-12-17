@@ -40,7 +40,10 @@ Kein echter Herstellername (TechnoAlpin o. Ä.) und kein echtes Skigebiet. Die F
 | `ChaseCamera.cs` | Kamera, wackelt bei Nähe des Lanzers |
 | `PrototypeHUD.cs` | Aufsteh-Balken, Statushinweise (OnGUI, ohne Canvas) |
 
-## Szene für den Prototyp einrichten (ca. 15 min)
+## Szene für den Prototyp einrichten
+**Automatisch:** Menü **Lanzer → Prototyp-Szene bauen** (`Editor/LanzerSceneBuilder.cs`) baut alles unten in einem Schritt. Siehe `PROMPT_FUER_CLAUDE_CODE.md`.
+
+Manuell (ca. 15 min):
 1. **Hang:** Plane (Scale 10, 1, 40), um X 20° kippen. Physic Material mit Friction 0 zuweisen. Layer `Ground`.
 2. **NavMesh:** Package *AI Navigation* installieren, auf dem Hang `NavMeshSurface` hinzufügen, dann *Bake*.
 3. **Spieler:** Capsule oben am Hang, Tag `Player`. `Rigidbody` (Mass 80, Interpolate) und `SkierController` (Ground Mask = Ground) hinzufügen, außerdem `SnowInflationDeath` (Body = Capsule-Mesh).

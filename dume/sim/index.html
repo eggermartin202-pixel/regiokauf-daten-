@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dum-E Simulator</title>
+<meta name="claude:search" content="Interaktive Draufsicht-Simulation eines Werkstatt-Roboterarms namens Dum-E mit fünf Betriebsmodi: Park, Einrichten, Schweißen, Kollaborativ (Halten) und Aufräumen. Man zieht Schweißnähte auf dem Tisch, zieht eine Person in die Lidar-Schutzzonen und löst Störungen wie Not-Aus, Pi-Absturz, Kameraausfall oder Fehlgriff aus, um die Sicherheitsreaktionen zu sehen. Sieht aus wie ein Messinstrument: Aluminiumgrau, Schwarz und Signalorange.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#ececee);--mut:light-dark(#5b5e66,#9a9da5);--pan:light-dark(#dcdee1,#1d1e22);--line:light-dark(#b7bac0,#3b3d43);--floor:light-dark(#f6f7f8,#1a1b1e);--acc:#ff4f00;--red:light-dark(#c8102e,#ff5a6e);--ok:light-dark(#1d7a46,#4fd08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+header p{margin:8px 0 0;color:var(--mut);max-width:68ch}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:var(--floor);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+svg#cell{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+#hint{position:absolute;left:12px;bottom:10px;right:12px;font-size:14px;color:var(--mut);pointer-events:none}
+aside{display:grid;gap:14px}
+.read{background:#111214;color:#ececee;border-radius:14px;padding:16px 18px}
+:root[data-theme=dark] .read{background:#000}
+#zst{font-size:40px;font-weight:700;line-height:1;letter-spacing:-.01em}
+#zst.aktiv{color:var(--acc)}#zst.stopp,#zst.nothalt{color:#ff5a6e}#zst.pause,#zst.wartet{color:#ffc24a}
+#sub{margin-top:6px;color:#b6b9c0}
+#schritt{margin-top:4px;font-size:15px;color:#ececee;min-height:22px}
+.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.meters div{border-top:1px solid #3b3d43;padding-top:6px}
+.meters b{display:block;font-size:20px;font-weight:500}
+.meters span{font-size:13px;color:#9a9da5}
+#gruende{margin:10px 0 0;padding:0;list-style:none;font-size:14px;color:#ffc24a}
+.grp{display:flex;flex-wrap:wrap;gap:6px}
+.lab{font-size:14px;color:var(--mut);margin-bottom:4px}
+button,select{min-height:44px;padding:0 14px;font:500 15px Geist,system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.an{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.warn.an{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+#quit{width:100%;font-size:17px}
+#quit.ruf{background:var(--acc);border-color:var(--acc);color:#fff}
+#warte{font-weight:500;margin:0}
+#ctx p{margin:0 0 8px;font-size:15px;color:var(--mut)}
+.faults{background:var(--pan)}
+.faults .grp button{flex:1 1 150px}
+.bot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.bot{grid-template-columns:minmax(0,1fr)}}
+#log{font:13px/1.55 "Geist Mono",ui-monospace,monospace;background:var(--floor);border:1px solid var(--line);border-radius:12px;padding:10px 12px;height:340px;overflow:auto;margin:0;white-space:pre-wrap}
+#log .f{color:var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut)}
+tr.hl td{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Dum-E Simulator</h1>
+  <p>Draufsicht auf die Zelle. Modus wählen, Werkzeug passend wechseln, im Bild arbeiten. Die Person lässt sich in die Lidar-Zonen ziehen, unten lassen sich Störungen auslösen. Die Logik entspricht dem Python-Grundgerüst (<code>core/safety.py</code>, <code>core/controller.py</code>).</p>
+</div></header>
+
+<div class="band" style="padding-top:0"><div class="wrap main">
+  <figure>
+    <svg id="cell" viewBox="-320 -275 640 550" aria-label="Draufsicht der Roboterzelle"></svg>
+    <div id="hint"></div>
+  </figure>
+  <aside>
+    <div class="read" aria-live="polite">
+      <div id="zst">BEREIT</div>
+      <div id="sub"></div>
+      <div id="schritt"></div>
+      <div class="meters">
+        <div><b id="mStufe">–</b><span>Sicherheit</span></div>
+        <div><b id="mV">–</b><span>max. mm/s</span></div>
+        <div><b id="mS">–</b><span>Schütz</span></div>
+        <div><b id="mA">–</b><span>Lichtbogen</span></div>
+      </div>
+      <ul id="gruende"></ul>
+    </div>
+    <div>
+      <div class="lab">Modus</div>
+      <div class="grp" id="modi"></div>
+    </div>
+    <div>
+      <div class="lab">Werkzeug am Flansch</div>
+      <div class="grp" id="tools"></div>
+    </div>
+    <div id="ctx"></div>
+    <div>
+      <p id="warte"></p>
+      <button id="quit">Quittieren / Bestätigen</button>
+    </div>
+    <div class="grp" style="align-items:center">
+      <label class="lab" for="zr" style="margin:0">Zeitraffer</label>
+      <select id="zr"><option value="1">1×</option><option value="5" selected>5×</option><option value="20">20×</option></select>
+    </div>
+  </aside>
+</div></div>
+
+<section class="band faults"><div class="wrap">
+  <h2>Störungen auslösen</h2>
+  <div class="grp" id="faults"></div>
+  <div class="note">Umschalter bleiben aktiv, bis sie erneut gedrückt werden. „Nächste …“ wirkt einmal beim nächsten passenden Schritt. Ein Pi-Absturz dauert 3 s.</div>
+</div></section>
+
+<section class="band"><div class="wrap bot">
+  <div>
+    <h2>Ereignisse</h2>
+    <pre id="log"></pre>
+  </div>
+  <div>
+    <h2>Modusregeln</h2>
+    <div class="scroll"><table class="stack" id="tModi"><thead><tr><th>Modus</th><th>Werkzeug</th><th>Mensch</th><th>Schweißgerät</th><th>Schutzzone</th></tr></thead><tbody></tbody></table></div>
+    <h2 style="margin-top:24px">Fallbacks</h2>
+    <div class="scroll"><table class="stack" id="tFb"><thead><tr><th>Fehler</th><th>Reaktion</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div></section>
+
+<script>
+{
+// ===================================================== Konfiguration (= config/dume.toml)
+const CFG = {
+  v: {normal: 500, kollaborativ: 250, schleich: 50, einrichten: 100, schweissen: 8},
+  warn: 2.0, schutz: 1.0, sperr: 2.5,
+  minKonf: 0.8, versuche: 3, achse6: 180, anfahr: 0.05, reich: 1.4
+}
+const PARK = {x: 0.3, y: 0, z: 0.5}
+const L1 = 0.7, L2 = 0.7
+
+// ===================================================== Modusregeln (= core/modes.py)
+const ALLE = ['kein', 'brenner', 'greifer']
+const R = {
+  park:         {n: 'Park',         w: ALLE,        sg: false, person: true,  nah: 'stopp',    v: 'kollaborativ', zt: false, kam: false, auto: true},
+  einrichten:   {n: 'Einrichten',   w: ALLE,        sg: false, person: true,  nah: 'egal',     v: 'einrichten',   zt: true,  kam: false, auto: false},
+  schweissen:   {n: 'Schweißen',    w: ['brenner'], sg: true,  person: false, nah: 'stopp',    v: 'normal',       zt: false, kam: true,  auto: false},
+  kollaborativ: {n: 'Kollaborativ', w: ['greifer'], sg: false, person: true,  nah: 'schleich', v: 'kollaborativ', zt: false, kam: false, auto: true},
+  aufraeumen:   {n: 'Aufräumen',    w: ['greifer'], sg: false, person: true,  nah: 'stopp',    v: 'normal',       zt: false, kam: true,  auto: true}
+}
+const TOOLN = {kein: 'Kein', brenner: 'Brenner', greifer: 'Greifer'}
+
+// ===================================================== Fallbacks (= core/fallbacks.py)
+const REAK = {
+  not_aus:         {n: 'Not-Aus',              a: 'nothalt',  t: 'Not-Aus: Schütz trennt Schweißgerät, Roboter Stopp Kat. 1'},
+  stromausfall:    {n: 'Stromausfall',         a: 'nothalt',  t: 'Bremsen halten Achsen, selbsthemmender Greifer hält das Teil'},
+  pi_herzschlag:   {n: 'Pi-Herzschlag fehlt',  a: 'stopp',    t: 'Pi antwortet nicht – Steuerung stoppt selbst (Watchdog)'},
+  kamera:          {n: 'Kamera weg',           a: 'park',     t: 'Kamera weg – laufender Schritt wird beendet, dann Parkposition'},
+  lidar:           {n: 'Lidar weg',            a: 'langsam',  t: 'Lidar weg – Person angenommen: nur langsam, kein Schweißen'},
+  greifen:         {n: 'Griff daneben',        a: 'wieder',   t: 'Griff daneben – neuer Versuch aus anderem Winkel'},
+  teil_gefallen:   {n: 'Teil gefallen',        a: 'stopp',    t: 'Teil verloren – Stopp, Foto, Meldung', foto: 1},
+  kollision:       {n: 'Kollision',            a: 'rueckzug', t: 'Kollision – Stopp, 20 mm zurück, warten', foto: 1},
+  lichtbogen:      {n: 'Lichtbogen',           a: 'stopp',    t: 'Lichtbogen zündet nicht/reißt ab – Taster aus, Stopp', foto: 1},
+  objekt_unsicher: {n: 'KI unsicher',          a: 'skip',     t: 'KI unsicher – Gegenstand wird nicht angefasst', foto: 1},
+  achse6:          {n: 'Achse 6 > 180°',       a: 'nicht',    t: 'Naht würde Schlauchpaket aufwickeln – Bahn wird abgelehnt'}
+}
+
+// ===================================================== Sicherheits-Überwacher (= core/safety.py)
+function evaluate(m, s) {
+  const stopp = g => ({stufe: 'stopp', v: 0, arc: false, sch: false, g})
+  if (s.notAus) return {stufe: 'nothalt', v: 0, arc: false, sch: false, g: ['Not-Aus gedrückt']}
+  if (!s.strom) return {stufe: 'nothalt', v: 0, arc: false, sch: false, g: ['Stromausfall – Bremsen und Greifer halten']}
+  if (!s.herz) return stopp(['Herzschlag vom Pi fehlt – Steuerung hat gestoppt'])
+  const r = R[m]
+  if (!r.w.includes(s.werkzeug)) return stopp([`Falsches Werkzeug (${TOOLN[s.werkzeug]}), nötig: ${r.w.map(w => TOOLN[w]).join(', ')}`])
+  if (r.zt && !s.zt) return stopp(['Zustimmtaster nicht gedrückt'])
+  let stufe = 'frei', v = CFG.v[r.v], a = s.abstand
+  const g = []
+  if (!s.lidarOk) {
+    g.push('Lidar ausgefallen – Person in der Nähe angenommen')
+    a = Math.min(a ?? 99, (CFG.schutz + CFG.warn) / 2)
+  }
+  if (!r.person) {
+    if (!s.lidarOk || (a != null && a < CFG.sperr)) { g.push('Person in der Schweiß-Sperrzone'); return stopp(g) }
+  } else if (a != null && r.nah !== 'egal') {
+    if (a < CFG.schutz) {
+      if (r.nah === 'stopp') { g.push(`Person in Schutzzone (${a.toFixed(1)} m)`); return stopp(g) }
+      stufe = 'schleich'; v = Math.min(v, CFG.v.schleich); g.push(`Person am Arm (${a.toFixed(1)} m) – Schleichfahrt`)
+    } else if (a < CFG.warn) {
+      stufe = 'langsam'; v = Math.min(v, CFG.v.kollaborativ); g.push(`Person in Warnzone (${a.toFixed(1)} m)`)
+    }
+  }
+  const sch = r.sg && s.werkzeug === 'brenner'
+  return {stufe, v, arc: sch && stufe === 'frei', sch, g}
+}
+
+// ===================================================== Welt
+const OBJ0 = [
+  {id: 'zange', n: 'Zange', x: 0.55, y: -0.5, konf: 0.94, slot: {x: -0.25, y: 1.06}},
+  {id: 'hammer', n: 'Hammer', x: 1.0, y: 0.5, konf: 0.91, slot: {x: -0.45, y: 1.06}},
+  {id: 'schluessel', n: 'Schlüssel', x: 1.1, y: -0.45, konf: 0.88, slot: {x: -0.05, y: 1.06}},
+  {id: 'unbekannt', n: 'Unbekannt', x: 0.56, y: 0.5, konf: 0.42, slot: null}
+]
+const W = {
+  tip: {...PARK}, carry: null, objs: OBJ0.map(o => ({...o, z: 0})),
+  person: {x: -2.3, y: -1.95},
+  seam: [{x: 0.72, y: 0}, {x: 1.04, y: 0}],
+  welded: [], weldRun: null,
+  holdT: {x: 0.9, y: 0.35}, jogT: null,
+  notAus: false, strom: true, piBis: 0, kamera: true, lidar: true, zt: false,
+  fehlgriffe: 0, dropNext: false, kollNext: false, arcNext: false,
+  zr: 5, t: 0
+}
+const C = {
+  modus: 'park', werkzeug: 'kein', zustand: 'bereit', task: null, name: '', step: null,
+  arc: false, einge: false, warte: '', last: null, lastFault: null, mv: null, log: []
+}
+
+// ===================================================== Hilfen
+const $ = id => document.getElementById(id)
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0))
+function log(t, f) {
+  C.log.push({t: new Date().toLocaleTimeString('de-DE'), x: t, f})
+  if (C.log.length > 200) C.log.shift()
+  if (f) C.lastFault = f
+  drawLog()
+}
+function inputs() {
+  const lidarOk = W.lidar
+  return {
+    notAus: W.notAus, strom: W.strom, herz: W.t >= W.piBis, werkzeug: C.werkzeug,
+    lidarOk, abstand: lidarOk ? Math.hypot(W.person.x, W.person.y) : null, zt: W.zt
+  }
+}
+function abbrechen() {
+  if (C.arc) { C.arc = false; endWeldRun() }
+  if (C.task) C.task.return()
+  C.task = null; C.step = null; C.name = ''; C.mv = null
+}
+function endWeldRun() { if (W.weldRun && W.weldRun.length > 1) W.welded.push(W.weldRun); W.weldRun = null }
+
+// ===================================================== Skills (= skills/*.py)
+function rotation(pts) {
+  const r = []
+  for (let i = 1; i < pts.length; i++) if (dist(pts[i - 1], pts[i]) > 1e-6) r.push(Math.atan2(pts[i].y - pts[i - 1].y, pts[i].x - pts[i - 1].x) * 180 / Math.PI)
+  let s = 0
+  for (let i = 1; i < r.length; i++) s += ((r[i] - r[i - 1] + 540) % 360) - 180
+  return Math.abs(s)
+}
+function* weldTask(pts) {
+  const h = CFG.anfahr, up = p => ({x: p.x, y: p.y, z: h}), at = p => ({x: p.x, y: p.y, z: 0.014})
+  yield {t: 'move', to: up(pts[0]), k: 'normal', x: 'Anfahren'}
+  for (const p of pts.slice(1)) yield {t: 'move', to: up(p), k: 'kollaborativ', x: 'Scannen (Armkamera)'}
+  yield {t: 'photo', x: 'naht_vorher'}
+  yield {t: 'move', to: up(pts[0]), k: 'normal', x: 'Zum Nahtanfang'}
+  yield {t: 'move', to: at(pts[0]), k: 'kollaborativ', x: 'Ansetzen'}
+  yield {t: 'arcOn'}
+  for (const p of pts.slice(1)) yield {t: 'move', to: at(p), k: 'schweissen', x: 'Schweißen'}
+  yield {t: 'arcOff'}
+  yield {t: 'move', to: up(pts.at(-1)), k: 'normal', x: 'Abheben'}
+  yield {t: 'photo', x: 'naht_nachher'}
+}
+function* tidyTask(objs) {
+  for (const o of objs) {
+    if (o.konf < CFG.minKonf) { yield {t: 'notice', x: `${o.n}? (${Math.round(o.konf * 100)} %) – zu unsicher, nicht angefasst`, f: 'objekt_unsicher'}; continue }
+    let ok = false
+    for (let v = 0; v < CFG.versuche; v++) {
+      const d = v * 0.02 * (v % 2 ? 1 : -1), p = {x: o.x + d, y: o.y - d}
+      yield {t: 'open'}
+      yield {t: 'move', to: {...p, z: 0.1}, k: 'normal', x: `Zu ${o.n}`}
+      yield {t: 'move', to: {...p, z: 0.02}, k: 'kollaborativ', x: 'Absenken'}
+      const r = yield {t: 'close', o}
+      if (r.ok) { ok = true; break }
+      yield {t: 'notice', x: `${o.n}: Griff ${v + 1} daneben`, f: 'greifen'}
+      yield {t: 'move', to: {...p, z: 0.1}, k: 'kollaborativ', x: 'Zurück'}
+    }
+    if (!ok) { yield {t: 'wait', x: `Hilfe: ${o.n} lässt sich nicht greifen. Wegnehmen und bestätigen.`, onOk: () => { o.weg = true }}; continue }
+    yield {t: 'move', to: {x: o.x, y: o.y, z: 0.1}, k: 'kollaborativ', x: 'Anheben'}
+    yield {t: 'check'}
+    yield {t: 'move', to: {...o.slot, z: 0.1}, k: 'normal', x: `${o.n} wegbringen`}
+    yield {t: 'move', to: {...o.slot, z: 0.02}, k: 'kollaborativ', x: 'Ablegen'}
+    yield {t: 'open'}
+    yield {t: 'notice', x: `${o.n} abgelegt`}
+    yield {t: 'move', to: {...o.slot, z: 0.1}, k: 'kollaborativ', x: 'Weg vom Brett'}
+  }
+  yield {t: 'move', to: PARK, k: 'normal', x: 'Parkposition'}
+}
+function* holdTask(p) {
+  yield {t: 'open'}
+  yield {t: 'move', to: {...p, z: 0.28}, k: 'kollaborativ', x: 'Zur Halteposition'}
+  yield {t: 'move', to: {...p, z: 0.2}, k: 'kollaborativ', x: 'Absenken'}
+  let r = yield {t: 'close', hold: true}
+  while (!r.ok) {
+    yield {t: 'open'}
+    yield {t: 'wait', x: 'Teil nicht gefasst – zwischen die Backen legen und bestätigen'}
+    r = yield {t: 'close', hold: true}
+  }
+  yield {t: 'wait', x: 'Dum-E hält. Bestätigen = loslassen'}
+  yield {t: 'open'}
+  yield {t: 'move', to: {...p, z: 0.28}, k: 'kollaborativ', x: 'Wegfahren'}
+}
+function* parkTask() { yield {t: 'move', to: PARK, k: 'kollaborativ', x: 'Parkposition'} }
+function* jogTask(p) { yield {t: 'move', to: {...p, z: 0.15}, k: 'einrichten', x: 'Tippbetrieb'} }
+
+// ===================================================== Steuerung (= core/controller.py)
+function setModus(m) {
+  if (C.zustand !== 'bereit') return log(`Moduswechsel nur im Zustand BEREIT (jetzt ${C.zustand.toUpperCase()})`)
+  C.modus = m; log(`Modus: ${R[m].n}`); render()
+}
+function setTool(w) {
+  if (C.zustand !== 'bereit') return log('Werkzeugwechsel nur im Zustand BEREIT')
+  C.werkzeug = w; log(`Werkzeug: ${TOOLN[w]} (TCP und Last in der Steuerung gesetzt)`); render()
+}
+function starten(gen, name) {
+  if (C.zustand !== 'bereit') { log('Start nur im Zustand BEREIT'); return false }
+  if (C.einge) { log('Eingeschränkt (Kamera) – keine neuen Aufgaben', 'kamera'); return false }
+  if (R[C.modus].kam && !W.kamera) { log('Modus braucht Kamera – Kamera nicht bereit', 'kamera'); return false }
+  const d = evaluate(C.modus, inputs())
+  if (!d.v) { log('Start abgelehnt: ' + d.g.join('; ')); return false }
+  const r = gen.next()
+  if (r.done) return false
+  C.task = gen; C.name = name; C.step = r.value; C.zustand = 'aktiv'; C.mv = null
+  log(`Start: ${name}`); render(); return true
+}
+function quittieren() {
+  if (C.zustand === 'wartet') {
+    C.zustand = 'aktiv'; log(`Bestätigt: ${C.warte}`)
+    if (C.step.onOk) C.step.onOk()
+    weiter({ok: true}); return render()
+  }
+  if (C.zustand === 'nothalt' && (W.notAus || !W.strom)) return log('Quittieren nicht möglich: Not-Aus noch gedrückt bzw. kein Strom')
+  if (C.zustand === 'stopp' || C.zustand === 'nothalt') {
+    const d = evaluate(C.modus, inputs())
+    if (d.stufe === 'nothalt' || d.g.join().includes('Herzschlag')) return log('Quittieren nicht möglich: ' + d.g.join('; '))
+    C.zustand = 'bereit'; log('Quittiert – bereit'); render()
+  }
+}
+function fehler(f, extra) {
+  const r = REAK[f]
+  log(r.t + (extra ? ' – ' + extra : ''), f)
+  if (r.foto && W.kamera) log('Foto gespeichert')
+  if (r.a === 'nothalt') { abbrechen(); C.zustand = 'nothalt' }
+  else if (r.a === 'rueckzug') { abbrechen(); W.tip.z += 0.02; C.zustand = 'stopp' }
+  else if (r.a === 'stopp' || r.a === 'nicht') { abbrechen(); C.zustand = 'stopp' }
+  else if (r.a === 'park') C.einge = true
+  render()
+}
+function weiter(res) {
+  if (!C.task) return
+  C.mv = null
+  let r
+  if (C.einge && !C.arc && C.name !== 'Parken') {
+    C.task.return(); C.task = parkTask(); C.name = 'Parken'
+    log('Eingeschränkt – fahre in Parkposition', 'kamera')
+    r = C.task.next()
+  } else r = C.task.next(res)
+  if (r.done) { log(`Fertig: ${C.name}`); C.task = null; C.step = null; C.name = ''; C.zustand = 'bereit'; render() }
+  else C.step = r.value
+}
+
+function tick(dt) {
+  const e = inputs(), d = evaluate(C.modus, e)
+  C.last = d
+  if (d.stufe === 'nothalt') { if (C.zustand !== 'nothalt') fehler(W.notAus ? 'not_aus' : 'stromausfall'); return }
+  if (!e.herz) { if (C.zustand !== 'stopp') fehler('pi_herzschlag'); return }
+  if (R[C.modus].kam && !W.kamera && !C.einge) fehler('kamera')
+  if (W.kamera && C.einge && C.zustand === 'bereit') { C.einge = false; log('Kamera wieder da – Einschränkung aufgehoben') }
+
+  if (!d.v) {
+    if (C.zustand === 'aktiv' || C.zustand === 'wartet') {
+      if (C.arc) { C.arc = false; endWeldRun(); log('Lichtbogen aus (Sicherheit)') }
+      const g = d.g.join('; ')
+      if (g.includes('Zustimmtaster')) { abbrechen(); C.zustand = 'bereit'; log('Zustimmtaster losgelassen – Bewegung beendet') }
+      else if (R[C.modus].auto && g.includes('Person')) { C.zustand = 'pause'; log(`Pause: ${g}`) }
+      else { log(`Stopp: ${g}`); abbrechen(); C.zustand = 'stopp' }
+      render()
+    }
+    return
+  }
+  if (C.zustand === 'pause') { C.zustand = 'aktiv'; log('Bereich frei – weiter'); render() }
+  let n = 0
+  while (C.zustand === 'aktiv' && C.step && n++ < 20) if (!exec(C.step, d, dt)) break
+}
+
+// führt einen Schritt aus; true = sofort fertig (nächsten Schritt im selben Takt erlauben)
+function exec(s, d, dt) {
+  if (s.t === 'move') {
+    if (!C.mv) {
+      if (Math.hypot(s.to.x, s.to.y) > CFG.reich) { log('Bewegung abgelehnt: außer Reichweite'); abbrechen(); C.zustand = 'stopp'; render(); return false }
+      C.mv = {from: {...W.tip}, len: dist(W.tip, s.to), koll: W.kollNext}
+      W.kollNext = false
+    }
+    const v = Math.min(CFG.v[s.k], d.v) / 1000 * W.zr
+    const rest = dist(W.tip, s.to), step = v * dt
+    if (C.mv.koll && C.mv.len - rest > C.mv.len * 0.35) { fehler('kollision'); return false }
+    if (step >= rest) Object.assign(W.tip, s.to)
+    else for (const k of ['x', 'y', 'z']) W.tip[k] += (s.to[k] - W.tip[k]) * step / rest
+    if (C.arc && W.weldRun) W.weldRun.push({x: W.tip.x, y: W.tip.y})
+    if (step >= rest) { weiter({ok: true}); return true }
+    return false
+  }
+  if (s.t === 'arcOn') {
+    if (!d.arc) { log('Lichtbogen verweigert: ' + (d.g.join('; ') || 'Modus/Werkzeug')); abbrechen(); C.zustand = 'stopp'; render(); return false }
+    if (W.arcNext) { W.arcNext = false; fehler('lichtbogen'); return false }
+    C.arc = true; W.weldRun = [{x: W.tip.x, y: W.tip.y}]; log('Lichtbogen an'); weiter({ok: true}); return true
+  }
+  if (s.t === 'arcOff') { C.arc = false; endWeldRun(); log('Lichtbogen aus'); weiter({ok: true}); return true }
+  if (s.t === 'open') {
+    if (W.carry) {
+      const o = W.carry; W.carry = null
+      o.x = W.tip.x; o.y = W.tip.y; o.z = 0
+      if (o.slot && Math.hypot(o.x - o.slot.x, o.y - o.slot.y) < 0.03) o.done = true
+    }
+    W.holding = false; weiter({ok: true}); return true
+  }
+  if (s.t === 'close') {
+    if (W.fehlgriffe > 0) { W.fehlgriffe--; renderFaults(); weiter({ok: false}); return true }
+    if (s.hold) { W.holding = true; weiter({ok: true}); return true }
+    const o = s.o && !s.o.done && !s.o.weg && Math.hypot(s.o.x - W.tip.x, s.o.y - W.tip.y) < 0.05 ? s.o : null
+    if (o) W.carry = o
+    weiter({ok: !!o}); return true
+  }
+  if (s.t === 'check') {
+    if (W.dropNext && W.carry) {
+      W.dropNext = false; renderFaults()
+      const o = W.carry; W.carry = null; o.x = W.tip.x + 0.04; o.y = W.tip.y - 0.03; o.z = 0; o.gefallen = true
+      fehler('teil_gefallen'); return false
+    }
+    weiter({ok: true}); return true
+  }
+  if (s.t === 'photo') { log(W.kamera ? `Foto: ${s.x}` : `Foto ${s.x} fehlt (Kamera)`); weiter({ok: true}); return true }
+  if (s.t === 'notice') { log(s.x, s.f); weiter({ok: true}); return true }
+  if (s.t === 'wait') { C.warte = s.x; C.zustand = 'wartet'; log(`Warte: ${s.x}`); render(); return false }
+  return false
+}
+
+// ===================================================== Zeichnen
+const svg = $('cell'), NS = 'http://www.w3.org/2000/svg'
+const P = v => Math.round(v * 1000) / 10, Q = v => -Math.round(v * 1000) / 10
+svg.innerHTML = `
+<defs>
+  <radialGradient id="glow"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#bfe3ff"/><stop offset="1" stop-color="#6fb6ff" stop-opacity="0"/></radialGradient>
+  <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="var(--line)" stroke-width=".6" opacity=".55"/></pattern>
+</defs>
+<rect x="-320" y="-275" width="640" height="550" fill="url(#grid)"/>
+<g id="zones"></g>
+<g id="cam"></g>
+<g id="board"></g>
+<g id="table"></g>
+<g id="seams"></g>
+<g id="objs"></g>
+<g id="marks"></g>
+<g id="arm"></g>
+<g id="person" style="cursor:grab"></g>
+<g id="labels" font-family="Geist,system-ui,sans-serif" font-size="11" fill="var(--mut)"></g>`
+
+// statische Teile
+$('cam').innerHTML = `
+  <path d="M-285 -240 L45 -75 L125 75 Z" fill="var(--acc)" opacity=".05"/>
+  <rect x="-298" y="-258" width="26" height="18" rx="3" fill="var(--ink)"/><circle cx="-285" cy="-249" r="5" fill="var(--floor)"/>`
+$('table').innerHTML = `
+  <rect x="${P(0.45)}" y="${Q(0.65)}" width="${P(0.75)}" height="${P(1.3)}" rx="4" fill="light-dark(#c9ccd1,#2a2c31)" stroke="var(--line)"/>
+  <rect x="${P(0.7)}" y="${Q(0.32)}" width="${P(0.35)}" height="${P(0.3)}" fill="light-dark(#9aa0a8,#4a4e56)"/>
+  <rect x="${P(0.7)}" y="${Q(-0.02)}" width="${P(0.35)}" height="${P(0.3)}" fill="light-dark(#9aa0a8,#4a4e56)"/>`
+$('board').innerHTML = `<rect x="${P(-0.6)}" y="${Q(1.2)}" width="${P(0.72)}" height="${P(0.26)}" rx="3" fill="light-dark(#ffffff,#26282d)" stroke="var(--line)"/>` +
+  OBJ0.filter(o => o.slot).map(o => `<circle cx="${P(o.slot.x)}" cy="${Q(o.slot.y)}" r="6" fill="none" stroke="var(--mut)" stroke-dasharray="2 2"/>`).join('')
+$('labels').innerHTML = `
+  <text x="${P(0.47)}" y="${Q(-0.62)}" dy="-4">Werkbank</text>
+  <text x="${P(-0.58)}" y="${Q(1.2)}" dy="-5">Schattenbrett</text>
+  <text x="-298" y="-226">Übersichtskamera</text>
+  <text id="lbW" x="0" y="0"></text><text id="lbS" x="0" y="0"></text><text id="lbP" x="0" y="0"></text>`
+
+const OBJCOL = {zange: '#d33', hammer: '#2b6cb0', schluessel: '#2f855a', unbekannt: '#8a8f98'}
+function drawObj(o, x, y) {
+  const c = OBJCOL[o.id]
+  if (o.id === 'hammer') return `<g transform="translate(${P(x)} ${Q(y)}) rotate(-30)"><rect x="-2" y="-14" width="4" height="22" rx="2" fill="${c}"/><rect x="-8" y="-16" width="16" height="6" rx="1.5" fill="var(--ink)"/></g>`
+  if (o.id === 'zange') return `<g transform="translate(${P(x)} ${Q(y)}) rotate(20)" fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round"><path d="M-6 10 L0 -2 L-2 -12"/><path d="M6 10 L0 -2 L2 -12"/></g>`
+  if (o.id === 'schluessel') return `<g transform="translate(${P(x)} ${Q(y)}) rotate(50)"><rect x="-2" y="-12" width="4" height="22" rx="2" fill="${c}"/><circle cx="0" cy="-12" r="5" fill="none" stroke="${c}" stroke-width="3"/></g>`
+  return `<g transform="translate(${P(x)} ${Q(y)})"><path d="M-7 -5 L6 -8 L8 5 L-5 8 Z" fill="${c}"/><text y="-11" text-anchor="middle" font-size="10" fill="var(--mut)">? ${Math.round(o.konf * 100)} %</text></g>`
+}
+
+function ik(t) {
+  const r = Math.min(Math.hypot(t.x, t.y), L1 + L2 - 0.001), th = Math.atan2(t.y, t.x)
+  const ce = Math.max(-1, Math.min(1, (r * r - L1 * L1 - L2 * L2) / (2 * L1 * L2))), e = Math.acos(ce)
+  const s = th - Math.atan2(L2 * Math.sin(e), L1 + L2 * Math.cos(e))
+  return {ex: L1 * Math.cos(s), ey: L1 * Math.sin(s)}
+}
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw() {
+  const sch = C.modus === 'schweissen'
+  const pa = Math.hypot(W.person.x, W.person.y)
+  const fz = (r, c, on) => `<circle r="${r * 100}" fill="${c}" opacity="${on ? .16 : .06}"/>`
+  $('zones').innerHTML =
+    (sch ? `<circle r="${CFG.sperr * 100}" fill="var(--acc)" opacity="${pa < CFG.sperr ? .12 : .04}" stroke="var(--acc)" stroke-dasharray="6 5"/>` : '') +
+    fz(CFG.warn, '#ffb020', !sch && pa < CFG.warn) + fz(CFG.schutz, '#e0283c', !sch && pa < CFG.schutz) +
+    `<circle r="${CFG.warn * 100}" fill="none" stroke="var(--line)"/><circle r="${CFG.schutz * 100}" fill="none" stroke="var(--line)"/>` +
+    `<circle r="${CFG.reich * 100}" fill="none" stroke="var(--ink)" stroke-dasharray="2 4" opacity=".35"/>` +
+    (W.lidar ? '' : `<circle r="${CFG.warn * 100}" fill="none" stroke="#e0283c" stroke-width="2" stroke-dasharray="10 8"/>`)
+  $('lbW').setAttribute('x', 4); $('lbW').setAttribute('y', -CFG.warn * 100 + 13); $('lbW').textContent = 'Warnzone 2 m'
+  $('lbS').setAttribute('x', 4); $('lbS').setAttribute('y', -CFG.schutz * 100 + 13); $('lbS').textContent = 'Schutzzone 1 m'
+  $('lbP').setAttribute('x', sch ? 4 : -9999); $('lbP').setAttribute('y', -CFG.sperr * 100 + 13); $('lbP').textContent = 'Schweiß-Sperrzone 2,5 m'
+
+  const line = (pts, st) => `<polyline points="${pts.map(p => P(p.x) + ',' + Q(p.y)).join(' ')}" fill="none" ${st}/>`
+  $('seams').innerHTML =
+    (W.seam.length > 1 ? line(W.seam, 'stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"') : '') +
+    W.welded.map(r => line(r, 'stroke="light-dark(#3a2a1a,#d9c6a8)" stroke-width="5" stroke-linecap="round"')).join('') +
+    (W.weldRun ? line(W.weldRun, 'stroke="#ffd2a8" stroke-width="5" stroke-linecap="round"') : '')
+
+  $('objs').innerHTML = W.objs.filter(o => o !== W.carry && !o.weg).map(o => drawObj(o, o.done ? o.slot.x : o.x, o.done ? o.slot.y : o.y) +
+    (o.gefallen ? `<text x="${P(o.x)}" y="${Q(o.y)}" dy="20" text-anchor="middle" font-size="10" fill="#e0283c">gefallen</text>` : '')).join('')
+
+  $('marks').innerHTML =
+    (C.modus === 'kollaborativ' ? `<g transform="translate(${P(W.holdT.x)} ${Q(W.holdT.y)})" stroke="var(--acc)" stroke-width="2"><circle r="9" fill="none"/><path d="M-14 0H-5M5 0H14M0 -14V-5M0 5V14"/></g>` : '') +
+    (C.modus === 'einrichten' && W.jogT ? `<g transform="translate(${P(W.jogT.x)} ${Q(W.jogT.y)})" stroke="var(--ink)" stroke-width="1.5"><circle r="7" fill="none"/></g>` : '')
+
+  // Arm
+  const t = W.tip, {ex, ey} = ik(t), ang = Math.atan2(t.y - ey, t.x - ex) * 180 / Math.PI
+  const scan = C.step && C.step.x && C.step.x.startsWith('Scannen') && C.zustand === 'aktiv'
+  const z = Math.max(0, t.z), sh = 5 + z * 18
+  let tool = ''
+  if (C.werkzeug === 'brenner') tool = `<path d="M0 -6 L22 -3 L22 3 L0 6 Z" fill="light-dark(#3b3d43,#c9ccd1)"/><rect x="20" y="-3.5" width="7" height="7" rx="1.5" fill="var(--acc)"/>`
+  if (C.werkzeug === 'greifer') {
+    const o = W.carry || W.holding ? 4 : 9
+    tool = `<rect x="0" y="-10" width="8" height="20" rx="2" fill="light-dark(#3b3d43,#c9ccd1)"/><rect x="8" y="${-o - 3}" width="14" height="3" fill="var(--ink)"/><rect x="8" y="${o}" width="14" height="3" fill="var(--ink)"/>`
+  }
+  const carry = W.carry ? drawObj(W.carry, t.x + 0.02, t.y) : W.holding ? `<rect x="${P(t.x) - 6}" y="${Q(t.y) - 14}" width="22" height="28" fill="light-dark(#9aa0a8,#5a5e66)" stroke="var(--ink)" stroke-width=".8"/>` : ''
+  $('arm').innerHTML = `
+    <ellipse cx="${P(t.x) + sh}" cy="${Q(t.y) + sh}" rx="12" ry="9" fill="#000" opacity=".12"/>
+    ${scan ? `<path d="M${P(t.x)} ${Q(t.y)} l${30 * Math.cos(ang * Math.PI / 180) - 14 * Math.sin(ang * Math.PI / 180)} ${-(30 * Math.sin(ang * Math.PI / 180) + 14 * Math.cos(ang * Math.PI / 180))} l${28 * Math.sin(ang * Math.PI / 180)} ${28 * Math.cos(ang * Math.PI / 180)} Z" fill="#3aa0ff" opacity=".28"/>` : ''}
+    <circle r="16" fill="light-dark(#2b2d32,#c9ccd1)"/><circle r="7" fill="var(--acc)"/>
+    <line x1="0" y1="0" x2="${P(ex)}" y2="${Q(ey)}" stroke="light-dark(#f4f5f6,#3a3c42)" stroke-width="22" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="${P(ex)}" y2="${Q(ey)}" stroke="light-dark(#2b2d32,#c9ccd1)" stroke-width="16" stroke-linecap="round"/>
+    <line x1="${P(ex)}" y1="${Q(ey)}" x2="${P(t.x)}" y2="${Q(t.y)}" stroke="light-dark(#f4f5f6,#3a3c42)" stroke-width="17" stroke-linecap="round"/>
+    <line x1="${P(ex)}" y1="${Q(ey)}" x2="${P(t.x)}" y2="${Q(t.y)}" stroke="light-dark(#4a4d55,#e3e5e8)" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="${P(ex)}" cy="${Q(ey)}" r="9" fill="var(--acc)"/>
+    ${carry}
+    <g transform="translate(${P(t.x)} ${Q(t.y)}) rotate(${-ang})">${tool}</g>
+    ${C.arc ? `<circle cx="${P(t.x)}" cy="${Q(t.y)}" r="${reduce ? 22 : 18 + Math.random() * 9}" fill="url(#glow)"/>` : ''}
+    <text x="0" y="34" text-anchor="middle" font-size="11" fill="var(--mut)" font-family="Geist,system-ui,sans-serif">Lidar</text>`
+
+  // Person (Draufsicht)
+  const pr = Math.hypot(W.person.x, W.person.y)
+  const pc = pr < CFG.schutz ? '#e0283c' : pr < CFG.warn ? '#e08a00' : 'light-dark(#4a4d55,#c9ccd1)'
+  $('person').innerHTML = `<g transform="translate(${P(W.person.x)} ${Q(W.person.y)})">
+    <circle r="34" fill="transparent"/>
+    <ellipse rx="22" ry="11" fill="${pc}"/><circle r="9" fill="light-dark(#e9c8a8,#b99a7e)" stroke="${pc}" stroke-width="2"/>
+    <text y="30" text-anchor="middle" font-size="11" fill="var(--ink)" font-family="Geist,system-ui,sans-serif">Person · ${W.lidar ? pr.toFixed(1) + ' m' : 'Lidar aus'}</text></g>`
+}
+
+// ===================================================== Bedienfeld
+const MODI = Object.keys(R)
+$('modi').innerHTML = MODI.map(m => `<button id="m-${m}" data-m="${m}">${R[m].n}</button>`).join('')
+$('tools').innerHTML = ALLE.map(w => `<button id="w-${w}" data-w="${w}">${TOOLN[w]}</button>`).join('')
+$('modi').onclick = e => e.target.dataset.m && setModus(e.target.dataset.m)
+$('tools').onclick = e => e.target.dataset.w && setTool(e.target.dataset.w)
+$('quit').onclick = quittieren
+$('zr').onchange = e => { W.zr = +e.target.value }
+
+const FB = [
+  {k: 'notAus', n: 'Not-Aus', tog: 1, warn: 1},
+  {k: 'strom', n: 'Stromausfall', tog: 1, inv: 1, warn: 1},
+  {k: 'pi', n: 'Pi-Absturz (3 s)'},
+  {k: 'kamera', n: 'Kamera aus', tog: 1, inv: 1},
+  {k: 'lidar', n: 'Lidar aus', tog: 1, inv: 1},
+  {k: 'fehl', n: 'Nächster Griff daneben'},
+  {k: 'drop', n: 'Nächstes Teil fällt'},
+  {k: 'koll', n: 'Nächste Fahrt kollidiert'},
+  {k: 'arc', n: 'Lichtbogen zündet nicht'}
+]
+function renderFaults() {
+  $('faults').innerHTML = FB.map(f => {
+    let an = false, n = f.n
+    if (f.tog) an = f.inv ? !W[f.k] : W[f.k]
+    if (f.k === 'pi') an = W.t < W.piBis
+    if (f.k === 'fehl') { an = W.fehlgriffe > 0; if (an) n += ` (${W.fehlgriffe})` }
+    if (f.k === 'drop') an = W.dropNext
+    if (f.k === 'koll') an = W.kollNext
+    if (f.k === 'arc') an = W.arcNext
+    return `<button id="f-${f.k}" data-f="${f.k}" class="warn${an ? ' an' : ''}" aria-pressed="${an}">${n}</button>`
+  }).join('')
+}
+$('faults').onclick = e => {
+  const k = e.target.dataset.f
+  if (!k) return
+  if (k === 'notAus') { W.notAus = !W.notAus; log(W.notAus ? 'Not-Aus gedrückt' : 'Not-Aus entriegelt – jetzt quittieren') }
+  if (k === 'strom') { W.strom = !W.strom; log(W.strom ? 'Strom wieder da – quittieren' : 'Stromausfall') }
+  if (k === 'pi') { W.piBis = W.t + 3; log('Pi hängt – Herzschlag bleibt aus') }
+  if (k === 'kamera') { W.kamera = !W.kamera; log(W.kamera ? 'Kamera wieder da' : 'Kamera liefert keine Bilder') }
+  if (k === 'lidar') { W.lidar = !W.lidar; W.lidar ? log('Lidar wieder da') : log(REAK.lidar.t, 'lidar') }
+  if (k === 'fehl') W.fehlgriffe++
+  if (k === 'drop') W.dropNext = !W.dropNext
+  if (k === 'koll') W.kollNext = !W.kollNext
+  if (k === 'arc') W.arcNext = !W.arcNext
+  renderFaults(); render()
+}
+
+function ctx() {
+  const m = C.modus, b = C.zustand !== 'bereit' ? 'disabled' : ''
+  if (m === 'park') return `<p>Ruhestellung. Jedes Werkzeug erlaubt, Schweißgerät stromlos.</p><button class="go" id="a-park" ${b}>Parken</button>`
+  if (m === 'einrichten') return `<p>Tippbetrieb mit 100 mm/s. Zustimmtaster halten (hier einrastend), dann in die Zelle klicken.</p><button id="a-zt" class="${W.zt ? 'an' : ''}" aria-pressed="${W.zt}">Zustimmtaster ${W.zt ? 'gedrückt' : 'losgelassen'}</button>`
+  if (m === 'schweissen') {
+    const len = W.seam.reduce((s, p, i) => i ? s + dist(W.seam[i - 1], p) : 0, 0)
+    return `<p>Auf der Werkbank eine Naht ziehen. Dum-E scannt sie zuerst mit der Armkamera und schweißt dann.</p>
+      <p>Naht: ${Math.round(len * 1000)} mm, Brennerdrehung ${Math.round(rotation(W.seam))}° von max. ${CFG.achse6}°</p>
+      <div class="grp"><button class="go" id="a-weld" ${b}>Naht schweißen</button><button id="a-clr" ${b}>Naht löschen</button></div>`
+  }
+  if (m === 'kollaborativ') return `<p>Auf die Werkbank klicken, um die Halteposition zu setzen. Die Person darf direkt daneben stehen, dann fährt Dum-E mit 50 mm/s.</p><button class="go" id="a-hold" ${b}>Hier halten</button>`
+  const rest = W.objs.filter(o => !o.done && !o.weg).length
+  return `<p>Bekannte Werkzeuge kommen aufs Schattenbrett. Alles unter ${CFG.minKonf * 100} % Erkennungssicherheit bleibt liegen.</p>
+    <div class="grp"><button class="go" id="a-tidy" ${b}>Aufräumen (${rest} erkannt)</button><button id="a-reset" ${b}>Tisch zurücksetzen</button></div>`
+}
+$('ctx').onclick = e => {
+  const id = e.target.id
+  if (id === 'a-park') starten(parkTask(), 'Parken')
+  if (id === 'a-zt') { W.zt = !W.zt; render() }
+  if (id === 'a-clr') { W.seam = []; W.welded = []; render() }
+  if (id === 'a-weld') {
+    if (W.seam.length < 2) return log('Erst eine Naht einzeichnen')
+    if (W.seam.some(p => Math.hypot(p.x, p.y) > CFG.reich)) return log('Bahn abgelehnt: Naht außer Reichweite')
+    const r = rotation(W.seam)
+    if (r > CFG.achse6) { log(`Bahn abgelehnt: Naht dreht den Brenner um ${Math.round(r)}° (> ${CFG.achse6}°). Naht teilen.`, 'achse6'); return render() }
+    starten(weldTask(W.seam.map(p => ({...p}))), 'Naht')
+  }
+  if (id === 'a-hold') starten(holdTask({...W.holdT}), 'Halten')
+  if (id === 'a-tidy') starten(tidyTask(W.objs.filter(o => !o.done && !o.weg && !o.gefallen)), 'Aufräumen')
+  if (id === 'a-reset') { W.objs = OBJ0.map(o => ({...o, z: 0})); render() }
+}
+
+const ZNAME = {bereit: 'BEREIT', aktiv: 'AKTIV', pause: 'PAUSE', wartet: 'WARTET', stopp: 'STOPP', nothalt: 'NOTHALT'}
+const HINT = {
+  park: 'Person ziehen, um die Lidar-Zonen zu testen.',
+  einrichten: 'Klick in die Zelle = Tippziel (nur mit Zustimmtaster).',
+  schweissen: 'Auf der Werkbank ziehen = Naht einzeichnen. Person außerhalb 2,5 m halten.',
+  kollaborativ: 'Klick auf die Werkbank = Halteposition.',
+  aufraeumen: 'Person in die Warn- oder Schutzzone ziehen: Dum-E bremst bzw. pausiert.'
+}
+let ctxKey = ''
+function render() {
+  const d = C.last || evaluate(C.modus, inputs())
+  $('zst').textContent = ZNAME[C.zustand]; $('zst').className = C.zustand
+  $('sub').textContent = `${R[C.modus].n} · ${TOOLN[C.werkzeug]}${C.name ? ' · ' + C.name : ''}${C.einge ? ' · eingeschränkt' : ''}`
+  $('mStufe').textContent = d.stufe
+  $('mV').textContent = d.v
+  $('mS').textContent = d.sch ? 'ein' : 'aus'
+  $('mA').textContent = C.arc ? 'brennt' : d.arc ? 'bereit' : 'gesperrt'
+  $('gruende').innerHTML = d.g.map(g => `<li>${g}</li>`).join('')
+  for (const m of MODI) $('m-' + m).classList.toggle('an', m === C.modus)
+  for (const w of ALLE) $('w-' + w).classList.toggle('an', w === C.werkzeug)
+  const key = C.modus + C.zustand + W.zt + W.seam.length + W.objs.filter(o => o.done || o.weg).length + W.objs.length
+  if (key !== ctxKey) { $('ctx').innerHTML = ctx(); ctxKey = key }
+  $('warte').textContent = C.zustand === 'wartet' ? C.warte : ''
+  $('quit').classList.toggle('ruf', ['wartet', 'stopp', 'nothalt'].includes(C.zustand))
+  $('quit').textContent = C.zustand === 'wartet' ? 'Bestätigen' : 'Quittieren'
+  $('hint').textContent = HINT[C.modus]
+  $('tModi').tBodies[0].innerHTML = MODI.map(m => {
+    const r = R[m]
+    return `<tr class="${m === C.modus ? 'hl' : ''}"><td>${r.n}</td><td>${r.w.length === 3 ? 'egal' : r.w.map(w => TOOLN[w]).join(', ')}</td><td>${r.person ? 'erlaubt' : 'verboten (2,5 m)'}</td><td>${r.sg ? 'ein' : 'stromlos'}</td><td>${{stopp: 'Stopp', schleich: 'Schleichfahrt', egal: 'Zustimmtaster'}[r.nah]}</td></tr>`
+  }).join('')
+  $('tFb').tBodies[0].innerHTML = Object.entries(REAK).map(([k, r]) => `<tr class="${k === C.lastFault ? 'hl' : ''}"><td>${r.n}</td><td>${r.t.includes(' – ') ? r.t.slice(r.t.indexOf(' – ') + 3) : r.t}</td></tr>`).join('')
+  $('schritt').textContent = C.zustand === 'aktiv' && C.step ? (C.step.x || {arcOn: 'Lichtbogen zünden', arcOff: 'Lichtbogen aus', open: 'Greifer auf', close: 'Greifer zu', check: 'Teil noch da?'}[C.step.t] || '') : ''
+  for (const b of document.querySelectorAll('#modi button,#tools button')) b.disabled = C.zustand !== 'bereit'
+}
+function drawLog() {
+  $('log').innerHTML = C.log.slice().reverse().map(l => `<span class="${l.f ? 'f' : ''}">${l.t}  ${l.x.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`).join('\n')
+}
+
+// ===================================================== Zeigen und Ziehen in der Zelle
+function welt(ev) {
+  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse())
+  return {x: p.x / 100, y: -p.y / 100}
+}
+const aufTisch = p => p.x > 0.45 && p.x < 1.2 && p.y > -0.65 && p.y < 0.65
+let drag = null
+svg.addEventListener('pointerdown', ev => {
+  const p = welt(ev)
+  if (Math.hypot(p.x - W.person.x, p.y - W.person.y) < 0.36) { drag = 'person'; svg.setPointerCapture(ev.pointerId); return }
+  if (C.modus === 'schweissen' && C.zustand === 'bereit' && aufTisch(p)) { drag = 'seam'; W.seam = [p]; W.welded = []; svg.setPointerCapture(ev.pointerId); return }
+  if (C.modus === 'kollaborativ' && C.zustand === 'bereit' && aufTisch(p)) { W.holdT = p; return }
+  if (C.modus === 'einrichten') { W.jogT = p; if (Math.hypot(p.x, p.y) > CFG.reich) return log('Tippziel außer Reichweite'); starten(jogTask(p), 'Tippen') }
+})
+svg.addEventListener('pointermove', ev => {
+  if (!drag) return
+  const p = welt(ev)
+  if (drag === 'person') { W.person = {x: Math.max(-3.1, Math.min(3.1, p.x)), y: Math.max(-2.6, Math.min(2.6, p.y))} }
+  if (drag === 'seam' && aufTisch(p) && dist(W.seam.at(-1), p) > 0.012) W.seam.push(p)
+})
+const ende = () => {
+  if (drag === 'seam') { W.seam = rdp(W.seam, 0.008); ctxKey = ''; render() }
+  drag = null
+}
+svg.addEventListener('pointerup', ende); svg.addEventListener('pointercancel', ende)
+
+function rdp(pts, eps) {
+  if (pts.length < 3) return pts
+  const a = pts[0], b = pts.at(-1), L = Math.hypot(b.x - a.x, b.y - a.y) || 1e-9
+  let i0 = 0, dm = 0
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = Math.abs((b.x - a.x) * (a.y - pts[i].y) - (a.x - pts[i].x) * (b.y - a.y)) / L
+    if (d > dm) { dm = d; i0 = i }
+  }
+  return dm > eps ? [...rdp(pts.slice(0, i0 + 1), eps).slice(0, -1), ...rdp(pts.slice(i0), eps)] : [a, b]
+}
+
+// ===================================================== Schleife
+let last = performance.now(), acc = 0
+function loop(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now
+  W.t += dt
+  tick(dt)
+  draw()
+  acc += dt
+  if (acc > 0.15) { acc = 0; render(); renderFaults() }
+  requestAnimationFrame(loop)
+}
+
+// Zustand über einen Seitenwechsel retten
+const hot = window.claude?.hot
+hot?.snapshot?.(() => ({modus: C.modus, werkzeug: C.werkzeug, person: W.person, seam: W.seam, zr: W.zr}))
+function start(s) {
+  if (s && s.modus) { C.modus = s.modus; C.werkzeug = s.werkzeug; W.person = s.person; W.seam = s.seam; W.zr = s.zr; $('zr').value = String(s.zr) }
+  else { C.werkzeug = 'brenner'; C.modus = 'schweissen' }
+  log('Dum-E gestartet (Simulation). Herzschlag aktiv.')
+  render(); renderFaults()
+  requestAnimationFrame(loop)
+}
+hot?.ready ? hot.ready(start) : start(hot?.data ?? null)
+}
+</script>
+</body>
+</html>

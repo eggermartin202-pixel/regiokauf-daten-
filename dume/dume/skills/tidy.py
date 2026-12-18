@@ -51,6 +51,7 @@ def aufraeum_task(
         yield Move(ziel.oben(ANHEBEN_MM), "normal", text=f"{d.klasse} wegbringen")
         yield Move(ziel, "kollaborativ", linear=True, text="Ablegen")
         yield GripOpen()
+        yield Notice(f"{d.klasse} abgelegt")
         yield Move(ziel.oben(ANHEBEN_MM), "kollaborativ", linear=True)
 
     yield Move(park, "normal", text="Parkposition")

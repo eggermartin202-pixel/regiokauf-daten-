@@ -59,8 +59,15 @@ def schweiss_task(punkte: list[Punkt], cfg: Config) -> Generator[Step, StepResul
     bahn = plane_naht(punkte, cfg)          # wirft VOR dem ersten Schritt
     hoch = cfg.schweissen["anfahrhoehe_mm"]
 
-    yield Photo("naht_vorher")
+    # 1. Scannen: Armkamera fährt die Naht ab, Bahn wird feinkorrigiert (Kamera sieht
+    #    nur jetzt etwas – während des Lichtbogens ist sie geblendet und abgedeckt).
     yield Move(bahn[0].oben(hoch), "normal", text="Anfahren")
+    for p in bahn[1:]:
+        yield Move(p.oben(hoch), "kollaborativ", linear=True, text="Scannen")
+    yield Photo("naht_vorher")
+    # TODO: hier Korrektur aus dem Tiefenbild der Armkamera auf `bahn` anwenden
+    # 2. Schweißen
+    yield Move(bahn[0].oben(hoch), "normal", text="Zum Nahtanfang")
     yield Move(bahn[0], "kollaborativ", linear=True, text="Ansetzen")
     yield ArcOn()
     for p in bahn[1:]:

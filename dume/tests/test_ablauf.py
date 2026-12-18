@@ -19,6 +19,14 @@ def schweiss_bereit(dume):
     dume.modus_setzen(Mode.SCHWEISSEN)
 
 
+def bis_lichtbogen(dume):
+    for _ in range(50):
+        dume.robot.heartbeat(); dume.tick()
+        if dume.lichtbogen:
+            return
+    raise AssertionError("Lichtbogen nie gezündet")
+
+
 def faults(dume):
     return [e.fault for e in dume.ereignisse if e.fault]
 
@@ -47,9 +55,7 @@ def test_person_kommt_waehrend_schweissen(sim, cfg):
     dume, welt = sim
     schweiss_bereit(dume)
     dume.starten(schweiss_task(NAHT, cfg), "Naht")
-    for _ in range(4):
-        dume.robot.heartbeat(); dume.tick()
-    assert dume.lichtbogen
+    bis_lichtbogen(dume)
     welt.lidar.person_m = 1.8
     dume.robot.heartbeat(); dume.tick()
     assert dume.zustand is Zustand.STOPP and not dume.lichtbogen and not welt.welder.taster_ein
@@ -71,9 +77,7 @@ def test_kamera_faellt_mitten_in_naht_aus_naht_wird_fertig(sim, cfg):
     dume, welt = sim
     schweiss_bereit(dume)
     dume.starten(schweiss_task(NAHT, cfg), "Naht")
-    for _ in range(4):
-        dume.robot.heartbeat(); dume.tick()
-    assert dume.lichtbogen
+    bis_lichtbogen(dume)
     welt.kamera.ausgefallen = True
     laufen(dume)
     texte = [e.text for e in dume.ereignisse]
@@ -94,8 +98,7 @@ def test_not_aus_und_reset(sim, cfg):
     dume, welt = sim
     schweiss_bereit(dume)
     dume.starten(schweiss_task(NAHT, cfg), "Naht")
-    for _ in range(4):
-        dume.robot.heartbeat(); dume.tick()
+    bis_lichtbogen(dume)
     dume.not_aus = True
     dume.robot.heartbeat(); dume.tick()
     assert dume.zustand is Zustand.NOTHALT and not welt.welder.schuetz_ein
@@ -201,3 +204,18 @@ def test_modus_wechsel_nur_wenn_bereit(sim, cfg):
     aufraeumen(dume, cfg)
     assert not dume.modus_setzen(Mode.SCHWEISSEN)
     assert not dume.werkzeug_wechseln("brenner")
+
+
+def test_einrichten_zustimmtaster_loslassen_ohne_quittieren(sim):
+    from dume.core.types import Move
+    dume, _ = sim
+    dume.modus_setzen(Mode.EINRICHTEN)
+    dume.zustimmtaster = True
+
+    def jog():
+        yield Move(Pose(500, 300, 300), "einrichten")
+        yield Move(Pose(500, -300, 300), "einrichten")
+    assert dume.starten(jog(), "Tippen")
+    dume.zustimmtaster = False
+    dume.robot.heartbeat(); dume.tick()
+    assert dume.zustand is Zustand.BEREIT

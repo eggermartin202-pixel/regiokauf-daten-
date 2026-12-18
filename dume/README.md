@@ -9,9 +9,12 @@ ein fertiger Cobot (Ziel: Fairino FR10) regelt die Bewegung selbst.
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q          # 33 Tests, ohne Hardware
+python -m pytest -q          # 34 Tests, ohne Hardware
 python -m dume --sim         # Weboberfläche: http://localhost:8000
 ```
+
+`sim/index.html` ist eine eigenständige Browser-Simulation (Draufsicht) mit derselben
+Modus-, Sicherheits- und Fallback-Logik – einfach im Browser öffnen.
 
 ## Sicherheit in Schichten
 

@@ -220,7 +220,12 @@ class DumE:
                     self.log("Lichtbogen aus (Sicherheit)")
                 self.robot.stop()
                 grund = "; ".join(d.gruende)
-                if RULES[self.modus].auto_wiederanlauf and ("Person" in grund):
+                if "Zustimmtaster" in grund:
+                    # Zustimmtaster losgelassen = gewollter Halt, kein Fehler
+                    self._abbrechen()
+                    self.zustand = Zustand.BEREIT
+                    self.log("Zustimmtaster losgelassen – Bewegung beendet")
+                elif RULES[self.modus].auto_wiederanlauf and ("Person" in grund):
                     self.zustand = Zustand.PAUSE
                     self.log(f"Pause: {grund}")
                 else:

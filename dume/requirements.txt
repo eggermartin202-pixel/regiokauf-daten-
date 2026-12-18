@@ -1,0 +1,10 @@
+# Kern (Sicherheitslogik, Skills, Sim) braucht nur Python ≥ 3.11 – keine Pakete.
+fastapi>=0.110
+uvicorn>=0.29
+pytest>=8          # Tests
+# Nur auf dem Pi:
+# gpiozero         # Schütz/Brennertaster/Rückmeldung
+# opencv-python    # Kalibrierung (ChArUco, calibrateHandEye)
+# pyrealsense2     # Tiefenkameras
+# rplidar-roboticia  # Lidar – oder Treiber des Herstellers
+# hailo-platform   # AI HAT+ 2 – über apt/Hailo-Paketquelle installieren

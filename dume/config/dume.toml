@@ -1,0 +1,51 @@
+# Dum-E – zentrale Konfiguration
+# Alle Grenzwerte an EINER Stelle. Änderungen hier wirken auf Sicherheitslogik,
+# Skills und Simulation gleichermaßen.
+
+[geschwindigkeit]          # mm/s am Werkzeugpunkt (TCP)
+normal       = 500
+kollaborativ = 250          # Mensch darf in der Zelle sein
+schleich     = 50           # Mensch direkt am Arm (z. B. beim Halten)
+einrichten   = 100          # Handbetrieb mit Zustimmtaster
+schweissen   = 8            # typische MAG-Schweißgeschwindigkeit (≈ 50 cm/min)
+
+[lidar]                    # Abstände in Metern vom Roboterfuß
+warnzone   = 2.0            # Person näher → langsamer
+schutzzone = 1.0            # Person näher → Stopp (bzw. Schleichfahrt im Kollaborativ-Modus)
+schweiss_sperrzone = 2.5    # beim Schweißen: Person näher → sofort Lichtbogen aus + Stopp
+
+[watchdog]
+intervall_s = 0.1           # Pi sendet Herzschlag
+timeout_s   = 0.5           # Robotersteuerung stoppt, wenn so lange nichts kommt
+
+[ki]
+min_konfidenz = 0.80        # darunter wird ein Gegenstand NICHT angefasst
+
+[greifen]
+max_versuche = 3            # 1 Versuch + 2 Wiederholungen aus anderem Winkel
+winkel_versatz_grad = 25    # Winkeländerung pro Wiederholung
+
+[schlauchpaket]
+achse6_grenze_grad = 180    # max. Gesamtdrehung des Brenners pro Naht
+
+[schweissen]
+anstellwinkel_grad = 45     # Kehlnaht
+stechwinkel_grad   = 12     # stechend geführt
+anfahrhoehe_mm     = 50
+stickout_mm        = 14     # Abstand Kontaktrohr–Werkstück
+
+# ---- Werkzeuge ---------------------------------------------------------
+# tcp = Werkzeugspitze relativ zum Flansch [x, y, z] in mm
+# masse_kg MUSS stimmen, sonst löst die Kollisionserkennung falsch aus.
+
+[werkzeug.brenner]
+art = "brenner"
+tcp = [0.0, 0.0, 420.0]
+masse_kg = 1.6              # Brenner + Halter; Schlauchpaket hängt am Balancer
+
+[werkzeug.greifer]
+art = "greifer"
+tcp = [0.0, 0.0, 180.0]
+masse_kg = 1.1
+hub_mm = 80
+selbsthemmend = true        # hält bei Stromausfall fest – PFLICHT

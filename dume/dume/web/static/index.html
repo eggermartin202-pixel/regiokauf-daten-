@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dum-E</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111,#eee);--acc:#ff4f00}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+h1{margin:0 0 12px;font-size:32px}
+section{margin:16px 0}
+button{min-height:44px;padding:0 14px;margin:4px 4px 0 0;font:inherit;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+button.an{background:var(--acc);border-color:var(--acc);color:#fff}
+#zustand{font-size:28px;font-weight:700}
+#log{font:13px/1.4 ui-monospace,monospace;max-height:40vh;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Dum-E</h1>
+<div id="zustand">…</div>
+<div id="sicher"></div>
+<div id="warte"></div>
+
+<section id="modi"></section>
+<section id="werkzeuge"></section>
+<section>
+  <button id="quit">Quittieren / Bestätigen</button>
+  <button id="naht">Beispielnaht schweißen</button>
+  <button id="aufr">Aufräumen</button>
+  <button id="halt">Hier halten (600/0/200)</button>
+</section>
+<section id="sim"></section>
+<div id="log"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id)
+const post = async (url, body) => {
+  const r = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json'}, body: body ? JSON.stringify(body) : undefined})
+  if (!r.ok) $('warte').textContent = 'Abgelehnt: ' + ((await r.json()).detail || r.status)
+  zeige(await (await fetch('/api/status')).json())
+}
+const knoepfe = (id, liste, f) => { $(id).innerHTML = liste.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join(''); $(id).onclick = e => e.target.dataset.k && f(e.target.dataset.k) }
+knoepfe('modi', [['park','Park'],['einrichten','Einrichten'],['schweissen','Schweißen'],['kollaborativ','Kollaborativ'],['aufraeumen','Aufräumen']], m => post('/api/modus/' + m))
+knoepfe('werkzeuge', [['brenner','Brenner'],['greifer','Greifer'],['kein','Kein Werkzeug']], w => post('/api/werkzeug/' + w))
+knoepfe('sim', [['not_aus','Not-Aus'],['strom','Strom'],['pi_absturz','Pi-Absturz'],['kamera','Kamera'],['lidar','Lidar'],['fehlgriff','Fehlgriff'],['teil_faellt','Teil fällt'],['kollision','Kollision'],['lichtbogen','Lichtbogen zündet nicht']], s => post('/api/sim/' + s))
+$('quit').onclick = () => post('/api/quittieren')
+$('naht').onclick = () => post('/api/schweissen', {punkte_mm: [[700,-100,0],[700,0,0],[700,100,0]]})
+$('aufr').onclick = () => post('/api/aufraeumen')
+$('halt').onclick = () => post('/api/halten', {x: 600, y: 0, z: 200})
+
+function zeige(s) {
+  $('zustand').textContent = `${s.zustand.toUpperCase()} · ${s.modus} · ${s.werkzeug}${s.aufgabe ? ' · ' + s.aufgabe : ''}`
+  const d = s.sicherheit
+  $('sicher').textContent = d ? `Sicherheit: ${d.stufe}, max ${d.max_speed} mm/s, Schütz ${d.schuetz ? 'EIN' : 'aus'}, Lichtbogen ${s.lichtbogen ? 'BRENNT' : 'aus'} ${d.gruende.join('; ')}` : ''
+  if (s.warte_text) $('warte').textContent = s.warte_text
+  for (const b of document.querySelectorAll('#modi button')) b.classList.toggle('an', b.dataset.k === s.modus)
+  for (const b of document.querySelectorAll('#werkzeuge button')) b.classList.toggle('an', b.dataset.k === s.werkzeug)
+  $('log').textContent = s.ereignisse.slice().reverse().map(e => new Date(e.zeit * 1000).toLocaleTimeString() + '  ' + e.text).join('\n')
+}
+setInterval(async () => zeige(await (await fetch('/api/status')).json()), 300)
+}
+</script>
+</body>
+</html>

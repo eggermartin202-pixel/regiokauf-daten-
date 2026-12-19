@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mini-Dum-E Automat</title>
-<meta name="claude:search" content="Interaktive Ansicht eines kleinen Münzautomaten mit Roboterarm in einem Plexiglasgehäuse. Man wirft virtuell einen Euro oder eine falsche Münze ein, eine Kamera mit KI prüft die Münze auf einer Kippschale oder einem Förderband, dann winkt und tanzt der Arm und gibt eine Kapsel mit Lutscher oder Schlüsselanhänger aus. Eine zweite Kamera sitzt am Arm. Darunter eine Stückliste mit Amazon-Links und die drei Prüfschritte der Münzerkennung. Wirkt wie ein bunter Spielautomat in Kobaltblau und Orange.">
+<meta name="claude:search" content="Drehbares 3D-Modell eines kleinen Münzautomaten mit schwarzem Roboterarm in einer Acryl-Vitrine auf blauem Sockel, auf einem Holztisch. Man wirft virtuell einen Euro oder eine falsche Münze ein, eine KI-Kamera prüft die Münze auf einer Kippschale oder einem Förderband, dann winkt und tanzt der Arm und gibt eine Kapsel aus. Daneben Live-Bilder beider Kameras, darunter die Prüfschritte und eine Stückliste mit Amazon-Links.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
@@ -59,15 +59,21 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>
+#view{position:relative;aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,light-dark(#ffffff,#26306a) 0%,light-dark(#dfe5fb,#0f1645) 70%);touch-action:pan-y}
+#c{display:block;width:100%;height:100%;cursor:grab}
+#c:active{cursor:grabbing}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-weight:800;pointer-events:none}
+.tip{position:absolute;left:14px;bottom:10px;margin:0;font-size:14px;color:var(--mut);pointer-events:none}
+</style>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
   <h1>Mini-Dum-E Automat</h1>
-  <p class="lead">Ein Euro rein, die KI-Kamera prüft ihn auf der Kippschale, Dum-E winkt, tanzt und gibt eine Kapsel aus. Die zweite Kamera sitzt am Arm. Probier es aus: Knöpfe rechts.</p>
+  <p class="lead">Ein Euro rein, die KI-Kamera prüft ihn im Sockel, Dum-E winkt, tanzt und gibt eine Kapsel aus. Echte Maße: Vitrine 30 × 30 × 40 cm. Zum Drehen ins Bild ziehen.</p>
 
   <div class="stage">
-    <svg id="m" viewBox="0 0 800 720" aria-label="Frontansicht des Automaten"></svg>
+    <div id="view"><canvas id="c" aria-label="3D-Ansicht des Automaten"></canvas><div id="load">3D wird geladen …</div><p class="tip">Ziehen = drehen</p></div>
     <aside>
       <div class="btns">
         <button class="main" id="bEuro">1 € einwerfen</button>
@@ -82,7 +88,7 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
         <button id="bBelt" aria-pressed="false">Förderband</button>
       </div>
       <div class="feed">
-        <h3>Münzkamera unter dem Einwurf · KI</h3>
+        <h3>Münzkamera im Sockel · KI</h3>
         <svg id="cam" viewBox="0 0 320 180"></svg>
         <ul class="checks" id="checks"></ul>
       </div>
@@ -116,12 +122,16 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
   <p class="hint">Preise aus der Amazon-Suche oder geschätzt (mit ~ markiert); vor dem Bestellen im Warenkorb prüfen. Nach dem Öffnen des Warenkorb-Links auf Amazon noch „In den Einkaufswagen“ tippen. Beim Arm prüfen, ob ein 12-V-Netzteil dabei ist.</p>
 </div></section>
 
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// ---------- Stückliste
+// ================================================= Stückliste
 const A = id => 'https://www.amazon.de/dp/' + id
 const BOM = [
   ['Arm', 'Waveshare RoArm-M2-S (Bus-Servos, 0,5 kg, Kamerahalter)', A('B0CMLNPH8V'), '1', '~230'],
@@ -150,171 +160,325 @@ const sum = BOM.reduce((s, r) => s + num(r[4]), 0)
 $('bom').tBodies[0].innerHTML = BOM.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${r[2] ? `<a href="${r[2]}">${esc(r[1])}</a>` : esc(r[1])}</td><td>${esc(r[3])}</td><td class="p">${esc(r[4])}</td></tr>`).join('') +
   `<tr class="sum"><td>Summe mit Kippschale</td><td></td><td></td><td class="p">≈ ${sum}</td></tr>`
 
-// ---------- Automat zeichnen
-const svg = $('m')
-const BASE = {x: 430, y: 502}, L1 = 150, L2 = 135
-svg.innerHTML = `
-<defs>
-  <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".5" stop-color="#cfe0ff" stop-opacity=".12"/><stop offset="1" stop-color="#ffffff" stop-opacity=".35"/></linearGradient>
-  <linearGradient id="cab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4fe0"/><stop offset="1" stop-color="#16308f"/></linearGradient>
-  <linearGradient id="arm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3f52"/><stop offset="1" stop-color="#181b26"/></linearGradient>
-</defs>
-<ellipse cx="400" cy="702" rx="360" ry="14" fill="#000" opacity=".12"/>
-<!-- Kopf mit Display -->
-<rect x="50" y="20" width="700" height="78" rx="22" fill="url(#cab)"/>
-<rect x="250" y="34" width="300" height="50" rx="10" fill="#0a0f2e"/>
-<text id="disp" x="400" y="66" text-anchor="middle" fill="#ffd23f" font-family="Fredoka,sans-serif" font-size="22">1 € einwerfen!</text>
-<text x="80" y="66" fill="#fff" font-family="Fredoka,sans-serif" font-size="24">Mini-Dum-E</text>
-<g id="leds"></g>
-<!-- Innenraum -->
-<rect x="60" y="98" width="680" height="412" fill="light-dark(#eef3ff,#121a48)"/>
-<rect x="60" y="490" width="680" height="20" fill="light-dark(#c9d2f2,#1b2563)"/>
-<!-- Magazin -->
-<rect x="606" y="150" width="58" height="330" rx="10" fill="#ffffff" opacity=".35" stroke="#9fb0ea"/>
-<g id="mag"></g>
-<text x="600" y="142" font-size="13" fill="var(--mut)">Magazin</text>
-<!-- Auswurfloch links -->
-<rect x="214" y="488" width="80" height="22" fill="#0a0f2e"/>
-<text x="206" y="478" font-size="13" fill="var(--mut)">zur Ausgabe</text>
-<!-- Arm -->
-<g id="armg"></g>
-<!-- Glas -->
-<rect x="60" y="98" width="680" height="412" fill="url(#gl)" stroke="#9fb0ea" stroke-width="3"/>
-<path d="M90 120 L150 120 L90 260 Z" fill="#fff" opacity=".25"/>
-<!-- Sockel -->
-<rect x="50" y="510" width="700" height="182" rx="18" fill="url(#cab)"/>
-<!-- Sichtfenster Technik -->
-<rect x="330" y="540" width="380" height="120" rx="12" fill="#0a0f2e" opacity=".88"/>
-<text x="342" y="560" font-size="12" fill="#aab3e0">Blick ins Innere</text>
-<!-- Münzschlitz oben auf dem Sockel -->
-<rect x="652" y="512" width="44" height="8" rx="3" fill="#0a0f2e"/>
-<rect x="640" y="520" width="68" height="16" rx="6" fill="#ffd23f"/>
-<text x="674" y="532" text-anchor="middle" font-size="11" font-weight="800" fill="#0e1640">1 €</text>
-<!-- Münzkamera -->
-<rect x="500" y="568" width="34" height="16" rx="4" fill="#3a3f66"/><circle cx="517" cy="584" r="9" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/>
-<path d="M517 590 L492 628 L542 628 Z" fill="#ffd23f" opacity=".35"/>
-<!-- Kippschale oder Förderband -->
-<g id="belt"></g>
-<!-- Kasse -->
-<rect x="346" y="612" width="46" height="40" rx="5" fill="#4a5277"/><text x="369" y="636" text-anchor="middle" font-size="11" fill="#fff">Kasse</text>
-<!-- Rückgabe -->
-<rect x="680" y="644" width="52" height="36" rx="8" fill="#0a0f2e" stroke="#ffd23f" stroke-width="2"/>
-<text x="706" y="700" text-anchor="middle" font-size="12" fill="var(--mut)">Rückgabe</text>
-<!-- Ausgabe vorne links -->
-<rect x="110" y="590" width="170" height="80" rx="14" fill="#0a0f2e"/>
-<rect id="flap" x="118" y="598" width="154" height="20" rx="6" fill="#3a6cff"/>
-<text x="195" y="700" text-anchor="middle" font-size="12" fill="var(--mut)">Ausgabe</text>
-<g id="items"></g>`
 
-function ik(tx, ty) {
-  const dx = tx - BASE.x, dy = ty - BASE.y
-  const d = Math.min(Math.hypot(dx, dy), L1 + L2 - 1)
-  const a = Math.atan2(dy, dx)
-  const c = Math.max(-1, Math.min(1, (d * d + L1 * L1 - L2 * L2) / (2 * L1 * d)))
-  // beide Ellbogen-Lösungen; die höher liegende nehmen (Ellbogen oben)
-  const s1 = a - Math.acos(c), s2 = a + Math.acos(c)
-  const s = Math.sin(s1) < Math.sin(s2) ? s1 : s2
-  const ex = BASE.x + L1 * Math.cos(s), ey = BASE.y + L1 * Math.sin(s)
-  const k = d / Math.hypot(dx, dy || 1e-9)
-  return {ex, ey, tx: BASE.x + dx * Math.min(1, k), ty: BASE.y + dy * Math.min(1, k)}
-}
-
-// ---------- Zustand
+// ================================================= Zustand
+const COLORS = ['#ff6a1a', '#ffd23f', '#3a6cff', '#4fe08a', '#ff4fa3']
+const MAGMAX = 5
 const S = {
-  tgt: {x: 430, y: 300}, wrist: 90, grip: 1, mag: 6, miss: false, carry: false, mech: 'tray', tilt: 0,
-  coin: null, prize: null, phase: 'idle', checks: [], camCoin: null, topSeen: false, beltOff: 0, leds: 0
+  P: {x: 0, y: 0.2, z: 0.1}, pitch: -0.35, grip: 1,
+  mag: MAGMAX, miss: false, carry: null, mech: 'tray', tilt: 0, flap: 0,
+  coin: null, prize: null, checks: [], camCoin: null, topSeen: false, beltOff: 0, leds: 0, disp: '1 € einwerfen!'
 }
-const COLORS = ['#ff6a1a', '#ffd23f', '#3a6cff', '#4fe08a', '#ff4fa3', '#9a6bff']
 
-function draw() {
-  const {ex, ey, tx, ty} = ik(S.tgt.x, S.tgt.y)
-  const w = S.wrist * Math.PI / 180, gx = tx + 26 * Math.cos(w), gy = ty + 26 * Math.sin(w)
-  const o = S.grip ? 13 : 7, px = -Math.sin(w), py = Math.cos(w)
-  // Kamera am Handgelenk: seitlich versetzt, schaut in Greifrichtung
-  const cx = tx + px * 16, cy = ty + py * 16, cw = S.wrist
-  const cone = S.topSeen ? .35 : .14
-  $('armg').innerHTML = `
-    <rect x="${BASE.x - 46}" y="${BASE.y - 12}" width="92" height="18" rx="6" fill="#141722"/>
-    <circle cx="${BASE.x}" cy="${BASE.y - 12}" r="24" fill="#141722"/><circle cx="${BASE.x}" cy="${BASE.y - 12}" r="9" fill="#ff6a1a"/>
-    <line x1="${BASE.x}" y1="${BASE.y - 12}" x2="${ex}" y2="${ey}" stroke="url(#arm)" stroke-width="18" stroke-linecap="round"/>
-    <line x1="${BASE.x}" y1="${BASE.y - 12}" x2="${ex}" y2="${ey}" stroke="#ff6a1a" stroke-width="2" stroke-dasharray="1 14" stroke-linecap="round" opacity=".8"/>
-    <line x1="${ex}" y1="${ey}" x2="${tx}" y2="${ty}" stroke="url(#arm)" stroke-width="14" stroke-linecap="round"/>
-    <circle cx="${ex}" cy="${ey}" r="13" fill="#141722"/><circle cx="${ex}" cy="${ey}" r="6" fill="#ff6a1a"/>
-    <circle cx="${tx}" cy="${ty}" r="10" fill="#141722"/><circle cx="${tx}" cy="${ty}" r="4" fill="#ff6a1a"/>
-    <line x1="${tx}" y1="${ty}" x2="${gx}" y2="${gy}" stroke="#141722" stroke-width="9" stroke-linecap="round"/>
-    <line x1="${gx + px * o}" y1="${gy + py * o}" x2="${gx + px * o + 16 * Math.cos(w)}" y2="${gy + py * o + 16 * Math.sin(w)}" stroke="#141722" stroke-width="6" stroke-linecap="round"/>
-    <line x1="${gx - px * o}" y1="${gy - py * o}" x2="${gx - px * o + 16 * Math.cos(w)}" y2="${gy - py * o + 16 * Math.sin(w)}" stroke="#141722" stroke-width="6" stroke-linecap="round"/>
-    <path d="M${cx} ${cy} L${cx + 70 * Math.cos(w) + 22 * px} ${cy + 70 * Math.sin(w) + 22 * py} L${cx + 70 * Math.cos(w) - 22 * px} ${cy + 70 * Math.sin(w) - 22 * py} Z" fill="#3a6cff" opacity="${cone}"/>
-    <g transform="translate(${cx} ${cy}) rotate(${cw})"><rect x="-8" y="-6" width="16" height="12" rx="2" fill="#0a0f2e" stroke="#3a6cff"/><circle cx="6" cy="0" r="3" fill="#3a6cff"/></g>
-    ${S.carry ? cap(gx + 18 * Math.cos(w), gy + 18 * Math.sin(w), S.carry) : ''}`
-  // Magazin
-  $('mag').innerHTML = Array.from({length: S.mag}, (_, i) => cap(635, 456 - i * 52, COLORS[i % 6])).join('')
-  // Münze und Preis
-  let it = ''
-  if (S.coin) it += coin(S.coin.x, S.coin.y, S.coin.fake)
-  if (S.prize) it += cap(S.prize.x, S.prize.y, S.prize.c)
-  $('items').innerHTML = it
-  // Kippschale oder Förderband
-  if (S.mech === 'belt') {
-    $('belt').innerHTML = `<rect x="400" y="628" width="290" height="12" rx="6" fill="#2c3158"/>
-      <circle cx="406" cy="634" r="8" fill="#555c8a"/><circle cx="684" cy="634" r="8" fill="#555c8a"/>` +
-      Array.from({length: 15}, (_, i) => {
-        const x = 400 + ((i * 20 + S.beltOff) % 290 + 290) % 290
-        return `<rect x="${x}" y="629" width="3" height="10" fill="#6a72a8"/>`
-      }).join('')
-  } else {
-    $('belt').innerHTML = `
-      <path d="M668 530 L560 608" stroke="#555c8a" stroke-width="4" stroke-linecap="round"/>
-      <rect x="505" y="628" width="24" height="16" rx="3" fill="#3a3f66"/>
-      <g transform="rotate(${S.tilt} 517 624)">
-        <rect x="477" y="620" width="80" height="6" rx="3" fill="#aab3e0"/>
-        <rect x="477" y="610" width="4" height="12" fill="#aab3e0"/><rect x="553" y="610" width="4" height="12" fill="#aab3e0"/>
-      </g>
-      <circle cx="517" cy="624" r="3" fill="#ff6a1a"/>
-      <text x="530" y="656" font-size="11" fill="#aab3e0">Kippschale (Servo)</text>`
+// ================================================= 3D
+const ok3d = typeof THREE !== 'undefined' && THREE.OrbitControls
+const view = $('view'), canvas = $('c')
+let render3d = () => {}
+if (!ok3d) $('load').textContent = '3D konnte nicht geladen werden (Internet?).'
+else {
+  $('load').remove()
+  const R = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true})
+  R.setPixelRatio(Math.min(devicePixelRatio, 2))
+  R.outputEncoding = THREE.sRGBEncoding
+  R.toneMapping = THREE.ACESFilmicToneMapping
+  R.toneMappingExposure = 0.95
+  R.shadowMap.enabled = true
+  R.shadowMap.type = THREE.PCFSoftShadowMap
+  const scene = new THREE.Scene()
+  if (THREE.RoomEnvironment) {
+    const pm = new THREE.PMREMGenerator(R)
+    scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture
   }
-  // LEDs
-  $('leds').innerHTML = Array.from({length: 12}, (_, i) => {
-    const on = S.leds && (Math.floor(S.leds) + i) % 3 === 0
-    return `<circle cx="${80 + i * 58}" cy="92" r="5" fill="${on ? COLORS[i % 6] : '#3048b8'}"/>`
-  }).join('')
-  $('flap').setAttribute('y', S.prize && S.prize.out ? 640 : 598)
-}
-function cap(x, y, c) {
-  return `<g transform="translate(${x} ${y})"><circle r="23" fill="#fff" stroke="#0e1640" stroke-width="2"/><path d="M-23 0 A23 23 0 0 0 23 0 Z" fill="${c}"/><circle cx="-8" cy="-9" r="5" fill="#fff" opacity=".8"/></g>`
-}
-function coin(x, y, fake) {
-  return fake
-    ? `<g transform="translate(${x} ${y})"><ellipse rx="13" ry="5" fill="#b8bcc8" stroke="#6b7080"/><ellipse rx="4" ry="1.6" fill="#0a0f2e"/></g>`
-    : `<g transform="translate(${x} ${y})"><ellipse rx="12" ry="5" fill="#d9dde6" stroke="#8a8f9c"/><ellipse rx="7.5" ry="3" fill="#e5b93a"/></g>`
+  const cam = new THREE.PerspectiveCamera(32, 1, 0.01, 20)
+  cam.position.set(0.78, 0.46, 1.02)
+  const ctl = new THREE.OrbitControls(cam, canvas)
+  ctl.target.set(0, 0.12, 0)
+  Object.assign(ctl, {enableDamping: true, enablePan: false, enableZoom: false, minPolarAngle: 0.35, maxPolarAngle: 1.48})
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7560, 0.3))
+  const sun = new THREE.DirectionalLight(0xfff1de, 2.0)
+  sun.position.set(0.7, 1.4, 0.9)
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, {left: -0.6, right: 0.6, top: 0.6, bottom: -0.6, near: 0.1, far: 4})
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.01
+  scene.add(sun)
+  const fill = new THREE.DirectionalLight(0xcfdcff, 0.6)
+  fill.position.set(-1, 0.6, 0.4)
+  scene.add(fill)
+
+  // ---------- Materialien
+  const lin = m => { m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); return m }
+  const M = (o) => lin(new THREE.MeshStandardMaterial(o))
+  const mCob = M({color: 0x1f3fbf, roughness: 0.32, metalness: 0.15})
+  const mDark = M({color: 0x14161d, roughness: 0.55, metalness: 0.3})
+  const mArm = M({color: 0x1a1c23, roughness: 0.38, metalness: 0.55})
+  const mCarbon = M({color: 0x0d0e12, roughness: 0.25, metalness: 0.4})
+  const mOr = M({color: 0xff6a1a, roughness: 0.4, metalness: 0.1})
+  const mAlu = M({color: 0xc8ccd4, roughness: 0.28, metalness: 0.9})
+  const mBlue = M({color: 0x3a6cff, roughness: 0.3, metalness: 0.2})
+  const mPcb = M({color: 0x1d6b3a, roughness: 0.6})
+  const mGold = M({color: 0xd9a92a, roughness: 0.3, metalness: 1})
+  const mSilver = M({color: 0xd4d7de, roughness: 0.25, metalness: 1})
+  const mGlass = new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.12, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false})
+  const mLens = lin(new THREE.MeshPhysicalMaterial({color: 0x2a4fff, roughness: 0.05, metalness: 0.3, clearcoat: 1}))
+
+  // Holzmaserung für den Markttisch
+  const wood = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512
+    const g = c.getContext('2d')
+    g.fillStyle = '#a8784a'; g.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 160; i++) {
+      const y = Math.random() * 512, w = 1 + Math.random() * 3
+      g.strokeStyle = `rgba(${90 + Math.random() * 40},${55 + Math.random() * 25},${30},${0.15 + Math.random() * 0.25})`
+      g.lineWidth = w; g.beginPath(); g.moveTo(0, y)
+      for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x / 70 + i) * 4)
+      g.stroke()
+    }
+    for (let i = 1; i < 4; i++) { g.fillStyle = 'rgba(60,35,18,.5)'; g.fillRect(0, i * 128 - 1, 512, 2) }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1.4)
+    return t
+  })()
+  const mWood = M({map: wood, roughness: 0.75})
+
+  const add = (mesh, x, y, z, parent = scene) => { mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh }
+  const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m)
+  const cyl = (rt, rb, h, m, seg = 32, open = false) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg, 1, open), m)
+  function rbox(w, h, d, r, m) {
+    const s = new THREE.Shape(), x = -w / 2 + r, y = -h / 2 + r, W = w - 2 * r, H = h - 2 * r
+    s.moveTo(x, y - r); s.lineTo(x + W, y - r); s.absarc(x + W, y, r, -Math.PI / 2, 0)
+    s.lineTo(x + W + r, y + H); s.absarc(x + W, y + H, r, 0, Math.PI / 2)
+    s.lineTo(x, y + H + r); s.absarc(x, y + H, r, Math.PI / 2, Math.PI)
+    s.lineTo(x - r, y); s.absarc(x, y, r, Math.PI, 1.5 * Math.PI)
+    const b = Math.min(r, d / 4) * 0.6
+    const g = new THREE.ExtrudeGeometry(s, {depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b * 0.5, bevelSegments: 3, curveSegments: 8})
+    g.translate(0, 0, -(d - 2 * b) / 2)
+    return new THREE.Mesh(g, m)
+  }
+
+  // ---------- Tisch
+  add(box(1.7, 0.04, 1.1, mWood), 0, -0.16, 0.05)
+  // ---------- Sockel (y = 0 ist Oberkante)
+  add(rbox(0.40, 0.14, 0.22, 0.012, mCob), 0, -0.07, -0.06)
+  add(rbox(0.21, 0.14, 0.12, 0.01, mCob), -0.095, -0.07, 0.11)
+  add(box(0.19, 0.015, 0.12, mCob), 0.105, -0.0075, 0.11)
+  add(box(0.19, 0.015, 0.12, mCob), 0.105, -0.1325, 0.11)
+  add(box(0.012, 0.14, 0.12, mCob), 0.194, -0.07, 0.11)
+  add(box(0.18, 0.11, 0.004, mDark), 0.105, -0.07, 0.052)
+  const win = add(box(0.19, 0.125, 0.003, mGlass), 0.105, -0.07, 0.17); win.castShadow = false
+  // Ausgabe vorne links mit Klappe
+  add(box(0.12, 0.06, 0.006, mDark), -0.10, -0.08, 0.171)
+  const flapG = new THREE.Group(); flapG.position.set(-0.10, -0.052, 0.176); scene.add(flapG)
+  add(box(0.112, 0.052, 0.004, mBlue), 0, -0.026, 0, flapG)
+  add(cyl(0.003, 0.003, 0.11, mAlu, 12), -0.10, -0.052, 0.177).rotation.z = Math.PI / 2
+  // Münzschlitz
+  add(box(0.04, 0.004, 0.055, M({color: 0xffd23f, roughness: 0.4})), 0.17, 0.002, 0.11)
+  add(box(0.005, 0.005, 0.032, mDark), 0.17, 0.003, 0.11)
+  // Rückgabe-Schale vorne rechts
+  add(box(0.05, 0.006, 0.035, mDark), 0.165, -0.125, 0.19)
+  add(box(0.05, 0.02, 0.004, M({color: 0xffd23f, roughness: 0.4})), 0.165, -0.115, 0.207)
+  // Münzkamera mit LED-Ring
+  add(box(0.03, 0.004, 0.03, mPcb), 0.10, -0.02, 0.11)
+  add(cyl(0.006, 0.007, 0.012, mDark, 20), 0.10, -0.028, 0.11)
+  const ring = add(new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0018, 8, 24), M({color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9})), 0.10, -0.024, 0.11)
+  ring.rotation.x = Math.PI / 2
+  const camLight = new THREE.PointLight(0xffffff, 0.15, 0.12); camLight.position.set(0.10, -0.03, 0.11); scene.add(camLight)
+  // Kasse
+  add(box(0.05, 0.04, 0.06, M({color: 0x4a4f5e, roughness: 0.4, metalness: 0.6})), 0.04, -0.105, 0.11)
+  add(box(0.03, 0.002, 0.006, mDark), 0.04, -0.084, 0.11)
+  // Rampe vom Schlitz
+  const ramp = add(box(0.07, 0.003, 0.03, mAlu), 0.15, -0.045, 0.11); ramp.rotation.z = 0.85
+  // Kippschale
+  const trayG = new THREE.Group(); trayG.position.set(0.10, -0.085, 0.11); scene.add(trayG)
+  add(box(0.06, 0.003, 0.04, mAlu), 0, 0, 0, trayG)
+  add(box(0.06, 0.008, 0.003, mAlu), 0, 0.004, 0.0185, trayG)
+  add(box(0.06, 0.008, 0.003, mAlu), 0, 0.004, -0.0185, trayG)
+  const servo = add(box(0.024, 0.022, 0.012, mBlue), 0.10, -0.1, 0.095)
+  // Förderband
+  const beltTex = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 16
+    const g = c.getContext('2d'); g.fillStyle = '#202330'; g.fillRect(0, 0, 128, 16)
+    g.fillStyle = '#3a3f52'; for (let i = 0; i < 128; i += 16) g.fillRect(i, 0, 4, 16)
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1); return t
+  })()
+  const beltG = new THREE.Group(); scene.add(beltG)
+  add(box(0.17, 0.006, 0.035, M({map: beltTex, roughness: 0.8})), 0.105, -0.084, 0.11, beltG)
+  for (const x of [0.02, 0.19]) add(cyl(0.007, 0.007, 0.038, mAlu, 16), x, -0.084, 0.11, beltG).rotation.x = Math.PI / 2
+
+  // ---------- Vitrine
+  add(box(0.31, 0.012, 0.31, mDark), 0, 0.006, 0)
+  const V = 0.30, VH = 0.40
+  const glass = new THREE.Group(); scene.add(glass)
+  for (const [w, h, d, x, y, z] of [[V, VH, 0.003, 0, 0.012 + VH / 2, V / 2], [V, VH, 0.003, 0, 0.012 + VH / 2, -V / 2], [0.003, VH, V, V / 2, 0.012 + VH / 2, 0], [0.003, VH, V, -V / 2, 0.012 + VH / 2, 0], [V, 0.003, V, 0, 0.012 + VH, 0]]) {
+    const p = box(w, h, d, mGlass); p.position.set(x, y, z); p.renderOrder = 2; glass.add(p)
+  }
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(V, VH, V)), new THREE.LineBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.55}))
+  edges.position.set(0, 0.012 + VH / 2, 0); scene.add(edges)
+  // Anzeige oben
+  add(rbox(0.30, 0.06, 0.03, 0.01, mCob), 0, 0.445, 0.135)
+  const dispC = document.createElement('canvas'); dispC.width = 512; dispC.height = 96
+  const dispT = new THREE.CanvasTexture(dispC); dispT.encoding = THREE.sRGBEncoding
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.045), new THREE.MeshBasicMaterial({map: dispT, toneMapped: false}))
+  screen.position.set(0, 0.445, 0.1525); scene.add(screen)
+  let lastDisp = ''
+  const drawDisp = () => {
+    if (S.disp === lastDisp) return
+    lastDisp = S.disp
+    const g = dispC.getContext('2d')
+    g.fillStyle = '#0a0f2e'; g.fillRect(0, 0, 512, 96)
+    g.fillStyle = '#ffd23f'; g.font = '700 46px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.fillText(S.disp, 256, 50)
+    dispT.needsUpdate = true
+  }
+  // LED-Leiste vorne am Boden
+  const leds = []
+  for (let i = 0; i < 14; i++) {
+    const m = M({color: 0x222a55, emissive: 0x000000, roughness: 0.4})
+    leds.push(add(new THREE.Mesh(new THREE.SphereGeometry(0.004, 10, 8), m), -0.13 + i * 0.02, 0.016, 0.14))
+  }
+  // Magazin
+  const tube = add(cyl(0.03, 0.03, 0.30, mGlass, 32, true), 0.09, 0.162, -0.08); tube.castShadow = false; tube.renderOrder = 1
+  const tubeEdge = add(new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0015, 8, 32), mAlu), 0.09, 0.312, -0.08); tubeEdge.rotation.x = Math.PI / 2
+  // Ausgabe-Trichter
+  add(cyl(0.042, 0.026, 0.03, mDark, 32, true), -0.09, 0.027, 0.07)
+
+  // Kapsel
+  const capsule = (col) => {
+    const g = new THREE.Group()
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.025, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({color: 0xffffff, transparent: true, opacity: 0.55, roughness: 0.1, clearcoat: 1}))
+    const bot = new THREE.Mesh(new THREE.SphereGeometry(0.025, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M({color: col, roughness: 0.35}))
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.011, 16, 10), M({color: 0xffffff, roughness: 0.6}))
+    inner.position.y = 0.004
+    for (const m of [top, bot, inner]) { m.castShadow = true; g.add(m) }
+    scene.add(g); return g
+  }
+  const magCaps = Array.from({length: MAGMAX}, (_, i) => capsule(COLORS[i]))
+  const carryCap = capsule('#ffffff'); carryCap.visible = false
+  const prizeCap = capsule('#ffffff'); prizeCap.visible = false
+  const tint = (g, col) => g.children[1].material.color.set(col).convertSRGBToLinear()
+
+  // Münze
+  const coinG = new THREE.Group(); scene.add(coinG); coinG.visible = false
+  const coinRing = add(cyl(0.0116, 0.0116, 0.0023, mSilver, 40), 0, 0, 0, coinG)
+  const coinCore = add(cyl(0.0082, 0.0082, 0.0025, mGold, 40), 0, 0, 0, coinG)
+  const washerHole = add(cyl(0.004, 0.004, 0.0027, mDark, 20), 0, 0, 0, coinG)
+
+  // ---------- Arm (Bauart RoArm-M2-S)
+  const L1 = 0.16, L2 = 0.15, LG = 0.06
+  const base = new THREE.Group(); base.position.set(0, 0.012, -0.02); scene.add(base)
+  add(cyl(0.05, 0.055, 0.018, mArm, 40), 0, 0.009, 0, base)
+  const yaw = new THREE.Group(); yaw.position.y = 0.018; base.add(yaw)
+  add(cyl(0.042, 0.044, 0.035, mArm, 40), 0, 0.0175, 0, yaw)
+  add(new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.002, 8, 40), mOr), 0, 0.034, 0, yaw).rotation.x = Math.PI / 2
+  const SH = 0.047
+  for (const z of [-0.024, 0.024]) add(box(0.03, 0.04, 0.006, mArm), 0, SH - 0.008, z, yaw)
+  const joint = (parent) => {
+    add(cyl(0.02, 0.02, 0.05, mArm, 28), 0, 0, 0, parent).rotation.x = Math.PI / 2
+    for (const z of [-0.0255, 0.0255]) add(cyl(0.012, 0.012, 0.002, mOr, 24), 0, 0, z, parent).rotation.x = Math.PI / 2
+  }
+  const sh = new THREE.Group(); sh.position.y = SH; yaw.add(sh); joint(sh)
+  for (const z of [-0.012, 0.012]) add(cyl(0.007, 0.007, L1, mCarbon, 16), L1 / 2, 0, z, sh).rotation.z = Math.PI / 2
+  const el = new THREE.Group(); el.position.x = L1; sh.add(el); joint(el)
+  add(cyl(0.008, 0.008, L2, mCarbon, 16), L2 / 2, 0, 0, el).rotation.z = Math.PI / 2
+  const wr = new THREE.Group(); wr.position.x = L2; el.add(wr)
+  add(box(0.03, 0.028, 0.036, mArm), 0.005, 0, 0, wr)
+  add(box(0.02, 0.012, 0.05, mArm), 0.028, 0, 0, wr)
+  const fA = add(box(0.036, 0.006, 0.008, mArm), 0.05, 0, 0.03, wr)
+  const fB = add(box(0.036, 0.006, 0.008, mArm), 0.05, 0, -0.03, wr)
+  for (const f of [fA, fB]) add(box(0.012, 0.007, 0.003, mOr), 0.012, 0, 0, f)
+  // Armkamera
+  add(box(0.024, 0.008, 0.024, mPcb), 0.01, 0.02, 0, wr)
+  add(cyl(0.005, 0.005, 0.01, mLens, 16), 0.024, 0.02, 0, wr).rotation.z = Math.PI / 2
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 24, 1, true), new THREE.MeshBasicMaterial({color: 0x3a6cff, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide}))
+  cone.rotation.z = Math.PI / 2; cone.position.set(0.074, 0.02, 0); wr.add(cone)
+
+  const SHW = new THREE.Vector3()
+  function solve() {
+    base.updateMatrixWorld(); sh.getWorldPosition(SHW)
+    const P = S.P, dx = P.x - SHW.x, dz = P.z - SHW.z, rt = Math.hypot(dx, dz) || 1e-6
+    yaw.rotation.y = Math.atan2(-dz, dx)
+    let rw = rt - LG * Math.cos(S.pitch), wy = P.y - SHW.y - LG * Math.sin(S.pitch)
+    let d = Math.hypot(rw, wy)
+    const dm = Math.min(Math.max(d, Math.abs(L1 - L2) + 1e-3), L1 + L2 - 1e-3)
+    rw *= dm / d; wy *= dm / d; d = dm
+    const a1 = Math.atan2(wy, rw) + Math.acos((d * d + L1 * L1 - L2 * L2) / (2 * L1 * d))
+    const a2 = -(Math.PI - Math.acos((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2)))
+    sh.rotation.z = a1; el.rotation.z = a2; wr.rotation.z = S.pitch - a1 - a2
+    const o = S.grip ? 0.03 : 0.027
+    fA.position.z = o; fB.position.z = -o
+    cone.material.opacity = S.topSeen ? 0.3 : 0.1
+  }
+  const gripWorld = new THREE.Vector3()
+
+  // ---------- Bild für Bild
+  let t0 = performance.now()
+  render3d = (now) => {
+    const t = (now - t0) / 1000
+    solve()
+    // Magazin
+    magCaps.forEach((c, i) => { c.visible = i < S.mag; c.position.set(0.09, 0.037 + i * 0.052, -0.08) })
+    // getragene Kapsel
+    carryCap.visible = !!S.carry
+    if (S.carry) { wr.localToWorld(gripWorld.set(0.05, 0, 0)); carryCap.position.copy(gripWorld); tint(carryCap, S.carry) }
+    prizeCap.visible = !!S.prize
+    if (S.prize) { prizeCap.position.set(S.prize.x, S.prize.y, S.prize.z); tint(prizeCap, S.prize.c) }
+    // Münze
+    coinG.visible = !!S.coin
+    if (S.coin) {
+      coinG.position.set(S.coin.x, S.coin.y, S.coin.z)
+      coinG.rotation.set(0, 0, S.coin.rz || 0)
+      coinCore.visible = !S.coin.fake; washerHole.visible = !!S.coin.fake
+      coinRing.scale.setScalar(S.coin.fake ? 1.07 : 1)
+    }
+    trayG.rotation.z = S.tilt
+    const tray = S.mech === 'tray'
+    trayG.visible = servo.visible = ramp.visible = tray; beltG.visible = !tray
+    beltTex.offset.x = S.beltOff * 0.02
+    flapG.rotation.x = -S.flap
+    leds.forEach((l, i) => {
+      const on = S.leds && (Math.floor(S.leds) + i) % 3 === 0
+      l.material.emissive.set(on ? COLORS[i % 5] : '#000000').convertSRGBToLinear()
+      l.material.emissiveIntensity = on ? 2.2 : 0
+    })
+    ring.material.emissiveIntensity = S.camCoin ? 2 : 0.6
+    drawDisp()
+    ctl.update()
+    R.render(scene, cam)
+  }
+  const ro = new ResizeObserver(() => {
+    const w = view.clientWidth, h = view.clientHeight
+    R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix()
+  })
+  ro.observe(view)
 }
 
-// Kamerabilder
+// ================================================= Kamerabilder (2D)
 function drawCam() {
   let c = `<rect width="320" height="180" fill="#1d2240"/>` +
     Array.from({length: 9}, (_, i) => `<rect x="${i * 40 - (S.beltOff % 40)}" y="0" width="2" height="180" fill="#2a3058"/>`).join('')
   const k = S.camCoin
   if (k) {
     c += k.fake
-      ? `<circle cx="${k.x}" cy="90" r="50" fill="#b9bdc8"/><circle cx="${k.x}" cy="90" r="17" fill="#1d2240"/>`
-      : `<circle cx="${k.x}" cy="90" r="46" fill="#d9dde6"/><circle cx="${k.x}" cy="90" r="30" fill="#e5b93a"/><text x="${k.x}" y="101" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="30" fill="#8a6a10">1</text>`
+      ? `<circle cx="160" cy="90" r="50" fill="#b9bdc8"/><circle cx="160" cy="90" r="17" fill="#1d2240"/>`
+      : `<circle cx="160" cy="90" r="46" fill="#d9dde6"/><circle cx="160" cy="90" r="30" fill="#e5b93a"/><text x="160" y="101" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="30" fill="#8a6a10">1</text>`
     if (k.box) {
       const col = k.fake ? '#ff6a7a' : '#4fe08a'
-      c += `<rect x="${k.x - 56}" y="34" width="112" height="112" fill="none" stroke="${col}" stroke-width="3"/>
-            <rect x="${k.x - 56}" y="14" width="${k.fake ? 150 : 108}" height="20" fill="${col}"/>
-            <text x="${k.x - 50}" y="29" font-size="14" font-weight="800" fill="#0a0f2e">${k.fake ? 'Unterlegscheibe 91 %' : '1 € · 98 %'}</text>`
+      c += `<rect x="104" y="34" width="112" height="112" fill="none" stroke="${col}" stroke-width="3"/>
+            <rect x="104" y="14" width="${k.fake ? 150 : 108}" height="20" fill="${col}"/>
+            <text x="110" y="29" font-size="14" font-weight="800" fill="#0a0f2e">${k.fake ? 'Unterlegscheibe 91 %' : '1 € · 98 %'}</text>`
     }
   } else c += `<text x="160" y="96" text-anchor="middle" fill="#6a72a8" font-size="15">wartet auf Münze …</text>`
   $('cam').innerHTML = c
   $('checks').innerHTML = S.checks.map(([t, r]) => `<li class="${r === true ? 'ok' : r === false ? 'no' : ''}">${t}</li>`).join('')
   let t = `<rect width="320" height="120" fill="#1d2240"/>`
-  if (S.topSeen) {
-    t += `<circle cx="160" cy="62" r="40" fill="#fff"/><path d="M120 62 A40 40 0 0 0 200 62 Z" fill="${COLORS[(S.mag - 1 + 6) % 6]}"/>
+  if (S.topSeen && S.mag > 0) {
+    t += `<circle cx="160" cy="62" r="40" fill="#fff"/><path d="M120 62 A40 40 0 0 0 200 62 Z" fill="${COLORS[S.mag - 1]}"/>
           <rect x="112" y="16" width="96" height="94" fill="none" stroke="#4fe08a" stroke-width="3"/>
           <rect x="112" y="0" width="100" height="16" fill="#4fe08a"/><text x="116" y="12" font-size="12" font-weight="800" fill="#0a0f2e">Kapsel 96 %</text>`
   } else {
-    t += `<g transform="rotate(${(S.wrist - 90) * .5} 160 60)">` +
-      Array.from({length: 6}, (_, i) => `<rect x="-40" y="${i * 24 + 8}" width="400" height="2" fill="#2a3058"/>`).join('') + `</g>`
+    t += `<g transform="rotate(${S.pitch * 30} 160 60)">` + Array.from({length: 6}, (_, i) => `<rect x="-40" y="${i * 24 + 8}" width="400" height="2" fill="#2a3058"/>`).join('') + `</g>`
     t += `<text x="160" y="66" text-anchor="middle" fill="#6a72a8" font-size="14">${S.carry ? 'trage Kapsel …' : 'Blick aus der Hand'}</text>`
   }
   t += `<text x="10" y="114" font-size="12" fill="#aab3e0">Magazin: ${S.mag}</text>`
@@ -326,9 +490,9 @@ function log(t) {
   $('log').prepend(li)
   while ($('log').children.length > 12) $('log').lastChild.remove()
 }
-const disp = t => { $('disp').textContent = t }
+const disp = t => { S.disp = t }
 
-// ---------- Ablauf
+// ================================================= Ablauf
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
 const lerp = (a, b, t) => a + (b - a) * t
 const sleep = ms => new Promise(r => setTimeout(r, reduce ? Math.min(ms, 120) : ms))
@@ -336,39 +500,36 @@ function tween(ms, f) {
   return new Promise(res => {
     if (reduce) { f(1); return res() }
     const t0 = performance.now()
-    const step = now => {
-      const t = Math.min(1, (now - t0) / ms)
-      f(t)
-      t < 1 ? requestAnimationFrame(step) : res()
-    }
+    const step = now => { const t = Math.min(1, (now - t0) / ms); f(t); t < 1 ? requestAnimationFrame(step) : res() }
     requestAnimationFrame(step)
   })
 }
-async function armTo(x, y, wrist, ms = 700) {
-  const a = {...S.tgt}, w0 = S.wrist
-  await tween(ms, t => { const e = ease(t); S.tgt = {x: lerp(a.x, x, e), y: lerp(a.y, y, e)}; S.wrist = lerp(w0, wrist, e) })
+async function armTo(x, y, z, pitch, ms = 700) {
+  const a = {...S.P}, p0 = S.pitch
+  await tween(ms, t => { const e = ease(t); S.P = {x: lerp(a.x, x, e), y: lerp(a.y, y, e), z: lerp(a.z, z, e)}; S.pitch = lerp(p0, pitch, e) })
 }
-async function belt(fromX, toX, ms) {
-  await tween(ms, t => { S.coin.x = lerp(fromX, toX, t); S.beltOff += (toX < fromX ? -3 : 3) })
+async function coinTo(x, y, z, ms, belt) {
+  const a = {...S.coin}
+  await tween(ms, t => { S.coin.x = lerp(a.x, x, t); S.coin.y = lerp(a.y, y, t); S.coin.z = lerp(a.z, z, t); if (belt) S.beltOff += (x < a.x ? 1 : -1) })
 }
-// Münze vom Schlitz unter die Kamera
+const CAMX = 0.10, CZ = 0.11
 async function zurKamera() {
-  if (S.mech === 'belt') {
-    await tween(500, t => { S.coin.y = lerp(520, 622, t) })
-    return belt(674, 517, 700)
-  }
-  await tween(700, t => { S.coin.x = lerp(674, 517, t); S.coin.y = lerp(520, 614, t) })
+  await coinTo(0.17, -0.01, CZ, 250)
+  if (S.mech === 'belt') { await coinTo(0.17, -0.079, CZ, 300); return coinTo(CAMX, -0.079, CZ, 700, true) }
+  await coinTo(0.125, -0.065, CZ, 350)
+  await coinTo(CAMX, -0.081, CZ, 250)
 }
-// nach links in die Kasse oder nach rechts zur Rückgabe
 async function wegfahren(kasse) {
   if (S.mech === 'belt') {
-    if (kasse) { await belt(517, 369, 800); return tween(250, t => { S.coin.y = lerp(622, 640, t) }) }
-    await belt(517, 706, 800); return tween(300, t => { S.coin.y = lerp(622, 662, t) })
+    if (kasse) { await coinTo(0.03, -0.079, CZ, 800, true); await coinTo(0.04, -0.09, CZ, 200) }
+    else { await coinTo(0.19, -0.079, CZ, 800, true); await coinTo(0.165, -0.118, 0.19, 400) }
+    return
   }
-  const dir = kasse ? -1 : 1
-  await tween(250, t => { S.tilt = dir * 28 * t })
-  await tween(500, t => { S.coin.x = lerp(517, kasse ? 369 : 706, t); S.coin.y = lerp(614, kasse ? 636 : 662, t) })
-  await tween(250, t => { S.tilt = dir * 28 * (1 - t) })
+  const dir = kasse ? 1 : -1
+  await tween(250, t => { S.tilt = dir * 0.5 * t; S.coin.rz = S.tilt })
+  if (kasse) await coinTo(0.045, -0.09, CZ, 450)
+  else { await coinTo(0.15, -0.11, CZ, 350); await coinTo(0.165, -0.118, 0.19, 400) }
+  await tween(250, t => { S.tilt = dir * 0.5 * (1 - t) })
 }
 
 let busy = false
@@ -376,35 +537,35 @@ function setBusy(b) { busy = b; for (const id of ['bEuro', 'bFake', 'bFill', 'bT
 
 async function einwurf(fake) {
   if (busy) return
-  setBusy(true); S.prize = null; S.checks = []
+  setBusy(true); S.checks = []
+  if (S.prize) { S.prize = null; S.flap = 0 }
   log(fake ? 'Münze eingeworfen (Unterlegscheibe)' : '1 € eingeworfen')
   disp('Prüfe …')
-  S.coin = {x: 674, y: 520, fake}
+  S.coin = {x: 0.17, y: 0.05, z: CZ, fake, rz: 0}
   await zurKamera()
-  // Kamera + KI
-  S.camCoin = {x: 160, fake, box: false}
+  S.camCoin = {fake, box: false}
   await sleep(350)
   S.camCoin.box = true
   const ok = !fake
-  const tests = [
+  for (const t of [
     ['KI: ' + (fake ? 'Unterlegscheibe 91 %' : '„1 €“ 98 %'), ok],
     ['Durchmesser ' + (fake ? '24,8 mm' : '23,2 mm') + ' (soll 23,0–23,5)', ok],
     ['Zweifarbig gold/silber', ok]
-  ]
-  for (const t of tests) { S.checks.push(t); await sleep(320) }
+  ]) { S.checks.push(t); await sleep(320) }
   if (ok && S.mag === 0) {
     S.checks.push(['Magazin leer – Münze zurück', false])
     disp('Leider leer!'); log('Magazin leer: Münze wird zurückgegeben')
-    await wegfahren(false); await sleep(500)
-    S.coin = null; S.camCoin = null; setBusy(false); return
-  }
-  if (!ok) {
-    disp('Keine 1 € – zurück'); log(S.mech === 'belt' ? 'Abgelehnt: Band fährt rückwärts zur Rückgabe' : 'Abgelehnt: Schale kippt nach rechts zur Rückgabe')
-    await wegfahren(false)
-    await sleep(1200)
+    await wegfahren(false); await sleep(900)
     S.coin = null; S.camCoin = null; disp('1 € einwerfen!'); setBusy(false); return
   }
-  disp('Danke!'); log(S.mech === 'belt' ? 'Erkannt: Band fährt Euro in die Kasse' : 'Erkannt: Schale kippt Euro in die Kasse')
+  if (!ok) {
+    disp('Keine 1 € – zurück')
+    log(S.mech === 'belt' ? 'Abgelehnt: Band fährt rückwärts zur Rückgabe' : 'Abgelehnt: Schale kippt zur Rückgabe')
+    await wegfahren(false); await sleep(1200)
+    S.coin = null; S.camCoin = null; disp('1 € einwerfen!'); setBusy(false); return
+  }
+  disp('Danke!')
+  log(S.mech === 'belt' ? 'Erkannt: Band fährt Euro in die Kasse' : 'Erkannt: Schale kippt Euro in die Kasse')
   await wegfahren(true)
   S.coin = null; S.camCoin = null
   await show()
@@ -412,72 +573,79 @@ async function einwurf(fake) {
 }
 
 async function show() {
-  // Winken
   disp('Hallo!'); log('Dum-E winkt')
   S.leds = 1
-  await armTo(470, 250, -60, 600)
-  for (let i = 0; i < 3; i++) { await armTo(470, 250, -20, 220); await armTo(470, 250, -100, 220) }
-  // Tanzen
+  await armTo(0.03, 0.31, 0.06, 1.3, 700)
+  for (let i = 0; i < 3; i++) {
+    S.grip = 0; await armTo(0.03, 0.31, 0.06, 1.9, 230)
+    S.grip = 1; await armTo(0.03, 0.31, 0.06, 1.0, 230)
+  }
   disp('♪ Tanzpause ♪'); log('Dum-E tanzt')
   for (let i = 0; i < 4; i++) {
-    S.leds += 1; await armTo(350, 300 + (i % 2) * 30, i % 2 ? 160 : 20, 300)
-    S.leds += 1; await armTo(520, 300 + (i % 2) * 30, i % 2 ? 20 : 160, 300)
+    S.leds += 1; await armTo(-0.1, 0.22 + (i % 2) * 0.04, 0.07, 0.4, 320)
+    S.leds += 1; await armTo(0.1, 0.22 + (i % 2) * 0.04, 0.07, -0.4, 320)
   }
   S.leds = 0
-  // Greifen
   disp('Moment …'); log('Armkamera sucht die Kapsel')
   S.topSeen = true
   let gegriffen = false
   for (let v = 1; v <= 2 && !gegriffen; v++) {
-    const capY = 456 - (S.mag - 1) * 52
-    await armTo(590, Math.max(capY, 200) - 50, 90, 650)
+    const cy = 0.037 + (S.mag - 1) * 0.052
     S.grip = 1
-    await armTo(605, Math.max(capY, 200) - 5, 0, 400)
+    await armTo(0.09, cy + 0.04, -0.08, -Math.PI / 2, 750)
+    await armTo(0.09, cy, -0.08, -Math.PI / 2, 400)
     S.grip = 0
     await sleep(200)
     if (S.miss) {
       S.miss = false; $('bMiss').setAttribute('aria-pressed', 'false')
       log(`Griff ${v} daneben – nochmal`); S.grip = 1
-      await armTo(560, 300, 90, 400)
+      await armTo(0.06, cy + 0.05, -0.04, -1.2, 400)
       continue
     }
     gegriffen = true
-    S.carry = COLORS[(S.mag - 1) % 6]; S.mag -= 1
+    S.carry = COLORS[S.mag - 1]; S.mag -= 1
   }
   S.topSeen = false
   if (!gegriffen) { disp('Bitte Personal rufen'); log('Zwei Fehlgriffe: Hilfe nötig'); return }
   log('Kapsel gegriffen')
-  await armTo(300, 330, 90, 900)
-  await armTo(254, 440, 90, 500)
+  await armTo(0.05, 0.25, 0.0, -Math.PI / 2, 500)
+  await armTo(-0.09, 0.12, 0.07, -Math.PI / 2, 800)
   const c = S.carry
-  S.carry = false; S.grip = 1
-  S.prize = {x: 254, y: 470, c}
+  S.carry = null; S.grip = 1
+  S.prize = {x: -0.09, y: 0.06, z: 0.07, c}
   log('Losgelassen: Kapsel fällt in den Schacht')
-  await tween(600, t => { S.prize.x = lerp(254, 195, t); S.prize.y = lerp(470, 640, t) })
-  S.prize.out = true
+  await tween(350, t => { S.prize.y = lerp(0.06, 0.0, t * t) })
+  S.prize.x = -0.10; S.prize.z = 0.15
+  await tween(400, t => { S.prize.y = lerp(-0.05, -0.085, t) })
+  await tween(300, t => { S.flap = 1.1 * t })
   log('Lichtschranke: Preis ist in der Ausgabe ✓')
   disp('Viel Spaß!')
-  await armTo(430, 300, 90, 700)
+  await armTo(0, 0.2, 0.1, -0.35, 800)
   await sleep(1500)
   disp('1 € einwerfen!')
 }
 
-$('bEuro').onclick = () => einwurf(false)
-$('bFake').onclick = () => einwurf(true)
-$('bMiss').onclick = e => { S.miss = !S.miss; e.target.setAttribute('aria-pressed', String(S.miss)) }
 function setMech(m) {
   S.mech = m
   $('bTray').setAttribute('aria-pressed', String(m === 'tray'))
   $('bBelt').setAttribute('aria-pressed', String(m === 'belt'))
   log(m === 'tray' ? 'Mechanik: Kippschale' : 'Mechanik: Förderband')
 }
+$('bEuro').onclick = () => einwurf(false)
+$('bFake').onclick = () => einwurf(true)
+$('bMiss').onclick = e => { S.miss = !S.miss; e.target.setAttribute('aria-pressed', String(S.miss)) }
+$('bFill').onclick = () => { S.mag = MAGMAX; log(`Magazin aufgefüllt (${MAGMAX} Kapseln)`); disp('1 € einwerfen!') }
 $('bTray').onclick = () => setMech('tray')
 $('bBelt').onclick = () => setMech('belt')
-$('bFill').onclick = () => { S.mag = 6; log('Magazin aufgefüllt (6 Kapseln)'); disp('1 € einwerfen!') }
 
-function loop() { draw(); drawCam(); requestAnimationFrame(loop) }
+let lastFeed = 0
+function loop(now) {
+  render3d(now)
+  if (now - lastFeed > 50) { drawCam(); lastFeed = now }
+  requestAnimationFrame(loop)
+}
 log('Bereit. Kameras an, KI geladen.')
-loop()
+requestAnimationFrame(loop)
 }
 </script>
 </body>

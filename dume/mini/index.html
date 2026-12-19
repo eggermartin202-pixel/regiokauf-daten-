@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mini-Dum-E Automat</title>
-<meta name="claude:search" content="Drehbares 3D-Modell eines kleinen Münzautomaten mit schwarzem Roboterarm in einer Acryl-Vitrine auf blauem Sockel, auf einem Holztisch. Man wirft virtuell einen Euro oder eine falsche Münze ein, eine KI-Kamera prüft die Münze auf einer Kippschale oder einem Förderband, dann winkt und tanzt der Arm und gibt eine Kapsel aus. Daneben Live-Bilder beider Kameras, darunter die Prüfschritte und eine Stückliste mit Amazon-Links.">
+<meta name="claude:search" content="Drehbares 3D-Modell eines kleinen Münzautomaten mit schwarzem Roboterarm in einer Acryl-Vitrine auf blauem Sockel, auf einem Holztisch. Man wirft virtuell einen Euro oder eine falsche Münze ein, eine KI-Kamera prüft die Münze auf einer Kippschale oder einem Förderband, dann winkt und tanzt der Arm und gibt eine Kapsel aus. Ohne Münze reagiert er auf Kinder davor: schaut hin, winkt zurück, erschrickt beim Klopfen, schläft ein. Daneben Live-Bilder beider Kameras, darunter die Prüfschritte und eine Stückliste mit Amazon-Links.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
@@ -60,6 +60,8 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <style>
+.scen h3{margin:0 0 8px;font:800 15px "Nunito Sans",system-ui,sans-serif;color:var(--mut)}
+.priv{border-left:4px solid var(--or);padding:4px 0 4px 14px;margin-top:18px}
 #view{position:relative;aspect-ratio:1/1;border-radius:20px;overflow:hidden;background:radial-gradient(120% 90% at 50% 20%,light-dark(#ffffff,#26306a) 0%,light-dark(#dfe5fb,#0f1645) 70%);touch-action:pan-y}
 #c{display:block;width:100%;height:100%;cursor:grab}
 #c:active{cursor:grabbing}
@@ -70,7 +72,7 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
   <h1>Mini-Dum-E Automat</h1>
-  <p class="lead">Ein Euro rein, die KI-Kamera prüft ihn im Sockel, Dum-E winkt, tanzt und gibt eine Kapsel aus. Echte Maße: Vitrine 30 × 30 × 40 cm. Zum Drehen ins Bild ziehen.</p>
+  <p class="lead">Ein Euro rein, die KI-Kamera prüft ihn im Sockel, Dum-E winkt, tanzt und gibt eine Kapsel aus. Ohne Münze reagiert er auf die Leute davor. Echte Maße: Vitrine 30 × 30 × 40 cm. Zum Drehen ins Bild ziehen.</p>
 
   <div class="stage">
     <div id="view"><canvas id="c" aria-label="3D-Ansicht des Automaten"></canvas><div id="load">3D wird geladen …</div><p class="tip">Ziehen = drehen</p></div>
@@ -87,6 +89,10 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
         <button id="bTray" aria-pressed="true">Kippschale</button>
         <button id="bBelt" aria-pressed="false">Förderband</button>
       </div>
+      <div class="scen">
+        <h3>Wenn keiner zahlt: Leute vor dem Automaten</h3>
+        <div class="btns" id="scen"></div>
+      </div>
       <div class="feed">
         <h3>Münzkamera im Sockel · KI</h3>
         <svg id="cam" viewBox="0 0 320 180"></svg>
@@ -100,6 +106,18 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
     </aside>
   </div>
 </div></header>
+
+<section class="band"><div class="wrap">
+  <h2>So reagiert er, wenn keiner zahlt</h2>
+  <p class="lead">Die Kamera am Arm ist im Leerlauf sein „Auge“: Er dreht sich zu den Leuten, folgt ihnen und reagiert auf Gesten. Eine Münze hat immer Vorrang und unterbricht alles.</p>
+  <div class="scroll"><table class="stack" id="idle"><thead><tr><th>Situation</th><th>Was erkannt wird</th><th>Womit</th><th>Was er tut</th></tr></thead><tbody></tbody></table></div>
+  <div class="priv">
+    <b>Datenschutz (DSGVO): drei Regeln, damit das in der Öffentlichkeit geht.</b>
+    1. Keine Bilder speichern oder ins Internet schicken; alles wird sofort auf dem Pi ausgewertet und verworfen.
+    2. Nur „da ist eine Person / eine Hand“ erkennen, keine Gesichtserkennung, die Menschen identifiziert.
+    3. Hinweisschild am Automaten: „Kamera erkennt Bewegungen – keine Aufzeichnung“.
+  </div>
+</div></section>
 
 <section class="band bandc" style="margin-top:clamp(22px,4vw,52px)"><div class="wrap">
   <h2>So prüft die KI den Euro</h2>
@@ -147,7 +165,7 @@ const BOM = [
   ['Lichtschranke', 'IR-Hindernissensor, 5 Stück', A('B07TSPBTY9'), '1', '8'],
   ['Kasse', 'Burg-Wächter Money 5015', A('B000K09Z4W'), '1', '8'],
   ['LEDs', 'BTF-LIGHTING WS2812B 1 m (8 LEDs als Kamera-Ring)', A('B01CDTED80'), '1', '~12'],
-  ['Sound', 'Waveshare USB-Soundkarte mit Lautsprecher', A('B08RMDHP4X'), '1', '20'],
+  ['Sound', 'Waveshare USB-Soundkarte mit Lautsprecher (nimmt auch auf → Klopfen hören)', A('B08RMDHP4X'), '1', '20'],
   ['Netzteil', '5 V / 5 A, 5,5-mm-Hohlstecker (Variante 5A)', A('B08YJX7MM2'), '1', '~12'],
   ['Rechner', 'BerryBase Pi 5 8 GB + Active Cooler + Netzteil', A('B0CP284QXL'), '1', '~150'],
   ['Speicher', 'SanDisk Extreme 128 GB', '', '1', 'hast du'],
@@ -167,6 +185,9 @@ const MAGMAX = 5
 const S = {
   P: {x: 0, y: 0.2, z: 0.1}, pitch: -0.35, grip: 1,
   mag: MAGMAX, miss: false, carry: null, mech: 'tray', tilt: 0, flap: 0,
+  track: null, tw: 0, sleeping: false, breath: false, flash: 0, slotBlink: false,
+  kids: [{on: false, x: -1.3, z: 0.85, wave: 0, thumb: 0, knock: 0, walk: 0, dir: 1, shirt: '#ff4fa3', hair: '#c28a3c'},
+         {on: false, x: 1.3, z: 0.95, wave: 0, thumb: 0, knock: 0, walk: 0, dir: -1, shirt: '#4fe08a', hair: '#3b2414'}],
   coin: null, prize: null, checks: [], camCoin: null, topSeen: false, beltOff: 0, leds: 0, disp: '1 € einwerfen!'
 }
 
@@ -189,17 +210,17 @@ else {
     const pm = new THREE.PMREMGenerator(R)
     scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture
   }
-  const cam = new THREE.PerspectiveCamera(32, 1, 0.01, 20)
-  cam.position.set(0.78, 0.46, 1.02)
+  const cam = new THREE.PerspectiveCamera(36, 1, 0.01, 20)
+  cam.position.set(0.9, 0.75, 2.2)
   const ctl = new THREE.OrbitControls(cam, canvas)
-  ctl.target.set(0, 0.12, 0)
+  ctl.target.set(0, -0.1, 0.4)
   Object.assign(ctl, {enableDamping: true, enablePan: false, enableZoom: false, minPolarAngle: 0.35, maxPolarAngle: 1.48})
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7560, 0.3))
   const sun = new THREE.DirectionalLight(0xfff1de, 2.0)
   sun.position.set(0.7, 1.4, 0.9)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, {left: -0.6, right: 0.6, top: 0.6, bottom: -0.6, near: 0.1, far: 4})
+  Object.assign(sun.shadow.camera, {left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 0.1, far: 6})
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.01
@@ -260,6 +281,38 @@ else {
 
   // ---------- Tisch
   add(box(1.7, 0.04, 1.1, mWood), 0, -0.16, 0.05)
+  // Marktstand: karierte Tischdecke und Pflaster
+  const cloth = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128
+    const g = c.getContext('2d'); g.fillStyle = '#fbf7f0'; g.fillRect(0, 0, 128, 128)
+    g.fillStyle = 'rgba(200,30,45,.55)'; g.fillRect(0, 0, 64, 128); g.fillRect(0, 0, 128, 64)
+    g.fillStyle = 'rgba(160,20,35,.35)'; g.fillRect(0, 0, 64, 64)
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 4); return t
+  })()
+  const mCloth = M({map: cloth, roughness: 0.95})
+  add(box(1.72, 0.76, 0.006, mCloth), 0, -0.56, 0.603)
+  for (const x of [-0.858, 0.858]) add(box(0.006, 0.76, 1.1, mCloth), x, -0.56, 0.05)
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), M({color: 0x8f8a80, roughness: 0.95}))
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.94; floor.receiveShadow = true; scene.add(floor)
+  // Kinder vor dem Stand
+  const kidMesh = S.kids.map(k => {
+    const g = new THREE.Group(); g.visible = false; g.scale.setScalar(0.88); scene.add(g)
+    const shirt = M({color: k.shirt, roughness: 0.85}), pants = M({color: 0x2b3a67, roughness: 0.9})
+    const skin = M({color: 0xf0c4a0, roughness: 0.7}), hair = M({color: k.hair, roughness: 0.9}), eye = M({color: 0x1a1a1a, roughness: 0.3})
+    const legs = []
+    for (const sx of [-0.06, 0.06]) { const lg = new THREE.Group(); lg.position.set(sx, 0.5, 0); g.add(lg); add(cyl(0.045, 0.04, 0.5, pants, 14), 0, -0.25, 0, lg); add(box(0.08, 0.04, 0.13, mDark), 0, -0.49, 0.02, lg); legs.push(lg) }
+    add(cyl(0.12, 0.1, 0.38, shirt, 24), 0, 0.68, 0, g)
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.122, 24, 12), shirt), 0, 0.86, 0, g).scale.y = 0.45
+    add(cyl(0.035, 0.035, 0.06, skin, 12), 0, 0.91, 0, g)
+    const head = new THREE.Group(); head.position.y = 1.0; g.add(head)
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 28, 20), skin), 0, 0, 0, head)
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.105, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), hair), 0, 0.01, -0.008, head)
+    for (const sx of [-0.035, 0.035]) add(new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), eye), sx, 0.01, 0.092, head)
+    add(new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.005, 6, 16, Math.PI), M({color: 0xb5524a})), 0, -0.035, 0.09, head).rotation.z = Math.PI
+    const arms = []
+    for (const sx of [-0.15, 0.15]) { const a = new THREE.Group(); a.position.set(sx, 0.84, 0); g.add(a); add(cyl(0.032, 0.028, 0.34, shirt, 12), 0, -0.17, 0, a); add(new THREE.Mesh(new THREE.SphereGeometry(0.04, 14, 10), skin), 0, -0.37, 0, a); arms.push(a) }
+    return {g, legs, arms, head}
+  })
   // ---------- Sockel (y = 0 ist Oberkante)
   add(rbox(0.40, 0.14, 0.22, 0.012, mCob), 0, -0.07, -0.06)
   add(rbox(0.21, 0.14, 0.12, 0.01, mCob), -0.095, -0.07, 0.11)
@@ -274,7 +327,7 @@ else {
   add(box(0.112, 0.052, 0.004, mBlue), 0, -0.026, 0, flapG)
   add(cyl(0.003, 0.003, 0.11, mAlu, 12), -0.10, -0.052, 0.177).rotation.z = Math.PI / 2
   // Münzschlitz
-  add(box(0.04, 0.004, 0.055, M({color: 0xffd23f, roughness: 0.4})), 0.17, 0.002, 0.11)
+  const slotPlate = add(box(0.04, 0.004, 0.055, M({color: 0xffd23f, roughness: 0.4})), 0.17, 0.002, 0.11)
   add(box(0.005, 0.005, 0.032, mDark), 0.17, 0.003, 0.11)
   // Rückgabe-Schale vorne rechts
   add(box(0.05, 0.006, 0.035, mDark), 0.165, -0.125, 0.19)
@@ -437,10 +490,32 @@ else {
     trayG.visible = servo.visible = ramp.visible = tray; beltG.visible = !tray
     beltTex.offset.x = S.beltOff * 0.02
     flapG.rotation.x = -S.flap
+    const flash = now - S.flash < 600 && Math.floor((now - S.flash) / 100) % 2 === 0
     leds.forEach((l, i) => {
       const on = S.leds && (Math.floor(S.leds) + i) % 3 === 0
-      l.material.emissive.set(on ? COLORS[i % 5] : '#000000').convertSRGBToLinear()
-      l.material.emissiveIntensity = on ? 2.2 : 0
+      if (flash) { l.material.emissive.set('#ffffff'); l.material.emissiveIntensity = 2.5 }
+      else if (S.breath) { l.material.emissive.set('#3a6cff').convertSRGBToLinear(); l.material.emissiveIntensity = 0.3 + 1.2 * (0.5 + 0.5 * Math.sin(t * 1.6)) }
+      else { l.material.emissive.set(on ? COLORS[i % 5] : '#000000').convertSRGBToLinear(); l.material.emissiveIntensity = on ? 2.2 : 0 }
+    })
+    slotPlate.material.emissive.set(S.slotBlink && Math.sin(t * 12) > 0 ? '#ffb000' : '#000000')
+    slotPlate.material.emissiveIntensity = 1.5
+    S.kids.forEach((k, i) => {
+      const m = kidMesh[i]; m.g.visible = k.on
+      if (!k.on) return
+      const bob = k.walk ? Math.abs(Math.sin(t * 9)) * 0.02 : 0
+      m.g.position.set(k.x, -0.94 + bob, k.z)
+      const yawK = k.walk ? Math.atan2(k.dir, 0) : Math.atan2(-k.x, -k.z)
+      m.g.rotation.set(0, yawK, 0)
+      m.g.rotateX(k.knock ? 0.12 : 0)
+      const sw = k.walk ? Math.sin(t * 9) * 0.5 : 0
+      m.legs[0].rotation.x = sw; m.legs[1].rotation.x = -sw
+      // aktiver Arm ist der zur Kamera hin (lokal -x)
+      m.arms[1].rotation.set(sw * 0.7, 0, 0)
+      if (k.wave) m.arms[0].rotation.set(0, 0, -2.7 + Math.sin(t * 12) * 0.35)
+      else if (k.thumb) m.arms[0].rotation.set(-1.5, 0, -0.5)
+      else if (k.knock) m.arms[0].rotation.set(-1.45 + Math.sin(t * 22) * 0.18, 0, -0.25)
+      else m.arms[0].rotation.set(-sw * 0.7, 0, 0)
+      m.head.rotation.z = k.wave ? Math.sin(t * 6) * 0.08 : 0
     })
     ring.material.emissiveIntensity = S.camCoin ? 2 : 0.6
     drawDisp()
@@ -473,7 +548,19 @@ function drawCam() {
   $('cam').innerHTML = c
   $('checks').innerHTML = S.checks.map(([t, r]) => `<li class="${r === true ? 'ok' : r === false ? 'no' : ''}">${t}</li>`).join('')
   let t = `<rect width="320" height="120" fill="#1d2240"/>`
-  if (S.topSeen && S.mag > 0) {
+  const tk = typeof S.track === 'number' ? S.kids[S.track] : null
+  if (S.sleeping) {
+    t += `<rect width="320" height="120" fill="#0b0f26"/><text x="160" y="58" text-anchor="middle" fill="#6a72a8" font-size="14">Ruhemodus · 1 Bild pro Sekunde</text><text x="160" y="80" text-anchor="middle" fill="#4a5277" font-size="12">wacht auf, sobald jemand kommt</text>`
+  } else if (tk) {
+    const raise = tk.wave ? `<line x1="196" y1="62" x2="${222 + Math.sin(performance.now() / 80) * 8}" y2="22" stroke="${tk.shirt}" stroke-width="10" stroke-linecap="round"/>` : ''
+    const thumb = tk.thumb ? `<line x1="196" y1="62" x2="214" y2="36" stroke="${tk.shirt}" stroke-width="10" stroke-linecap="round"/><circle cx="216" cy="32" r="7" fill="#f0c4a0"/>` : ''
+    t += `<rect x="128" y="56" width="64" height="70" rx="18" fill="${tk.shirt}"/><circle cx="160" cy="40" r="20" fill="#f0c4a0"/><path d="M140 36 A20 20 0 0 1 180 36 Z" fill="${tk.hair}"/>${raise}${thumb}
+          <rect x="116" y="14" width="${tk.wave || tk.thumb ? 120 : 88}" height="106" fill="none" stroke="#4fe08a" stroke-width="3"/>
+          <rect x="116" y="0" width="${tk.wave || tk.thumb ? 120 : 88}" height="15" fill="#4fe08a"/>
+          <text x="120" y="11" font-size="11" font-weight="800" fill="#0a0f2e">${tk.wave ? 'Winken erkannt' : tk.thumb ? 'Daumen hoch' : 'Person 94 %'}</text>`
+  } else if (S.track === 'slot') {
+    t += `<rect x="110" y="48" width="100" height="24" rx="6" fill="#ffd23f"/><rect x="140" y="57" width="40" height="6" fill="#0a0f2e"/><text x="160" y="96" text-anchor="middle" fill="#aab3e0" font-size="13">zeigt auf den Münzschlitz</text>`
+  } else if (S.topSeen && S.mag > 0) {
     t += `<circle cx="160" cy="62" r="40" fill="#fff"/><path d="M120 62 A40 40 0 0 0 200 62 Z" fill="${COLORS[S.mag - 1]}"/>
           <rect x="112" y="16" width="96" height="94" fill="none" stroke="#4fe08a" stroke-width="3"/>
           <rect x="112" y="0" width="100" height="16" fill="#4fe08a"/><text x="116" y="12" font-size="12" font-weight="800" fill="#0a0f2e">Kapsel 96 %</text>`
@@ -481,7 +568,7 @@ function drawCam() {
     t += `<g transform="rotate(${S.pitch * 30} 160 60)">` + Array.from({length: 6}, (_, i) => `<rect x="-40" y="${i * 24 + 8}" width="400" height="2" fill="#2a3058"/>`).join('') + `</g>`
     t += `<text x="160" y="66" text-anchor="middle" fill="#6a72a8" font-size="14">${S.carry ? 'trage Kapsel …' : 'Blick aus der Hand'}</text>`
   }
-  t += `<text x="10" y="114" font-size="12" fill="#aab3e0">Magazin: ${S.mag}</text>`
+  t += `<text x="10" y="114" font-size="12" fill="#aab3e0">Magazin: ${S.mag} · nichts wird gespeichert</text>`
   $('top').innerHTML = t
 }
 
@@ -504,9 +591,12 @@ function tween(ms, f) {
     requestAnimationFrame(step)
   })
 }
+let ARM = 0
 async function armTo(x, y, z, pitch, ms = 700) {
+  const my = ++ARM; S.tw = my
   const a = {...S.P}, p0 = S.pitch
-  await tween(ms, t => { const e = ease(t); S.P = {x: lerp(a.x, x, e), y: lerp(a.y, y, e), z: lerp(a.z, z, e)}; S.pitch = lerp(p0, pitch, e) })
+  await tween(ms, t => { if (my !== ARM) return; const e = ease(t); S.P = {x: lerp(a.x, x, e), y: lerp(a.y, y, e), z: lerp(a.z, z, e)}; S.pitch = lerp(p0, pitch, e) })
+  if (my === ARM) S.tw = 0
 }
 async function coinTo(x, y, z, ms, belt) {
   const a = {...S.coin}
@@ -537,6 +627,7 @@ function setBusy(b) { busy = b; for (const id of ['bEuro', 'bFake', 'bFill', 'bT
 
 async function einwurf(fake) {
   if (busy) return
+  SC++; S.track = null; S.sleeping = false; S.breath = false; S.slotBlink = false; lastAct = performance.now()
   setBusy(true); S.checks = []
   if (S.prize) { S.prize = null; S.flap = 0 }
   log(fake ? 'Münze eingeworfen (Unterlegscheibe)' : '1 € eingeworfen')
@@ -570,6 +661,9 @@ async function einwurf(fake) {
   S.coin = null; S.camCoin = null
   await show()
   setBusy(false)
+  lastAct = performance.now()
+  const da = S.kids.findIndex(k => k.on)
+  if (da >= 0) S.track = da
 }
 
 async function show() {
@@ -625,6 +719,158 @@ async function show() {
   disp('1 € einwerfen!')
 }
 
+// ================================================= Interaktion ohne Münze
+const SH = {x: 0, y: 0.077, z: -0.02}
+const headOf = i => ({x: S.kids[i].x, y: -0.06, z: S.kids[i].z})
+const SLOT = {x: 0.17, y: 0, z: 0.11}
+function lookPose(pt, lift = 0) {
+  const dx = pt.x - SH.x, dz = pt.z - SH.z, h = Math.hypot(dx, dz) || 1e-6
+  const P = {x: SH.x + dx / h * 0.11, y: 0.21 + lift, z: SH.z + dz / h * 0.11}
+  return {...P, pitch: Math.atan2(pt.y - P.y, Math.hypot(pt.x - P.x, pt.z - P.z))}
+}
+const look = (pt, ms = 600, lift = 0, dp = 0) => { const L = lookPose(pt, lift); return armTo(L.x, L.y, L.z, L.pitch + dp, ms) }
+let SC = 0, lastAct = performance.now()
+class Abbruch {}
+function scenario(fn) {
+  if (busy) { log('Gerade beim Ausgeben – Leute warten kurz'); return }
+  const id = ++SC
+  lastAct = performance.now()
+  const A = async p => { await p; if (id !== SC || busy) throw new Abbruch() }
+  fn(A).catch(e => { if (!(e instanceof Abbruch)) console.error(e) })
+}
+async function walk(i, x, ms) {
+  const k = S.kids[i]; k.on = true; k.dir = x > k.x ? 1 : -1; k.walk = 1
+  const x0 = k.x
+  await tween(ms, t => { k.x = lerp(x0, x, t) })
+  k.walk = 0
+}
+async function aufwachen(A) {
+  if (!S.sleeping) return
+  S.sleeping = false; S.breath = false
+  disp('…?'); log('Aufgewacht')
+  await A(armTo(0, 0.3, -0.02, 1.4, 700))
+  await A(armTo(0, 0.27, 0.0, 0.9, 400))
+}
+async function kindDa(A) {
+  const k = S.kids[0]
+  if (k.on) { await aufwachen(A); S.track = 0; return }
+  k.x = -1.3; k.z = 0.82
+  const w = walk(0, -0.18, 1700)
+  await A(sleep(600))
+  log('Person erkannt (Armkamera, ca. 2 m)')
+  await aufwachen(A)
+  S.track = 0; disp('Hallo!')
+  await A(w)
+}
+async function zurueckWinken(A, pt, text) {
+  S.track = null
+  await A(look(pt, 450, 0.07, 0.9))
+  for (let i = 0; i < 3; i++) {
+    S.grip = 0; await A(look(pt, 220, 0.07, 1.45))
+    S.grip = 1; await A(look(pt, 220, 0.07, 0.75))
+  }
+  disp(text)
+}
+const SZ = {
+  kommt: async A => { await kindDa(A) },
+  winkt: async A => {
+    await kindDa(A)
+    const k = S.kids[0]; k.wave = 1
+    await A(sleep(800))
+    log('Winken erkannt: Hand über der Schulter, 3 Richtungswechsel in 1,2 s')
+    await zurueckWinken(A, headOf(0), 'Hallo du!')
+    k.wave = 0; S.track = 0
+  },
+  bleibt: async A => {
+    await kindDa(A)
+    disp('…'); log('Person steht seit 10 s davor, keine Münze')
+    await A(sleep(900))
+    S.track = null
+    const L = lookPose(headOf(0))
+    for (let i = 0; i < 2; i++) {
+      S.grip = 0; await A(armTo(SH.x + (L.x - SH.x) * 0.5, L.y + 0.03, SH.z + (L.z - SH.z) * 0.5, L.pitch + 0.7, 320))
+      S.grip = 1; await A(armTo(L.x, L.y, L.z, L.pitch, 320))
+    }
+    log('Lockt mit „komm her“ und zeigt auf den Münzschlitz')
+    S.track = 'slot'; S.slotBlink = true; disp('1 € = Überraschung!')
+    await A(look(SLOT, 700))
+    await A(sleep(1600))
+    S.slotBlink = false; S.track = 0
+  },
+  daumen: async A => {
+    await kindDa(A)
+    const k = S.kids[0]; k.thumb = 1
+    await A(sleep(700))
+    log('Geste erkannt: Daumen hoch')
+    S.track = null; S.flash = performance.now()
+    for (let i = 0; i < 2; i++) { await A(look(headOf(0), 200, 0, -0.4)); await A(look(headOf(0), 200, 0, 0.1)) }
+    disp('Danke!'); k.thumb = 0; S.track = 0
+  },
+  klopft: async A => {
+    await kindDa(A)
+    const k = S.kids[0]; k.knock = 1
+    await A(sleep(500))
+    log('Klopfen erkannt (Mikrofon: kurzer lauter Knall)')
+    S.track = null; S.flash = performance.now(); disp('Huch!')
+    const u = lookPose(headOf(0))
+    const kx = (u.x - SH.x) / 0.11, kz = (u.z - SH.z) / 0.11
+    await A(armTo(SH.x + kx * 0.05, 0.31, SH.z + kz * 0.05, 0.9, 160))
+    k.knock = 0
+    await A(sleep(800))
+    const L = lookPose(headOf(0))
+    await A(armTo(SH.x + kx * 0.08, L.y - 0.03, SH.z + kz * 0.08, L.pitch + 0.15, 1400))
+    log('Linst vorsichtig hervor')
+    await A(armTo(L.x, L.y, L.z, L.pitch, 500))
+    disp('Ach, du bist es!'); S.track = 0
+  },
+  zwei: async A => {
+    await kindDa(A)
+    const k = S.kids[1]
+    if (!k.on) { k.x = 1.3; k.z = 0.86; await A(walk(1, 0.22, 1600)) }
+    log('Zweite Person erkannt – schaut abwechselnd')
+    for (let i = 0; i < 2; i++) { S.track = 1; await A(sleep(900)); S.track = 0; await A(sleep(900)) }
+    const mid = {x: (S.kids[0].x + k.x) / 2, y: -0.06, z: (S.kids[0].z + k.z) / 2}
+    await zurueckWinken(A, mid, 'Hallo ihr zwei!')
+    S.track = 0
+  },
+  geht: async A => {
+    const da = S.kids.map((k, i) => k.on ? i : -1).filter(i => i >= 0)
+    if (!da.length) { log('Niemand da'); return }
+    log('Person geht weg – winkt Tschüss')
+    const ws = da.map(i => walk(i, S.kids[i].x < 0 ? -1.5 : 1.6, 2200))
+    S.track = da[0]
+    await A(sleep(900))
+    await zurueckWinken(A, headOf(da[0]), 'Tschüss!')
+    await A(Promise.all(ws))
+    da.forEach(i => { S.kids[i].on = false })
+    S.track = null
+    await A(armTo(0, 0.2, 0.1, -0.35, 800))
+    disp('1 € einwerfen!')
+  },
+  schlaf: async A => {
+    S.kids.forEach(k => { k.on = false; k.wave = k.thumb = k.knock = 0 })
+    S.track = null
+    log('Niemand da seit 20 s – Ruhemodus')
+    disp('z z z'); S.sleeping = true; S.breath = true; S.grip = 1
+    await A(armTo(0.0, 0.12, 0.06, -1.25, 1600))
+  }
+}
+const SBTN = [['kommt', 'Kind kommt'], ['winkt', 'Kind winkt'], ['bleibt', 'Bleibt stehen'], ['daumen', 'Daumen hoch'], ['klopft', 'Klopft an die Scheibe'], ['zwei', 'Zweites Kind'], ['geht', 'Kinder gehen'], ['schlaf', 'Niemand da']]
+$('scen').innerHTML = SBTN.map(([k, n]) => `<button id="s-${k}" data-s="${k}">${n}</button>`).join('')
+$('scen').onclick = e => { const k = e.target.dataset.s; if (k) scenario(SZ[k]) }
+const IDLE = [
+  ['Niemand da (20 s)', 'keine Person im Bild', 'Personenerkennung, nur 1 Bild/s', 'schläft ein: Arm sackt zusammen, LEDs atmen blau'],
+  ['Jemand kommt', 'Person taucht auf, Box wird größer', 'Personenerkennung (YOLO)', 'wacht auf, streckt sich, schaut hin und folgt der Person'],
+  ['Kind winkt', 'Hand über der Schulter, pendelt hin und her', 'Hand-Erkennung (MediaPipe): 3 Richtungswechsel in 1,5 s', 'dreht sich hin und winkt mit dem Greifer zurück'],
+  ['Bleibt stehen', 'gleiche Person > 10 s, keine Münze', 'Personenverfolgung + Zeitmesser', 'lockt mit „komm her“, zeigt auf den Münzschlitz, der blinkt'],
+  ['Daumen hoch', 'Geste „Daumen hoch“', 'Gestenerkennung (MediaPipe)', 'nickt zweimal, LEDs blitzen'],
+  ['Klopfen an die Scheibe', 'kurzer lauter Knall', 'Mikrofon der USB-Soundkarte', 'erschrickt, zuckt zurück, linst dann vorsichtig hervor'],
+  ['Zwei Kinder', 'zwei Personen', 'Personenerkennung', 'schaut abwechselnd hin, winkt beiden'],
+  ['Geht weg', 'Person wird kleiner und verschwindet', 'Personenverfolgung', 'winkt Tschüss, danach Ruhe'],
+  ['Münze kommt', 'Kippschale meldet Münze', 'Münzkamera', 'bricht jede Szene sofort ab – Bezahlen hat Vorrang']
+]
+$('idle').tBodies[0].innerHTML = IDLE.map(r => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<td><b>${c}</b></td>`).join('')}</tr>`).join('')
+
 function setMech(m) {
   S.mech = m
   $('bTray').setAttribute('aria-pressed', String(m === 'tray'))
@@ -640,6 +886,13 @@ $('bBelt').onclick = () => setMech('belt')
 
 let lastFeed = 0
 function loop(now) {
+  if (S.track !== null && !S.tw && !busy) {
+    const pt = S.track === 'slot' ? SLOT : headOf(S.track)
+    const L = lookPose(pt), f = reduce ? 1 : 0.08
+    S.P = {x: lerp(S.P.x, L.x, f), y: lerp(S.P.y, L.y, f), z: lerp(S.P.z, L.z, f)}
+    S.pitch = lerp(S.pitch, L.pitch, f)
+  }
+  if (!busy && !S.sleeping && !S.kids.some(k => k.on) && now - lastAct > 20000) scenario(SZ.schlaf)
   render3d(now)
   if (now - lastFeed > 50) { drawCam(); lastFeed = now }
   requestAnimationFrame(loop)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mini-Dum-E Automat</title>
-<meta name="claude:search" content="Interaktive Ansicht eines kleinen Münzautomaten mit Roboterarm in einem Plexiglasgehäuse. Man wirft virtuell einen Euro oder eine falsche Münze ein, eine Kamera mit KI prüft die Münze auf dem Förderband, dann winkt und tanzt der Arm und gibt eine Kapsel mit Lutscher oder Schlüsselanhänger aus. Darunter eine günstige Stückliste und die drei Prüfschritte der Münzerkennung. Wirkt wie ein bunter Spielautomat in Kobaltblau und Orange.">
+<meta name="claude:search" content="Interaktive Ansicht eines kleinen Münzautomaten mit Roboterarm in einem Plexiglasgehäuse. Man wirft virtuell einen Euro oder eine falsche Münze ein, eine Kamera mit KI prüft die Münze auf einer Kippschale oder einem Förderband, dann winkt und tanzt der Arm und gibt eine Kapsel mit Lutscher oder Schlüsselanhänger aus. Eine zweite Kamera sitzt am Arm. Darunter eine Stückliste mit Amazon-Links und die drei Prüfschritte der Münzerkennung. Wirkt wie ein bunter Spielautomat in Kobaltblau und Orange.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
@@ -39,6 +39,10 @@ button[aria-pressed=true]{background:var(--cob);color:#fff}
 .checks li.no::before{content:"✗";color:#ff6a7a}
 #log{margin:0;padding:0;list-style:none;font-size:14px;color:var(--mut);max-height:170px;overflow:auto}
 #log li:first-child{color:var(--ink);font-weight:800}
+a.cart{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:14px;background:var(--or);color:#fff;font-weight:800;text-decoration:none}
+a.cart.alt{background:var(--bg);color:var(--ink);border:2px solid var(--cob)}
+a.cart:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+td a{color:inherit}
 .bandc{background:var(--cob);color:#fff}
 .bandc .lead{color:#d4dcff}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}
@@ -60,7 +64,7 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap">
   <h1>Mini-Dum-E Automat</h1>
-  <p class="lead">Ein Euro rein, die KI-Kamera prüft ihn auf dem Förderband, Dum-E winkt, tanzt und gibt eine Kapsel aus. Probier es aus: Knöpfe rechts.</p>
+  <p class="lead">Ein Euro rein, die KI-Kamera prüft ihn auf der Kippschale, Dum-E winkt, tanzt und gibt eine Kapsel aus. Die zweite Kamera sitzt am Arm. Probier es aus: Knöpfe rechts.</p>
 
   <div class="stage">
     <svg id="m" viewBox="0 0 800 720" aria-label="Frontansicht des Automaten"></svg>
@@ -73,13 +77,17 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
         <button id="bMiss" aria-pressed="false">Greifer verfehlt einmal</button>
         <button id="bFill">Magazin auffüllen</button>
       </div>
+      <div class="btns" role="group" aria-label="Münz-Mechanik">
+        <button id="bTray" aria-pressed="true">Kippschale</button>
+        <button id="bBelt" aria-pressed="false">Förderband</button>
+      </div>
       <div class="feed">
         <h3>Münzkamera unter dem Einwurf · KI</h3>
         <svg id="cam" viewBox="0 0 320 180"></svg>
         <ul class="checks" id="checks"></ul>
       </div>
       <div class="feed">
-        <h3>Kamera über dem Arm</h3>
+        <h3>Kamera am Arm</h3>
         <svg id="top" viewBox="0 0 320 120"></svg>
       </div>
       <ul id="log" aria-live="polite"></ul>
@@ -99,9 +107,13 @@ tr.sum td{border-bottom:0;font-size:18px;font-weight:800}
 </div></section>
 
 <section class="band"><div class="wrap">
-  <h2>Was du brauchst, so billig wie möglich</h2>
-  <div class="scroll"><table class="stack" id="bom"><thead><tr><th>Teil</th><th>Was genau</th><th>Wofür</th><th style="text-align:right">ca. €</th></tr></thead><tbody></tbody></table></div>
-  <p class="hint">Preise sind grobe Schätzungen. Pi 5 und AI HAT sind aus deinem Warenkorb und hier nicht mitgerechnet.</p>
+  <h2>Was du brauchst</h2>
+  <div class="btns" style="margin-bottom:16px">
+    <a class="cart" href="https://www.amazon.de/gp/aws/cart/add.html?ASIN.1=B0CMLNPH8V&amp;Quantity.1=1&amp;ASIN.2=B0DKNBP41T&amp;Quantity.2=2&amp;ASIN.3=B0DQBHNT9C&amp;Quantity.3=1&amp;ASIN.4=B0CNDCMTL3&amp;Quantity.4=1&amp;ASIN.5=B07DK6YD6Y&amp;Quantity.5=1&amp;ASIN.6=B09PF33NKM&amp;Quantity.6=1&amp;ASIN.7=B0FPQJHHM6&amp;Quantity.7=1&amp;ASIN.8=B07TSPBTY9&amp;Quantity.8=1&amp;ASIN.9=B000K09Z4W&amp;Quantity.9=1&amp;ASIN.10=B01CDTED80&amp;Quantity.10=1&amp;ASIN.11=B08RMDHP4X&amp;Quantity.11=1&amp;ASIN.12=B08YJX7MM2&amp;Quantity.12=1&amp;ASIN.13=B0CP284QXL&amp;Quantity.13=1">Alles in den Amazon-Warenkorb (mit Kippschale)</a>
+    <a class="cart alt" href="https://www.amazon.de/gp/aws/cart/add.html?ASIN.1=B01MEGIHLF&amp;Quantity.1=1">+ Förderband-Motor</a>
+  </div>
+  <div class="scroll"><table class="stack" id="bom"><thead><tr><th>Teil</th><th>Produkt</th><th>Menge</th><th style="text-align:right">ca. €</th></tr></thead><tbody></tbody></table></div>
+  <p class="hint">Preise aus der Amazon-Suche oder geschätzt (mit ~ markiert); vor dem Bestellen im Warenkorb prüfen. Nach dem Öffnen des Warenkorb-Links auf Amazon noch „In den Einkaufswagen“ tippen. Beim Arm prüfen, ob ein 12-V-Netzteil dabei ist.</p>
 </div></section>
 
 <script>
@@ -110,23 +122,33 @@ const $ = id => document.getElementById(id)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ---------- Stückliste
+const A = id => 'https://www.amazon.de/dp/' + id
 const BOM = [
-  ['Mini-Arm', '4-Achs-Acryl-Arm mit 4× MG90S (MeArm-Bauart)', 'winken, tanzen, Kapsel greifen', 30],
-  ['Servotreiber', 'PCA9685, 16 Kanäle', 'Servos vom Pi steuern', 8],
-  ['Kamera unten', 'Pi-Kamera OV5647 (Nachbau) + weißer LED-Ring', 'Münze erkennen', 15],
-  ['Kamera oben', 'Pi-Kamera OV5647 (Nachbau)', 'Arm und Kapseln sehen, Show', 10],
-  ['Förderband', '28BYJ-48 Schrittmotor + ULN2003 + Gummiriemen', 'Münze zur Kasse oder zurück', 6],
-  ['Gehäuse', 'Acryl-Vitrine ca. 30 × 30 × 40 cm, Schlitze selbst bohren', 'Plexiglas-Gehege', 35],
-  ['Sockel', 'Sperrholz 10 mm, schwarz lackiert', 'Förderband, Kasse, Ausgabe', 15],
-  ['Magazin', 'Acrylrohr Ø 55 mm + 20 leere Kapseln 50 mm', 'Preise immer an derselben Greifstelle', 25],
-  ['Ausgabe', 'Schacht mit Klappe + IR-Lichtschranke', 'Preis kommt sicher raus, keine Hand zum Arm', 6],
-  ['Kasse', 'kleine abschließbare Geldkassette', 'Euros sammeln', 10],
-  ['Show', 'WS2812B LED-Streifen 50 cm + Mini-Lautsprecher (USB)', 'Licht und Musik beim Tanzen', 15],
-  ['Strom', '5 V / 5 A Netzteil für Servos + Pi-Netzteil', 'getrennte Versorgung, sonst ruckelt der Pi', 15]
+  ['Arm', 'Waveshare RoArm-M2-S (Bus-Servos, 0,5 kg, Kamerahalter)', A('B0CMLNPH8V'), '1', '~230'],
+  ['Kameras', 'ZDE OV5647 Pi-Kamera (Münze + Arm)', A('B0DKNBP41T'), '2', '~24'],
+  ['Kabel Münzkamera', 'ZDE Kamerakabel 15→22 Pin, 30 cm, 2er', A('B0DQBHNT9C'), '1', '~9'],
+  ['Kabel Armkamera', 'Offizielles Pi-5-Kamerakabel 500 mm', A('B0CNDCMTL3'), '1', '~5'],
+  ['Servotreiber', 'DollaTek PCA9685 (Kippschale + Klappe)', A('B07DK6YD6Y'), '1', '6'],
+  ['Servos', '6× MG90 aus deinem alten Warenkorb', '', '2 nötig', 'hast du'],
+  ['Kippschale', 'Blechstreifen oder Sperrholz + 1 Servo', '', '1', 'Baumarkt'],
+  ['nur Förderband', 'ELEGOO 28BYJ-48 + ULN2003, Band aus Fahrradschlauch', A('B01MEGIHLF'), '1', '(16)'],
+  ['Gehäuse', 'Acryl-Vitrine 30 × 30 × 40 cm', A('B09PF33NKM'), '1', '66'],
+  ['Kapseln', 'BESPORTBLE Kapseln 50 mm, 50 Stück', A('B0FPQJHHM6'), '1', '26'],
+  ['Lichtschranke', 'IR-Hindernissensor, 5 Stück', A('B07TSPBTY9'), '1', '8'],
+  ['Kasse', 'Burg-Wächter Money 5015', A('B000K09Z4W'), '1', '8'],
+  ['LEDs', 'BTF-LIGHTING WS2812B 1 m (8 LEDs als Kamera-Ring)', A('B01CDTED80'), '1', '~12'],
+  ['Sound', 'Waveshare USB-Soundkarte mit Lautsprecher', A('B08RMDHP4X'), '1', '20'],
+  ['Netzteil', '5 V / 5 A, 5,5-mm-Hohlstecker (Variante 5A)', A('B08YJX7MM2'), '1', '~12'],
+  ['Rechner', 'BerryBase Pi 5 8 GB + Active Cooler + Netzteil', A('B0CP284QXL'), '1', '~150'],
+  ['Speicher', 'SanDisk Extreme 128 GB', '', '1', 'hast du'],
+  ['Kleinkram', 'Jumper-Kabel-Set', 'https://www.amazon.de/s?k=Jumper+Kabel+Set+Dupont', '1', '~7'],
+  ['Baumarkt', 'Sperrholz 10 mm, Schrauben, Heißkleber, Rohr DN 50 (Magazin)', '', '', '~25']
 ]
-const sum = BOM.reduce((s, r) => s + r[3], 0)
-$('bom').tBodies[0].innerHTML = BOM.map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td class="p">${r[3]}</td></tr>`).join('') +
-  `<tr class="sum"><td>Summe</td><td></td><td></td><td class="p">≈ ${sum}</td></tr>`
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+const num = t => /^~?\d+$/.test(t) ? +t.replace('~', '') : 0
+const sum = BOM.reduce((s, r) => s + num(r[4]), 0)
+$('bom').tBodies[0].innerHTML = BOM.map(r => `<tr><td><b>${esc(r[0])}</b></td><td>${r[2] ? `<a href="${r[2]}">${esc(r[1])}</a>` : esc(r[1])}</td><td>${esc(r[3])}</td><td class="p">${esc(r[4])}</td></tr>`).join('') +
+  `<tr class="sum"><td>Summe mit Kippschale</td><td></td><td></td><td class="p">≈ ${sum}</td></tr>`
 
 // ---------- Automat zeichnen
 const svg = $('m')
@@ -135,7 +157,7 @@ svg.innerHTML = `
 <defs>
   <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".5" stop-color="#cfe0ff" stop-opacity=".12"/><stop offset="1" stop-color="#ffffff" stop-opacity=".35"/></linearGradient>
   <linearGradient id="cab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4fe0"/><stop offset="1" stop-color="#16308f"/></linearGradient>
-  <linearGradient id="arm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#e8530a"/></linearGradient>
+  <linearGradient id="arm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3f52"/><stop offset="1" stop-color="#181b26"/></linearGradient>
 </defs>
 <ellipse cx="400" cy="702" rx="360" ry="14" fill="#000" opacity=".12"/>
 <!-- Kopf mit Display -->
@@ -147,10 +169,6 @@ svg.innerHTML = `
 <!-- Innenraum -->
 <rect x="60" y="98" width="680" height="412" fill="light-dark(#eef3ff,#121a48)"/>
 <rect x="60" y="490" width="680" height="20" fill="light-dark(#c9d2f2,#1b2563)"/>
-<!-- Kamera oben -->
-<path d="M430 118 L330 300 L530 300 Z" fill="#3a6cff" opacity=".08"/>
-<rect x="410" y="98" width="40" height="22" rx="5" fill="#0a0f2e"/><circle cx="430" cy="114" r="6" fill="#3a6cff"/>
-<text x="460" y="116" font-size="13" fill="var(--mut)">Kamera oben</text>
 <!-- Magazin -->
 <rect x="606" y="150" width="58" height="330" rx="10" fill="#ffffff" opacity=".35" stroke="#9fb0ea"/>
 <g id="mag"></g>
@@ -175,9 +193,7 @@ svg.innerHTML = `
 <!-- Münzkamera -->
 <rect x="500" y="568" width="34" height="16" rx="4" fill="#3a3f66"/><circle cx="517" cy="584" r="9" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/>
 <path d="M517 590 L492 628 L542 628 Z" fill="#ffd23f" opacity=".35"/>
-<!-- Förderband -->
-<rect x="400" y="628" width="290" height="12" rx="6" fill="#2c3158"/>
-<circle cx="406" cy="634" r="8" fill="#555c8a"/><circle cx="684" cy="634" r="8" fill="#555c8a"/>
+<!-- Kippschale oder Förderband -->
 <g id="belt"></g>
 <!-- Kasse -->
 <rect x="346" y="612" width="46" height="40" rx="5" fill="#4a5277"/><text x="369" y="636" text-anchor="middle" font-size="11" fill="#fff">Kasse</text>
@@ -205,7 +221,7 @@ function ik(tx, ty) {
 
 // ---------- Zustand
 const S = {
-  tgt: {x: 430, y: 300}, wrist: 90, grip: 1, mag: 6, miss: false, carry: false,
+  tgt: {x: 430, y: 300}, wrist: 90, grip: 1, mag: 6, miss: false, carry: false, mech: 'tray', tilt: 0,
   coin: null, prize: null, phase: 'idle', checks: [], camCoin: null, topSeen: false, beltOff: 0, leds: 0
 }
 const COLORS = ['#ff6a1a', '#ffd23f', '#3a6cff', '#4fe08a', '#ff4fa3', '#9a6bff']
@@ -214,18 +230,23 @@ function draw() {
   const {ex, ey, tx, ty} = ik(S.tgt.x, S.tgt.y)
   const w = S.wrist * Math.PI / 180, gx = tx + 26 * Math.cos(w), gy = ty + 26 * Math.sin(w)
   const o = S.grip ? 13 : 7, px = -Math.sin(w), py = Math.cos(w)
+  // Kamera am Handgelenk: seitlich versetzt, schaut in Greifrichtung
+  const cx = tx + px * 16, cy = ty + py * 16, cw = S.wrist
+  const cone = S.topSeen ? .35 : .14
   $('armg').innerHTML = `
-    <rect x="${BASE.x - 44}" y="${BASE.y - 12}" width="88" height="18" rx="6" fill="#0e1640"/>
-    <circle cx="${BASE.x}" cy="${BASE.y - 10}" r="22" fill="#0e1640"/>
-    <line x1="${BASE.x}" y1="${BASE.y - 10}" x2="${ex}" y2="${ey}" stroke="url(#arm)" stroke-width="24" stroke-linecap="round"/>
-    <line x1="${ex}" y1="${ey}" x2="${tx}" y2="${ty}" stroke="url(#arm)" stroke-width="18" stroke-linecap="round"/>
-    <circle cx="${ex}" cy="${ey}" r="12" fill="#0e1640"/><circle cx="${ex}" cy="${ey}" r="5" fill="#ffd23f"/>
-    <circle cx="${tx}" cy="${ty}" r="9" fill="#0e1640"/>
-    <line x1="${tx}" y1="${ty}" x2="${gx}" y2="${gy}" stroke="#0e1640" stroke-width="8" stroke-linecap="round"/>
-    <line x1="${gx + px * o}" y1="${gy + py * o}" x2="${gx + px * o + 16 * Math.cos(w)}" y2="${gy + py * o + 16 * Math.sin(w)}" stroke="#0e1640" stroke-width="6" stroke-linecap="round"/>
-    <line x1="${gx - px * o}" y1="${gy - py * o}" x2="${gx - px * o + 16 * Math.cos(w)}" y2="${gy - py * o + 16 * Math.sin(w)}" stroke="#0e1640" stroke-width="6" stroke-linecap="round"/>
-    ${S.carry ? cap(gx + 18 * Math.cos(w), gy + 18 * Math.sin(w), S.carry) : ''}
-    <circle cx="${BASE.x}" cy="${BASE.y - 22}" r="0"/>`
+    <rect x="${BASE.x - 46}" y="${BASE.y - 12}" width="92" height="18" rx="6" fill="#141722"/>
+    <circle cx="${BASE.x}" cy="${BASE.y - 12}" r="24" fill="#141722"/><circle cx="${BASE.x}" cy="${BASE.y - 12}" r="9" fill="#ff6a1a"/>
+    <line x1="${BASE.x}" y1="${BASE.y - 12}" x2="${ex}" y2="${ey}" stroke="url(#arm)" stroke-width="18" stroke-linecap="round"/>
+    <line x1="${BASE.x}" y1="${BASE.y - 12}" x2="${ex}" y2="${ey}" stroke="#ff6a1a" stroke-width="2" stroke-dasharray="1 14" stroke-linecap="round" opacity=".8"/>
+    <line x1="${ex}" y1="${ey}" x2="${tx}" y2="${ty}" stroke="url(#arm)" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="${ex}" cy="${ey}" r="13" fill="#141722"/><circle cx="${ex}" cy="${ey}" r="6" fill="#ff6a1a"/>
+    <circle cx="${tx}" cy="${ty}" r="10" fill="#141722"/><circle cx="${tx}" cy="${ty}" r="4" fill="#ff6a1a"/>
+    <line x1="${tx}" y1="${ty}" x2="${gx}" y2="${gy}" stroke="#141722" stroke-width="9" stroke-linecap="round"/>
+    <line x1="${gx + px * o}" y1="${gy + py * o}" x2="${gx + px * o + 16 * Math.cos(w)}" y2="${gy + py * o + 16 * Math.sin(w)}" stroke="#141722" stroke-width="6" stroke-linecap="round"/>
+    <line x1="${gx - px * o}" y1="${gy - py * o}" x2="${gx - px * o + 16 * Math.cos(w)}" y2="${gy - py * o + 16 * Math.sin(w)}" stroke="#141722" stroke-width="6" stroke-linecap="round"/>
+    <path d="M${cx} ${cy} L${cx + 70 * Math.cos(w) + 22 * px} ${cy + 70 * Math.sin(w) + 22 * py} L${cx + 70 * Math.cos(w) - 22 * px} ${cy + 70 * Math.sin(w) - 22 * py} Z" fill="#3a6cff" opacity="${cone}"/>
+    <g transform="translate(${cx} ${cy}) rotate(${cw})"><rect x="-8" y="-6" width="16" height="12" rx="2" fill="#0a0f2e" stroke="#3a6cff"/><circle cx="6" cy="0" r="3" fill="#3a6cff"/></g>
+    ${S.carry ? cap(gx + 18 * Math.cos(w), gy + 18 * Math.sin(w), S.carry) : ''}`
   // Magazin
   $('mag').innerHTML = Array.from({length: S.mag}, (_, i) => cap(635, 456 - i * 52, COLORS[i % 6])).join('')
   // Münze und Preis
@@ -233,11 +254,25 @@ function draw() {
   if (S.coin) it += coin(S.coin.x, S.coin.y, S.coin.fake)
   if (S.prize) it += cap(S.prize.x, S.prize.y, S.prize.c)
   $('items').innerHTML = it
-  // Band-Streifen
-  $('belt').innerHTML = Array.from({length: 15}, (_, i) => {
-    const x = 400 + ((i * 20 + S.beltOff) % 290 + 290) % 290
-    return `<rect x="${x}" y="629" width="3" height="10" fill="#6a72a8"/>`
-  }).join('')
+  // Kippschale oder Förderband
+  if (S.mech === 'belt') {
+    $('belt').innerHTML = `<rect x="400" y="628" width="290" height="12" rx="6" fill="#2c3158"/>
+      <circle cx="406" cy="634" r="8" fill="#555c8a"/><circle cx="684" cy="634" r="8" fill="#555c8a"/>` +
+      Array.from({length: 15}, (_, i) => {
+        const x = 400 + ((i * 20 + S.beltOff) % 290 + 290) % 290
+        return `<rect x="${x}" y="629" width="3" height="10" fill="#6a72a8"/>`
+      }).join('')
+  } else {
+    $('belt').innerHTML = `
+      <path d="M668 530 L560 608" stroke="#555c8a" stroke-width="4" stroke-linecap="round"/>
+      <rect x="505" y="628" width="24" height="16" rx="3" fill="#3a3f66"/>
+      <g transform="rotate(${S.tilt} 517 624)">
+        <rect x="477" y="620" width="80" height="6" rx="3" fill="#aab3e0"/>
+        <rect x="477" y="610" width="4" height="12" fill="#aab3e0"/><rect x="553" y="610" width="4" height="12" fill="#aab3e0"/>
+      </g>
+      <circle cx="517" cy="624" r="3" fill="#ff6a1a"/>
+      <text x="530" y="656" font-size="11" fill="#aab3e0">Kippschale (Servo)</text>`
+  }
   // LEDs
   $('leds').innerHTML = Array.from({length: 12}, (_, i) => {
     const on = S.leds && (Math.floor(S.leds) + i) % 3 === 0
@@ -273,12 +308,16 @@ function drawCam() {
   $('cam').innerHTML = c
   $('checks').innerHTML = S.checks.map(([t, r]) => `<li class="${r === true ? 'ok' : r === false ? 'no' : ''}">${t}</li>`).join('')
   let t = `<rect width="320" height="120" fill="#1d2240"/>`
-  for (let i = 0; i < S.mag; i++) t += `<circle cx="${250}" cy="${100 - i * 16}" r="7" fill="${COLORS[i % 6]}" opacity=".9"/>`
-  t += `<rect x="40" y="70" width="40" height="30" fill="#0a0f2e" stroke="#4a5277"/><text x="60" y="64" text-anchor="middle" font-size="11" fill="#aab3e0">Ausgabe</text>`
-  const ax = 160 + (S.tgt.x - 430) * 0.4, ay = 60 + (S.tgt.y - 300) * 0.15
-  t += `<line x1="160" y1="110" x2="${ax}" y2="${ay}" stroke="#ff6a1a" stroke-width="8" stroke-linecap="round"/><circle cx="${ax}" cy="${ay}" r="6" fill="#ffd23f"/>`
-  if (S.topSeen) t += `<rect x="232" y="${100 - (S.mag - 1) * 16 - 12}" width="36" height="24" fill="none" stroke="#4fe08a" stroke-width="2"/><text x="226" y="${100 - (S.mag - 1) * 16 - 16}" text-anchor="end" font-size="12" font-weight="800" fill="#4fe08a">Kapsel 96 %</text>`
-  t += `<text x="10" y="18" font-size="12" fill="#aab3e0">Magazin: ${S.mag}</text>`
+  if (S.topSeen) {
+    t += `<circle cx="160" cy="62" r="40" fill="#fff"/><path d="M120 62 A40 40 0 0 0 200 62 Z" fill="${COLORS[(S.mag - 1 + 6) % 6]}"/>
+          <rect x="112" y="16" width="96" height="94" fill="none" stroke="#4fe08a" stroke-width="3"/>
+          <rect x="112" y="0" width="100" height="16" fill="#4fe08a"/><text x="116" y="12" font-size="12" font-weight="800" fill="#0a0f2e">Kapsel 96 %</text>`
+  } else {
+    t += `<g transform="rotate(${(S.wrist - 90) * .5} 160 60)">` +
+      Array.from({length: 6}, (_, i) => `<rect x="-40" y="${i * 24 + 8}" width="400" height="2" fill="#2a3058"/>`).join('') + `</g>`
+    t += `<text x="160" y="66" text-anchor="middle" fill="#6a72a8" font-size="14">${S.carry ? 'trage Kapsel …' : 'Blick aus der Hand'}</text>`
+  }
+  t += `<text x="10" y="114" font-size="12" fill="#aab3e0">Magazin: ${S.mag}</text>`
   $('top').innerHTML = t
 }
 
@@ -312,9 +351,28 @@ async function armTo(x, y, wrist, ms = 700) {
 async function belt(fromX, toX, ms) {
   await tween(ms, t => { S.coin.x = lerp(fromX, toX, t); S.beltOff += (toX < fromX ? -3 : 3) })
 }
+// Münze vom Schlitz unter die Kamera
+async function zurKamera() {
+  if (S.mech === 'belt') {
+    await tween(500, t => { S.coin.y = lerp(520, 622, t) })
+    return belt(674, 517, 700)
+  }
+  await tween(700, t => { S.coin.x = lerp(674, 517, t); S.coin.y = lerp(520, 614, t) })
+}
+// nach links in die Kasse oder nach rechts zur Rückgabe
+async function wegfahren(kasse) {
+  if (S.mech === 'belt') {
+    if (kasse) { await belt(517, 369, 800); return tween(250, t => { S.coin.y = lerp(622, 640, t) }) }
+    await belt(517, 706, 800); return tween(300, t => { S.coin.y = lerp(622, 662, t) })
+  }
+  const dir = kasse ? -1 : 1
+  await tween(250, t => { S.tilt = dir * 28 * t })
+  await tween(500, t => { S.coin.x = lerp(517, kasse ? 369 : 706, t); S.coin.y = lerp(614, kasse ? 636 : 662, t) })
+  await tween(250, t => { S.tilt = dir * 28 * (1 - t) })
+}
 
 let busy = false
-function setBusy(b) { busy = b; for (const id of ['bEuro', 'bFake', 'bFill']) $(id).disabled = b }
+function setBusy(b) { busy = b; for (const id of ['bEuro', 'bFake', 'bFill', 'bTray', 'bBelt']) $(id).disabled = b }
 
 async function einwurf(fake) {
   if (busy) return
@@ -322,8 +380,7 @@ async function einwurf(fake) {
   log(fake ? 'Münze eingeworfen (Unterlegscheibe)' : '1 € eingeworfen')
   disp('Prüfe …')
   S.coin = {x: 674, y: 520, fake}
-  await tween(500, t => { S.coin.y = lerp(520, 622, t) })
-  await belt(674, 517, 700)
+  await zurKamera()
   // Kamera + KI
   S.camCoin = {x: 160, fake, box: false}
   await sleep(350)
@@ -338,19 +395,17 @@ async function einwurf(fake) {
   if (ok && S.mag === 0) {
     S.checks.push(['Magazin leer – Münze zurück', false])
     disp('Leider leer!'); log('Magazin leer: Münze wird zurückgegeben')
-    await belt(517, 706, 800); S.coin.y = 662; await sleep(500)
+    await wegfahren(false); await sleep(500)
     S.coin = null; S.camCoin = null; setBusy(false); return
   }
   if (!ok) {
-    disp('Keine 1 € – zurück'); log('Abgelehnt: Band fährt rückwärts zur Rückgabe')
-    await belt(517, 706, 800)
-    await tween(300, t => { S.coin.y = lerp(622, 662, t) })
+    disp('Keine 1 € – zurück'); log(S.mech === 'belt' ? 'Abgelehnt: Band fährt rückwärts zur Rückgabe' : 'Abgelehnt: Schale kippt nach rechts zur Rückgabe')
+    await wegfahren(false)
     await sleep(1200)
     S.coin = null; S.camCoin = null; disp('1 € einwerfen!'); setBusy(false); return
   }
-  disp('Danke!'); log('Erkannt: Band fährt Euro in die Kasse')
-  await belt(517, 369, 800)
-  await tween(250, t => { S.coin.y = lerp(622, 640, t) })
+  disp('Danke!'); log(S.mech === 'belt' ? 'Erkannt: Band fährt Euro in die Kasse' : 'Erkannt: Schale kippt Euro in die Kasse')
+  await wegfahren(true)
   S.coin = null; S.camCoin = null
   await show()
   setBusy(false)
@@ -370,7 +425,7 @@ async function show() {
   }
   S.leds = 0
   // Greifen
-  disp('Moment …'); log('Kamera oben sucht die Kapsel')
+  disp('Moment …'); log('Armkamera sucht die Kapsel')
   S.topSeen = true
   let gegriffen = false
   for (let v = 1; v <= 2 && !gegriffen; v++) {
@@ -410,6 +465,14 @@ async function show() {
 $('bEuro').onclick = () => einwurf(false)
 $('bFake').onclick = () => einwurf(true)
 $('bMiss').onclick = e => { S.miss = !S.miss; e.target.setAttribute('aria-pressed', String(S.miss)) }
+function setMech(m) {
+  S.mech = m
+  $('bTray').setAttribute('aria-pressed', String(m === 'tray'))
+  $('bBelt').setAttribute('aria-pressed', String(m === 'belt'))
+  log(m === 'tray' ? 'Mechanik: Kippschale' : 'Mechanik: Förderband')
+}
+$('bTray').onclick = () => setMech('tray')
+$('bBelt').onclick = () => setMech('belt')
 $('bFill').onclick = () => { S.mag = 6; log('Magazin aufgefüllt (6 Kapseln)'); disp('1 € einwerfen!') }
 
 function loop() { draw(); drawCam(); requestAnimationFrame(loop) }

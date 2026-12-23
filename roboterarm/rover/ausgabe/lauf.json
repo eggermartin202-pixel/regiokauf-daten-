@@ -1,0 +1,263 @@
+{
+ "seed": 500,
+ "texte": [
+  [
+   179,
+   "Riegelpapier: ich fahre hin."
+  ],
+  [
+   550,
+   "Riegelpapier: Boden dort +0 mm. Ich greife."
+  ],
+  [
+   905,
+   "Riegelpapier ist im Behälter. Das war Nummer 1."
+  ],
+  [
+   905,
+   "Flaschendeckel: ich fahre hin."
+  ],
+  [
+   1042,
+   "Flaschendeckel: Boden dort +0 mm. Ich greife."
+  ],
+  [
+   1406,
+   "Flaschendeckel ist im Behälter. Das war Nummer 2."
+  ],
+  [
+   1406,
+   "Zigarettenstummel: ich fahre hin."
+  ],
+  [
+   1708,
+   "Zigarettenstummel: Boden dort -0 mm. Ich greife."
+  ],
+  [
+   2080,
+   "Zigarettenstummel ist im Behälter. Das war Nummer 3."
+  ],
+  [
+   2080,
+   "Riegelpapier: ich fahre hin."
+  ],
+  [
+   2281,
+   "Kante im Weg, Riegelpapier lasse ich liegen."
+  ],
+  [
+   2911,
+   "Lidar: Hindernis voraus. Ich fahre außen herum."
+  ],
+  [
+   3247,
+   "Papierkugel: ich fahre hin."
+  ],
+  [
+   3340,
+   "Papierkugel: Boden dort -8 mm. Ich greife."
+  ],
+  [
+   3671,
+   "Nichts im Greifer."
+  ],
+  [
+   3676,
+   "Papierkugel: Boden dort -8 mm. Ich greife (Versuch 2)."
+  ],
+  [
+   4061,
+   "Papierkugel ist im Behälter. Das war Nummer 4."
+  ],
+  [
+   4061,
+   "Zigarettenstummel: liegt quer, ich fahre anders heran."
+  ],
+  [
+   4599,
+   "Zigarettenstummel: ich fahre hin."
+  ],
+  [
+   4700,
+   "Kante im Weg, Zigarettenstummel lasse ich liegen."
+  ],
+  [
+   4710,
+   "Zigarettenstummel: liegt quer, ich fahre anders heran."
+  ],
+  [
+   5190,
+   "Zigarettenstummel sehe ich nicht mehr."
+  ],
+  [
+   5926,
+   "Zigarettenstummel: ich fahre hin."
+  ],
+  [
+   6216,
+   "Zigarettenstummel: ich fahre hin."
+  ],
+  [
+   6350,
+   "Zigarettenstummel: Boden dort +4 mm. Ich greife (Versuch 2)."
+  ],
+  [
+   6694,
+   "Zigarettenstummel liegt noch da."
+  ],
+  [
+   6694,
+   "Zigarettenstummel: Boden dort +4 mm. Ich greife (Versuch 3)."
+  ],
+  [
+   7049,
+   "Zigarettenstummel ist im Behälter. Das war Nummer 5."
+  ],
+  [
+   7408,
+   "Riegelpapier: ich fahre hin."
+  ],
+  [
+   7611,
+   "Kante im Weg, Riegelpapier lasse ich liegen."
+  ],
+  [
+   7946,
+   "Riegelpapier: ich fahre hin."
+  ],
+  [
+   8244,
+   "Kante im Weg, Riegelpapier lasse ich liegen."
+  ],
+  [
+   8775,
+   "Zigarettenstummel: liegt quer, ich fahre anders heran."
+  ],
+  [
+   9420,
+   "Zigarettenstummel sehe ich nicht mehr."
+  ],
+  [
+   9859,
+   "Zigarettenstummel: ich fahre hin."
+  ],
+  [
+   10003,
+   "Zigarettenstummel: liegt quer, ich fahre anders heran."
+  ],
+  [
+   10491,
+   "Zigarettenstummel: Boden dort +3 mm. Ich greife."
+  ],
+  [
+   10866,
+   "Zigarettenstummel ist im Behälter. Das war Nummer 6."
+  ],
+  [
+   11154,
+   "Lidar: Hindernis voraus. Zurück."
+  ],
+  [
+   11382,
+   "Zigarettenstummel: ich fahre hin."
+  ],
+  [
+   11584,
+   "Zigarettenstummel sehe ich nicht mehr."
+  ],
+  [
+   11584,
+   "Zigarettenstummel: ich fahre hin."
+  ],
+  [
+   12090,
+   "Zigarettenstummel sehe ich nicht mehr."
+  ],
+  [
+   12476,
+   "Zigarettenstummel: ich fahre hin."
+  ],
+  [
+   13079,
+   "Zigarettenstummel: Boden dort +0 mm. Ich greife (Versuch 2)."
+  ],
+  [
+   13424,
+   "Zigarettenstummel ist im Behälter. Das war Nummer 7."
+  ],
+  [
+   14863,
+   "Fertig. 7 Teile gesammelt."
+  ]
+ ],
+ "blicke": [
+  35,
+  106,
+  179,
+  550,
+  905,
+  905,
+  1042,
+  1406,
+  1406,
+  1708,
+  2080,
+  2080,
+  2325,
+  2687,
+  2831,
+  2911,
+  3247,
+  3340,
+  3676,
+  4061,
+  4061,
+  4599,
+  4710,
+  5190,
+  5190,
+  5544,
+  5926,
+  6216,
+  6350,
+  6694,
+  6694,
+  7049,
+  7049,
+  7408,
+  7655,
+  7946,
+  8288,
+  8775,
+  9420,
+  9420,
+  9859,
+  10003,
+  10491,
+  10866,
+  10866,
+  11382,
+  11584,
+  11584,
+  12090,
+  12090,
+  12476,
+  13079,
+  13424,
+  13424,
+  14524,
+  14680,
+  14803,
+  14863
+ ],
+ "drin": [
+  "Zigarettenstummel#0",
+  "Zigarettenstummel#2",
+  "Zigarettenstummel#3",
+  "Zigarettenstummel#4",
+  "Papierkugel#0",
+  "Flaschendeckel#0",
+  "Riegelpapier#0"
+ ],
+ "weg": 17.151375827571442
+}

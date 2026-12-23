@@ -7,3 +7,4 @@ __pycache__/
 rover/ausgabe/*.png
 rover/ausgabe/lauf.npz
 MUJOCO_LOG.TXT
+rover/ausgabe/rover.blend

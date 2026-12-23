@@ -1,0 +1,4 @@
+ausgabe/v_*.png
+ausgabe/*_[0-9][0-9].png
+ausgabe/lauf.npz
+__pycache__/

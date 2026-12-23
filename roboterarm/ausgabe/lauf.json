@@ -1,0 +1,73 @@
+{
+ "texte": [
+  [
+   10,
+   "Ich sehe 9 Dinge. Nächstes Ziel: Zigarettenstummel"
+  ],
+  [
+   214,
+   "Zigarettenstummel gegriffen. Ab in die Tonne."
+  ],
+  [
+   335,
+   "Ich sehe 8 Dinge. Nächstes Ziel: Flaschendeckel"
+  ],
+  [
+   525,
+   "Flaschendeckel gegriffen. Ab in die Tonne."
+  ],
+  [
+   636,
+   "Ich sehe 7 Dinge. Nächstes Ziel: Kaffeekapsel"
+  ],
+  [
+   829,
+   "Kaffeekapsel gegriffen. Ab in die Tonne."
+  ],
+  [
+   915,
+   "Ich sehe 6 Dinge. Nächstes Ziel: Papierkugel"
+  ],
+  [
+   1094,
+   "Papierkugel gegriffen. Ab in die Tonne."
+  ],
+  [
+   1179,
+   "Riegelpapier liegt quer. Ohne Handgelenk drehe ich es erst zurecht."
+  ],
+  [
+   1389,
+   "Riegelpapier liegt quer. Ohne Handgelenk drehe ich es erst zurecht."
+  ],
+  [
+   1595,
+   "Ich sehe 5 Dinge. Nächstes Ziel: Riegelpapier"
+  ],
+  [
+   1797,
+   "Riegelpapier gegriffen. Ab in die Tonne."
+  ],
+  [
+   1900,
+   "Fertig. Getränkedose: Müll, aber 80 mm breit - passt nicht; Spielzeugauto: kein Müll - bleibt liegen; Kronkorken: Müll, aber zu flach für den Greifer (6 mm); unbekannt: kenne ich nicht - Finger weg"
+  ]
+ ],
+ "ansichten": [
+  10,
+  335,
+  636,
+  915,
+  1179,
+  1389,
+  1595,
+  1900
+ ],
+ "tonne": [
+  "Riegelpapier",
+  "Papierkugel",
+  "Kaffeekapsel",
+  "Flaschendeckel",
+  "Zigarettenstummel"
+ ]
+}

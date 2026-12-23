@@ -71,6 +71,48 @@ Arm steht auf dem Boden, Kamera hängt etwa 85 cm hoch mittig über der Fläche 
 Beim ersten Mal Hand am Netzschalter, Gesicht und Hände weg. Bleibt der Arm hängen, schickt das
 Programm den Nothalt `{"T":0}`; danach mit `{"T":999}` wieder freigeben.
 
+## Rover: das Ganze auf Rädern, draußen auf Asphalt und Kies
+
+Ordner `rover/`. Der Arm sitzt auf einem Waveshare UGV Rover, hinten hängt ein Müllbehälter.
+**Nur simuliert, nichts davon ist an echter Hardware getestet.**
+
+So arbeitet er: Bahn abfahren, alle 30 cm schauen, Teil anfahren (das Auto stellt sich passend zum Teil, weil
+der Arm kein Handgelenk hat), noch einmal schauen, Bodenhöhe messen, greifen, nach hinten werfen, nachprüfen.
+
+8 komplette Einsätze in neuen Welten, je 8 Müllteile, Stöckchen, Blätter und ein Poller:
+
+| | Asphalt | Kies |
+|---|---|---|
+| Zigarettenstummel | 16/18 | 11/22 |
+| Papierkugel | 3/4 | 4/4 |
+| Flaschendeckel | 6/6 | 1/2 |
+| Riegelpapier | 3/3 | 3/5 |
+| **zusammen** | **28/31** | **19/33** |
+
+Stöckchen und Blätter mitgenommen: 0/48. Poller berührt: in 1 von 8 Einsätzen.
+
+| Sensor | wofür | Befund in der Simulation |
+|---|---|---|
+| Farbkamera + Netz | Müll finden | 155/161 Stummel im Kies gefunden, 4 Fehlalarme in 28 Bildern |
+| Tiefenkamera | Bodenhöhe am Teil | wichtig ist, *neben* dem Teil zu messen |
+| Lidar (vorn) | Hindernisse | hinten blind, deshalb die Hecksensoren |
+| 2 Abstandssensoren vorn nach unten | Bordsteinkante | 8/8 rechtzeitig gestoppt |
+| je 2 Abstandssensoren hinten waagerecht und nach unten | Rückwärtsfahren | ohne sie 8 von 100 Fahrten am Poller, mit Zusatzprüfung beim Drehen 3 von 100 |
+| Raddrehzahl + Kreisel | kurze Strecken | auf Kies nach einem Einsatz bis 2,5 m daneben |
+| RTK-GPS | Position | 0–2 cm daneben, braucht freien Himmel |
+| Neigungssensor | gegen Aufklettern und Umkippen | |
+
+Annahmen: Kiesel sitzen fest (in echt rollen sie), Massen und Motorkraft geschätzt, trockenes Wetter, das Netz
+kennt nur künstliche Bilder und muss für echt mit echten Fotos nachtrainiert werden.
+
+    pip install torch opencv-python-headless        # zusätzlich zu oben
+    cd rover
+    python mission.py lauf 500 && python mission.py bilder 0 1 && python mission.py video
+    python mission.py test 8 400                    # Tabelle oben
+    python test_fahren.py                           # Kante und Poller
+    python test_griff.py 12                         # nur Greifen
+    python daten.py d.npz 10 55 && python netz.py netz.pt d.npz   # Netz neu trainieren
+
 ## Herkunft
 
 `meshes/` stammt verkleinert aus dem ROS-2-Paket von Waveshare (`Roarm_ws_em0.zip`, laut `package.xml` MIT-Lizenz).

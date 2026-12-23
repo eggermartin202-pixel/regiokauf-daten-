@@ -1,6 +1,0 @@
-WARNING Wed Dec 23 21:10:35 2026: EPA: out of memory for faces on expanding polytope
-
-WARNING Wed Dec 23 21:22:41 2026: EPA: out of memory for horizon edges on expanding polytope, set ccd_iterations to at least 36
-
-WARNING Wed Dec 23 21:35:43 2026: EPA: out of memory for faces on expanding polytope
-

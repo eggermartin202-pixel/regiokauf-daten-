@@ -293,7 +293,7 @@ class Fahrer:
     def frei(self, x, y):
         """Genug Platz zu gemerkten Kanten und Hindernissen (alles in Koppelnavigations-Koordinaten)?"""
         return (all(math.hypot(x - a, y - b) > .27 for a, b in self.poller)
-                and all((x - a) * n + (y - b) * m > .02 for a, b, n, m in self.kanten))
+                and all((x - a) * n + (y - b) * m > .02 or math.hypot(x - a, y - b) > .45 for a, b, n, m in self.kanten))
 
     def fahre_ran(self, z):
         """Auto so hinstellen, dass das Teil laengs zum Arm liegt. Das ersetzt das fehlende Handgelenk.
@@ -378,6 +378,7 @@ class Fahrer:
         """spuren: Liste (von_x, bis_x, y). Bahn fuer Bahn abfahren, alle 30 cm schauen."""
         self.arm.parken()
         for von, bis, y0 in spuren:
+            self.fehl = []                                    # auf der neuen Bahn zweite Chance von der anderen Seite
             vor = 1 if bis > von else -1
             kurs = 0. if vor > 0 else math.pi
             spur, stand = y0, von

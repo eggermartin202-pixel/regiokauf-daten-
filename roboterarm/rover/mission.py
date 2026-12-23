@@ -21,8 +21,8 @@ AUS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ausgabe")
 DINGE = (["Zigarettenstummel#%d" % i for i in range(5)] + ["Papierkugel#0", "Flaschendeckel#0", "Riegelpapier#0"]
          + ["Stöckchen#%d" % i for i in range(3)] + ["Blatt#%d" % i for i in range(3)])
 START, POLLER = (-.45, -.05, 0.), [(1.55, .12)]
-SPUREN = [(-.45, 2.25, -.05), (2.25, .55, .36)]              # hin und zurueck
-B, H, RB, RH, TEMPO, SP = 960, 540, 768, 432, 6, 320
+SPUREN = [(-.45, 2.45, -.05), (2.45, .45, .40)]              # hin und zurueck
+B, H, RB, RH, TEMPO, SP = 960, 540, 768, 432, 12, 320
 
 
 def baue(seed, **k):
@@ -131,7 +131,7 @@ def bilder(von, schritt):
             continue
         s.setze({k: (p[:3], p[3:]) for k, p in zip(n, b[nr[i]])})
         o = ort[nr[i]]
-        s.blick((o[0] + .72, o[1] - .80, .62), (o[0] + .14, o[1] + .02, .10))
+        s.blick((o[0] + .92, o[1] - 1.02, .80), (o[0] + .10, o[1] + .02, .20))
         s.rendern(s.zuschauer, RB, RH, 4, f, 7)
 
 

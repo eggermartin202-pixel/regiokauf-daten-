@@ -6,3 +6,4 @@ __pycache__/
 !rover/netz.pt
 rover/ausgabe/*.png
 rover/ausgabe/lauf.npz
+MUJOCO_LOG.TXT

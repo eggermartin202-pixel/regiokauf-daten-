@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 
+import mujoco
 import numpy as np
 
 import welt
@@ -19,12 +20,15 @@ from welt import MUELL, sim
 AUS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ausgabe")
 DINGE = (["Zigarettenstummel#%d" % i for i in range(5)] + ["Papierkugel#0", "Flaschendeckel#0", "Riegelpapier#0"]
          + ["Stöckchen#%d" % i for i in range(3)] + ["Blatt#%d" % i for i in range(3)])
-START, POLLER, ENDE = (-.45, .05, 0.), [(1.55, .12)], 2.15
+START, POLLER = (-.45, -.05, 0.), [(1.55, .12)]
+SPUREN = [(-.45, 2.25, -.05), (2.25, .55, .36)]              # hin und zurueck
 B, H, RB, RH, TEMPO, SP = 960, 540, 768, 432, 6, 320
 
 
 def baue(seed, **k):
-    return welt.RoverWelt(seed, DINGE, start=START, poller=POLLER, **k)
+    w = welt.RoverWelt(seed, DINGE, start=START, poller=POLLER, **k)
+    w.m.opt.enableflags |= int(mujoco.mjtEnableBit.mjENBL_SLEEP)      # ruhende Teile nicht staendig mitrechnen
+    return w
 
 
 def einsatz(seed, sag, zeig=None, **k):
@@ -33,8 +37,9 @@ def einsatz(seed, sag, zeig=None, **k):
     import torch
     torch.set_num_threads(k.get("threads") or 4)
     w = baue(seed, **k)
-    f = Fahrer(w, Auge(), sag=sag, zeig=(lambda *a: zeig(w, *a)) if zeig else None)
-    f.reinige(ENDE)
+    f = Fahrer(w, Auge(), sag=sag, zeig=(lambda *a: zeig(w, *a)) if zeig else None,
+               mit_gps="ohne-gps" not in sys.argv, mit_tiefe="ohne-tiefe" not in sys.argv)
+    f.reinige(SPUREN)
     return w, f
 
 
@@ -157,11 +162,17 @@ def video():
 
 
 def ein_test(seed):
-    log = []
-    w, f = einsatz(seed, log.append, threads=1)
+    import time
+    log, t0 = [], time.time()
+
+    def sag(s):
+        log.append(s)
+        print(f"[{seed}] {time.time() - t0:4.0f} s  {s}", file=sys.stderr, flush=True)
+    w, f = einsatz(seed, sag, threads=1)
+    kies = {n: o[0] > welt.KIES_AB for n, o in w.anfang.items()}
     p, yaw = w.pose()[0], w.yaw()
-    return seed, {n: w.in_box(n) for n in w.namen}, {n: bool(w.d.body(n).xpos[0] > welt.KIES_AB) for n in w.namen}, log, \
-        w.weg, math.hypot(*(w.odo[:2] - p[:2])), abs(math.degrees(w.odo[2] - yaw))
+    return seed, {n: w.in_box(n) for n in w.namen}, kies, log, \
+        w.weg, math.hypot(*(w.odo[:2] - p[:2])), abs(math.degrees(w.odo[2] - yaw + math.pi) % 360 - 180), w.gerammt, w.d.time
 
 
 def test(n, start):
@@ -169,16 +180,16 @@ def test(n, start):
     from concurrent.futures import ProcessPoolExecutor
     import multiprocessing
     drin, da = Counter(), Counter()
+    auf_kies, auf_asphalt = ({k.split("#")[0]: np.zeros(2, int) for k in DINGE} for _ in range(2))
     with ProcessPoolExecutor(4, mp_context=multiprocessing.get_context("spawn")) as p:
-        for seed, box, kies, log, weg, fehler, dreh in p.map(ein_test, range(start, start + n)):
+        for seed, box, kies, log, weg, fehler, dreh, rums, zeit in p.map(ein_test, range(start, start + n)):
             for k, v in box.items():
                 drin[k.split("#")[0]] += v
                 da[k.split("#")[0]] += 1
-            print(f"Welt {seed}: {sum(box.values())} im Behaelter, {weg:.1f} m gefahren, Navigation {fehler * 100:.0f} cm / {dreh:.1f} Grad daneben", flush=True)
-            for z in log:
-                print("     ", z)
+                (auf_kies if kies[k] else auf_asphalt)[k.split("#")[0]] += np.array([v, 1])
+            print(f"Welt {seed}: {sum(box.values())} im Behaelter, {zeit / 60:.1f} min, Poller beruehrt: {rums}, {weg:.1f} m gefahren, Navigation {fehler * 100:.0f} cm / {dreh:.1f} Grad daneben", flush=True)
     for k in da:
-        print(f"{k:18s} {drin[k]}/{da[k]} im Behaelter")
+        print(f"{k:18s} {drin[k]}/{da[k]} im Behaelter, Asphalt {auf_asphalt[k][0]}/{auf_asphalt[k][1]}, Kies {auf_kies[k][0]}/{auf_kies[k][1]}")
 
 
 if __name__ == "__main__":

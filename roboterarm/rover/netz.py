@@ -128,13 +128,13 @@ class Auge:
         self.netz.eval()
 
     @torch.no_grad()
-    def __call__(self, bild, schwelle=.35):
+    def __call__(self, bild, schwelle=(.5, .5, .5, .35)):       # beim Riegelpapier ist es unsicherer
         """-> Liste (Art, u, v, Achswinkel im Bild, Sicherheit), sicherste zuerst."""
         p = self.netz(eingabe(bild[None]))[0]
         s = torch.sigmoid(p[:ARTEN])
         best, art = s.max(0)
         hoch = F.max_pool2d(best[None, None], 7, 1, 3)[0, 0] == best
-        v, u = torch.nonzero(hoch & (best > schwelle), as_tuple=True)
+        v, u = torch.nonzero(hoch & (best > torch.tensor(schwelle).expand(ARTEN)[art]), as_tuple=True)
         aus = []
         for a, b in zip(v.tolist(), u.tolist()):
             r = 1

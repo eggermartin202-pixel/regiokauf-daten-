@@ -175,9 +175,11 @@ class RoverWelt(sim.SimWelt):
         self.steine = steine(seed)
         self.hoehen, grob, self.wellen = gelaende(seed, self.steine)
         lagen = orte or self._verteile(dinge, poller, start)
+        self.anfang, self.gerammt = lagen, False
         lagen = {n: (x, y, self.hoehe(x, y, .012), a) for n, (x, y, a) in lagen.items()}
         xml, mm = mjcf(lagen, poller, self.hoehen, grob)
         self.m = mujoco.MjModel.from_xml_string(xml)
+        self.poller_ids = [self.m.geom(f"Poller{i}").id for i in range(len(poller))]
         self.m.hfield_data[:] = np.concatenate([((a - lo) / d).ravel() for a, (lo, d) in zip((self.hoehen, grob), mm)])
         auto = {self.m.body(n).id for n in ("Auto", "L1", "L2", "L3", "L4", *(f"Rad{s}{i}" for i in range(3) for s in "LR"))}
         for g in range(self.m.ngeom):                        # Gruppe 1 = eigenes Auto, 2 = Rechenhilfe Fahrbahn
@@ -194,7 +196,7 @@ class RoverWelt(sim.SimWelt):
         self.d.qpos[:2] = start[:2]
         self.d.qpos[3:7] = math.cos(start[2] / 2), 0, 0, math.sin(start[2] / 2)
         self.odo = np.array(start, float)                    # was das Auto selbst glaubt
-        self.gyro_fehler = self.rng.normal(0, math.radians(.05))      # Drift rad/s nach Kalibrierung
+        self.gyro_fehler = self.rng.normal(0, math.radians(.01))      # Restdrift rad/s, wenn der Nullpunkt bei jedem Halt abgeglichen wird
         self.weg = 0.
         self.d.qpos[self.gelenk] = self.d.ctrl[:4] = -3.05, *arm.ik(.185, .31 - (SCHULTER - arm.SCHULTER_Z)), 0
         self.laufe(.8)
@@ -245,11 +247,21 @@ class RoverWelt(sim.SimWelt):
             self._schritt()
         q = self.d.qvel[self.radv]
         dv = float(q.mean()) * RAD_R
-        gz = float(self.d.qvel[5]) + self.gyro_fehler + self.rng.normal(0, .004)
-        self.odo[2] += gz * sek
         self.odo[0] += dv * math.cos(self.odo[2]) * sek
         self.odo[1] += dv * math.sin(self.odo[2]) * sek
         self.weg += abs(dv) * sek
+        k = self.d.contact.geom                               # nur Auswertung: hat etwas den Poller beruehrt?
+        self.gerammt |= bool(np.isin(k, self.poller_ids).any())
+
+    def _schritt(self):
+        super()._schritt()
+        # Der Kreisel laeuft immer mit, auch wenn nur der Arm schwenkt und das Auto dabei verdreht
+        if hasattr(self, "odo"):
+            self.odo[2] += (float(self.d.qvel[5]) + self.gyro_fehler + self.rng.normal(0, .02)) * sim.SCHRITT
+
+    def gps(self):
+        """RTK-GPS: 1.5 cm Streuung, freie Sicht zum Himmel vorausgesetzt (unter Baeumen viel schlechter)."""
+        return self.pose()[0][:2] + self.rng.normal(0, .015, 2)
 
     def halt(self):
         for _ in range(4):
@@ -271,11 +283,26 @@ class RoverWelt(sim.SimWelt):
         d = self._strahlen(LIDAR_ORT, np.stack([np.cos(a), np.sin(a), np.zeros_like(a)], 1))
         return a, d + self.rng.normal(0, .010, len(d))
 
+    def neigung(self):
+        """Schraeglage aus dem Beschleunigungssensor (rad)."""
+        return math.acos(min(1., self.pose()[1][2, 2])) + self.rng.normal(0, .005)
+
     def klippe(self):
         """Zwei Laser-Abstandssensoren vorn. Rueckgabe: Bodenhoehe (m) links und rechts, nan = kein Echo."""
         d = np.array([self._strahlen(o, KLIPPE_RICHTUNG)[0] for o in KLIPPE])
         d = d * (1 + self.rng.normal(0, .03, 2))
         return KLIPPE[0][2] + d * KLIPPE_RICHTUNG[2]
+
+    def hinten(self):
+        """Heck: zwei waagerechte Laser-Abstandssensoren (27 Grad Kegel) und zwei nach unten.
+        Rueckgabe: (kleinster Abstand hinter dem Heck, Bodenhoehe links/rechts)."""
+        w = np.radians(np.linspace(-13, 13, 7))
+        d = [self._strahlen(np.array([-.20, s * .07, .075]), np.stack([-np.cos(w + s * a), np.sin(w + s * a), 0 * w], 1))
+             for s in (-1, 1) for a in (-.05,)]
+        d = np.where(np.isfinite(d), d, 9.)
+        unten = np.array([-KLIPPE_RICHTUNG[0], KLIPPE_RICHTUNG[1], KLIPPE_RICHTUNG[2]])
+        b = np.array([self._strahlen(np.array([-.20, s * .09, .09]), unten)[0] for s in (1, -1)])
+        return float(d.min() * (1 + self.rng.normal(0, .03))), .09 + b * (1 + self.rng.normal(0, .03, 2)) * KLIPPE_RICHTUNG[2]
 
     def tiefe(self, u, v, halb=36):
         """Ausschnitt der Tiefenkamera um einen Bildpunkt -> 3D-Punkte im Fahrzeugsystem (Stereo-Rauschen)."""

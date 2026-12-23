@@ -9,7 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 import welt
-from fahrer import PHI_MAX, PHI_MIN, Greifarm, Ziel
+from fahrer import PHI_MAX, PHI_MIN, Greifarm, Ziel, bodenhoehe
 
 
 def griff(a):
@@ -28,7 +28,7 @@ def griff(a):
     grund = 0.
     if tiefe:
         u, v = welt.projiziere(f)
-        grund = float(np.nanmedian(w.tiefe(u, v)[..., 2]))
+        grund = bodenhoehe(w, u, v, name)
     z = Ziel(name, f[0] + rng.normal(0, .003), f[1] + rng.normal(0, .003), grund, math.atan2(achse[1], achse[0]) + rng.normal(0, .14))
     g = Greifarm(w, None, sag=lambda s: None)
     if g.greife(z):
@@ -38,10 +38,11 @@ def griff(a):
 
 
 if __name__ == "__main__":
+    NUR = len(sys.argv) > 3                                   # nur mit Tiefenkamera
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 20
-    faelle = [(m, k, t) for m in welt.MUELL for k in (0, 1) for t in (1, 0)]
+    faelle = [(m, k, t) for m in welt.MUELL for k in (0, 1) for t in ((1,) if NUR else (1, 0))]
     with ProcessPoolExecutor(int(sys.argv[2]) if len(sys.argv) > 2 else 4) as p:
         erg = list(p.map(griff, [(*f, i) for f in faelle for i in range(n)], chunksize=4))
-    print(f"{'':20s}{'Asphalt+Tiefe':>15s}{'Asphalt ohne':>15s}{'Kies+Tiefe':>15s}{'Kies ohne':>15s}")
+    print(" " * 20 + "".join(f"{s:>15s}" for s in (("Asphalt+Tiefe", "Kies+Tiefe") if NUR else ("Asphalt+Tiefe", "Asphalt ohne", "Kies+Tiefe", "Kies ohne"))))
     for m in welt.MUELL:
-        print(f"{m:20s}" + "".join(f"{sum(ok for a, ok in erg if a[:3] == (m, k, t)):>12d}/{n}" for k in (0, 1) for t in (1, 0)))
+        print(f"{m:20s}" + "".join(f"{sum(ok for a, ok in erg if a[:3] == (m, k, t)):>12d}/{n}" for k in (0, 1) for t in (1, 0) if t or not NUR))

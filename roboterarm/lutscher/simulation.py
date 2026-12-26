@@ -19,6 +19,7 @@ sys.path.insert(0, HIER)
 AUS = os.path.join(HIER, "ausgabe")
 BR, HR, B, H, SP, JEDES = 832, 468, 960, 540, 320, 2          # jedes 2. Physikbild -> 12.5 Bilder/s
 RATE = 22050
+STIMME = False                                                # True: mit Sprachausgabe im Video
 
 
 def welt(seed, **k):
@@ -125,11 +126,11 @@ def video():
     j, z = json.load(open(f"{AUS}/lauf.json")), pickle.load(open(f"{AUS}/lauf.pkl", "rb"))
     n = len(range(0, len(z["b"]), JEDES))
     ton = np.zeros(int((n * JEDES / 25 + 1) * RATE))
-    for was, a, _ in j["reden"]:
+    for was, a, _ in j["reden"] if STIMME else ():
         s = lies(f"{HIER}/stimme/{was}.wav")
         i = int(a * RATE)
         ton[i:i + len(s)] += s[:max(0, len(ton) - i)] * .8
-    for a, was in j["kind"]:
+    for a, was in j["kind"] if STIMME else ():
         if was == "Danke!":
             s = lies(f"{HIER}/stimme/kind_danke.wav")
             i = int(a * RATE)
@@ -147,7 +148,12 @@ def video():
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{B + SP}x{H + 180}", "-r", str(25 / JEDES),
                           "-i", "-", "-i", f"{AUS}/ton.wav", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
                           "-movflags", "+faststart", f"{AUS}/lutscher.mp4"], stdin=subprocess.PIPE)
-    texte = sorted([(t, s) for t, s in j["texte"]] + [(a, "Kind: „Danke!“") for a, s in j["kind"] if s == "Danke!"])
+    texte = [(t, s) for t, s in j["texte"]] + [(a, "Kind: „Danke!“") for a, s in j["kind"] if s == "Danke!" and STIMME]
+    if not STIMME:
+        from verhalten import GESTEN, TEXTE
+        g = {f"Lolli: „{v}“": GESTEN.get(k, "") for k, v in TEXTE.items()}
+        texte = [(t, g.get(s, s)) for t, s in texte]
+    texte.sort()
     for i in range(n):
         t = i * JEDES / 25
         im = Image.new("RGB", (B + SP, H + 180), (18, 20, 26))

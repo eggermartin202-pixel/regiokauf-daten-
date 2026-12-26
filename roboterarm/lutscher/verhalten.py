@@ -58,6 +58,12 @@ def deute(text):
     return None
 
 
+# Ohne Stimme (Normalfall am Laptop) steht im Protokoll, was er stattdessen tut
+GESTEN = dict(hallo="Winkt: Komm her!", schon="Winkt nur. Kein zweiter Lutscher.", hole="Nickt und holt einen Lutscher.",
+              hand="Hält den Lutscher hin und wartet auf die offene Hand.", guten="Winkt zum Abschied.", nein="Wartet wieder.",
+              weg="Keine Hand. Legt den Lutscher in die Schale.", leer="Kassette ist leer, bitte auffüllen.")
+
+
 class Lolli:
     def __init__(self, welt, augen, sag=lambda s: None, zeig=None):
         self.w, self.augen, self.log, self.zeig = welt, augen, sag, zeig
@@ -228,7 +234,7 @@ class Lolli:
 
     # --- Ablauf ------------------------------------------------------------------------------
     def sage(self, was):
-        self.log(f"Lolli: „{TEXTE[was]}“")
+        self.log(GESTEN.get(was, "") if getattr(self.w, "stumm", False) else f"Lolli: „{TEXTE[was]}“")
         self.w.sage(was, TEXTE[was])
 
     def warte_auf_knopf(self, kind, sek):

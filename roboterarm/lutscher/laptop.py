@@ -66,6 +66,7 @@ class Kamera:
 class EchterStand:
     def __init__(self, kamera, ser, los, ohr=None, ton=True):
         self.kamera, self.ser, self.los, self.ohr, self.ton = kamera, ser, los, ohr, ton
+        self.stumm = not ton
         self.schloss, self.aus, self.druck, self.trotzdem = threading.Lock(), threading.Event(), threading.Event(), threading.Event()
         self.start, self.reden_bis = time.time(), 0.
         self.letzte = {"b": 0, "s": 0, "e": math.pi / 2, "t": math.pi}
@@ -183,8 +184,7 @@ def main():
     p.add_argument("--los", action="store_true", help="Arm wirklich bewegen")
     p.add_argument("--probe", action="store_true")
     p.add_argument("--chip", action="store_true", help="Chip-Schlitz statt Knopf: ein Chip = ein Lutscher, Merkliste aus")
-    p.add_argument("--stumm", action="store_true")
-    p.add_argument("--taub", action="store_true", help="ohne Mikrofon")
+    p.add_argument("--stimme", action="store_true", help="sprechen und zuhoeren (sonst nur Gesten, kein Mikrofon)")
     a = p.parse_args()
     import cv2
     ser = None
@@ -196,10 +196,10 @@ def main():
         ser.write(b'{"T":999}\n')
         time.sleep(.5)
     ohr = None
-    if not (a.taub or a.probe):
+    if a.stimme and not a.probe:
         from sprache import Ohr
         ohr = Ohr()
-    stand = EchterStand(Kamera(a.kamera, a.fov), ser, a.los, ohr, not a.stumm)
+    stand = EchterStand(Kamera(a.kamera, a.fov), ser, a.los, ohr, a.stimme)
     fenster = {}
     lolli = Lolli(stand, sehen.Augen(), lambda s: print(f"{stand.zeit():7.1f}  {s}", flush=True),
                   lambda l, b, was, e: fenster.update(bild=b))

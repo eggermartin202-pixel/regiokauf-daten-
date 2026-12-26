@@ -25,18 +25,18 @@ Er sieht ein Kind, winkt, wartet auf den grünen Knopf, holt einen Lutscher, war
 
 ## Am Laptop starten (Windows oder Linux, RTX 4060)
 
-    pip install numpy scipy opencv-python mediapipe pyserial sounddevice faster-whisper piper-tts
-    python sprache.py pruefe                      # versteht er typische Antworten?
+    pip install numpy scipy opencv-python mediapipe pyserial
     python laptop.py --port COM5                  # trocken, Arm bewegt sich nicht
     python laptop.py --port COM5 --los --probe    # nur greifen, zum Ausrichten der Kassette
     python laptop.py --port COM5 --los            # richtig
 
-Beim ersten Start werden die Modelle geladen (etwa 600 MB), danach läuft alles ohne Internet.
-Läuft faster-whisper nicht auf der Grafikkarte, fehlen meist die CUDA-Bibliotheken; mit `--taub` geht es ohne Spracherkennung.
+Beim ersten Start werden die Erkennungsmodelle geladen (etwa 17 MB), danach läuft alles ohne Internet.
 
 Tasten: Leertaste oder USB-Buzzer = Knopf, N = trotzdem geben, K = Kassette voll, S/Esc = Not-Aus.
 
-Er antwortet nur mit festen Sätzen (`TEXTE` in `verhalten.py`), kein freier Chatbot: So kann er Kindern nichts Unpassendes sagen.
+**Er spricht nicht und hört nicht zu**, er zeigt alles mit Gesten: winken = komm her, nicken = ich hole einen, hinhalten = Hand auf.
+Dazu ein Schild mit drei Bildern: Knopf drücken, Hand aufhalten, Lutscher nehmen.
+Wer doch eine Stimme will: `pip install sounddevice faster-whisper piper-tts` und `--stimme` (nur feste Sätze, kein freier Chatbot).
 
 ## Maße (Meter, Armmitte = 0, x nach vorn, y nach links)
 
@@ -65,8 +65,9 @@ Er antwortet nur mit festen Sätzen (`TEXTE` in `verhalten.py`), kein freier Cha
 | Fragt zurück: Antwort, dann Lutscher | 1/1 |
 | Zieht die Hand kurz weg und hält sie wieder hin | 2/2 |
 | Größte Kraft auf die (nachgiebige) Hand | 8,2 N, etwa wie 800 g |
-| Spracherkennung mit künstlicher Stimme | 10/10 Sätze |
+| Spracherkennung mit künstlicher Stimme (nur mit `--stimme`) | 10/10 Sätze |
 
+Die ganzen Begegnungen liefen noch mit Stimme; die simulierten Kinder reagieren dort auf die Ansagen.
 Die Einstellungen sind an einem Teil dieser Fälle entstanden, auf dem Übergabetest mit neuen Zufallszahlen aber bestätigt.
 Bei 24 Kleidungsfarben verwechselt die Merkliste 1,5 % der Paare verschiedener Kinder (dunkelgraue und schwarze Hose).
 

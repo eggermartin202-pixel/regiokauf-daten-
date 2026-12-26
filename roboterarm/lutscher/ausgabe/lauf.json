@@ -1,0 +1,272 @@
+{
+ "seed": 100,
+ "ergebnis": [
+  "übergeben",
+  "hatte schon"
+ ],
+ "texte": [
+  [
+   2.6009999999998246,
+   "Kind gesehen: etwa 115 cm groß, 3.2 m entfernt. Ich winke."
+  ],
+  [
+   2.6009999999998246,
+   "Lolli: „Hallo! Ich bin Lolli. Möchtest du einen Lutscher? Dann komm her und drück den grünen Knopf!“"
+  ],
+  [
+   13.509999999997952,
+   "Der Knopf wurde gedrückt."
+  ],
+  [
+   15.311999999996953,
+   "Lolli: „Super! Ich hole dir einen.“"
+  ],
+  [
+   29.094000000012574,
+   "Lolli: „Bitte schön! Halte deine Hand auf.“"
+  ],
+  [
+   33.21600000001329,
+   "Offene Hand gesehen. Ich schaue noch von der anderen Seite, wie weit sie weg ist."
+  ],
+  [
+   36.169000000006406,
+   "Hand ist 32 cm vor mir, +6 cm zur Tischhöhe."
+  ],
+  [
+   46.61499999998206,
+   "Lolli: „Lass ihn dir schmecken! Tschüss!“"
+  ],
+  [
+   53.353999999966355,
+   "Ergebnis: übergeben"
+  ],
+  [
+   66.74499999995464,
+   "Der Knopf wurde gedrückt."
+  ],
+  [
+   66.74499999995464,
+   "Gleiche Kleidung, gleiche Größe: Hatte schon einen."
+  ],
+  [
+   66.74499999995464,
+   "Lolli: „Dich kenne ich doch! Du hattest heute schon einen Lutscher. Aber ich winke dir gern.“"
+  ],
+  [
+   73.48699999998684,
+   "Ergebnis: hatte schon"
+  ]
+ ],
+ "blicke": [
+  [
+   0.7410000000000005,
+   "Kind, 116 cm"
+  ],
+  [
+   1.360999999999961,
+   "Kind, 116 cm"
+  ],
+  [
+   1.9809999999998926,
+   "Kind, 116 cm"
+  ],
+  [
+   2.6009999999998246,
+   "Kind, 115 cm"
+  ],
+  [
+   11.949999999998816,
+   "niemand da"
+  ],
+  [
+   12.369999999998583,
+   "niemand da"
+  ],
+  [
+   12.78999999999835,
+   "niemand da"
+  ],
+  [
+   13.209999999998118,
+   "niemand da"
+  ],
+  [
+   29.436000000012992,
+   "suche Hand"
+  ],
+  [
+   29.856000000013506,
+   "suche Hand"
+  ],
+  [
+   30.27600000001402,
+   "suche Hand"
+  ],
+  [
+   30.696000000014532,
+   "suche Hand"
+  ],
+  [
+   31.116000000015045,
+   "suche Hand"
+  ],
+  [
+   31.53600000001556,
+   "suche Hand"
+  ],
+  [
+   31.956000000016072,
+   "suche Hand"
+  ],
+  [
+   32.376000000015246,
+   "Hand offen"
+  ],
+  [
+   32.79600000001427,
+   "Hand offen"
+  ],
+  [
+   33.21600000001329,
+   "Hand offen"
+  ],
+  [
+   33.878000000011745,
+   "Hand offen"
+  ],
+  [
+   35.436000000008114,
+   "Hand offen"
+  ],
+  [
+   36.169000000006406,
+   "Hand offen"
+  ],
+  [
+   53.72499999996549,
+   "Kind, 116 cm"
+  ],
+  [
+   54.344999999964045,
+   "Kind, 115 cm"
+  ],
+  [
+   54.9649999999626,
+   "Kind, 116 cm"
+  ],
+  [
+   55.584999999961155,
+   "Kind, 116 cm"
+  ],
+  [
+   56.20499999995971,
+   "Kind, 115 cm"
+  ],
+  [
+   56.824999999958266,
+   "Kind, 115 cm"
+  ],
+  [
+   57.44499999995682,
+   "Kind, 116 cm"
+  ],
+  [
+   58.064999999955376,
+   "nah am Stand"
+  ],
+  [
+   58.68499999995393,
+   "nah am Stand"
+  ],
+  [
+   59.304999999952486,
+   "nah am Stand"
+  ],
+  [
+   59.92499999995104,
+   "nah am Stand"
+  ],
+  [
+   60.544999999949596,
+   "nah am Stand"
+  ],
+  [
+   61.16499999994815,
+   "nah am Stand"
+  ],
+  [
+   61.784999999946706,
+   "nah am Stand"
+  ],
+  [
+   62.40499999994526,
+   "nah am Stand"
+  ],
+  [
+   63.024999999943816,
+   "Kind, 116 cm"
+  ],
+  [
+   63.64499999994237,
+   "nah am Stand"
+  ],
+  [
+   64.2649999999428,
+   "nah am Stand"
+  ],
+  [
+   64.88499999994576,
+   "niemand da"
+  ],
+  [
+   65.50499999994872,
+   "niemand da"
+  ],
+  [
+   66.12499999995168,
+   "niemand da"
+  ],
+  [
+   66.74499999995464,
+   "niemand da"
+  ],
+  [
+   73.87299999998868,
+   "Kind, 114 cm"
+  ]
+ ],
+ "reden": [
+  [
+   "hallo",
+   2.6009999999998246,
+   7.721829284094415
+  ],
+  [
+   "hole",
+   15.311999999996953,
+   17.31264787819585
+  ],
+  [
+   "hand",
+   29.094000000012574,
+   31.239772594764762
+  ],
+  [
+   "guten",
+   46.61499999998206,
+   48.51198736635718
+  ],
+  [
+   "schon",
+   66.74499999995464,
+   70.89142047290574
+  ]
+ ],
+ "kind": [
+  [
+   45.78999999998398,
+   "Danke!"
+  ]
+ ]
+}

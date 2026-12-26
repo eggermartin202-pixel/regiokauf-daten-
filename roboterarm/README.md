@@ -113,6 +113,10 @@ kennt nur künstliche Bilder und muss für echt mit echten Fotos nachtrainiert w
     python test_griff.py 12                         # nur Greifen
     python daten.py d.npz 10 55 && python netz.py netz.pt d.npz   # Netz neu trainieren
 
+## Lolli: gibt Kindern Lutscher
+
+Eigener Ordner mit Anleitung: [lutscher/README.md](lutscher/README.md)
+
 ## Herkunft
 
 `meshes/` stammt verkleinert aus dem ROS-2-Paket von Waveshare (`Roarm_ws_em0.zip`, laut `package.xml` MIT-Lizenz).

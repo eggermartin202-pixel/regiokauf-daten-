@@ -176,7 +176,7 @@ const TEXN = ['leg', 'pad', 'pole', 'can', 'pump', 'skier', 'gore', 'ski', 'hut'
   const get = async (u, k) => { for (let t = 0; ; t++) { try { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return await r[k](); } catch (e) { if (t > 1) throw e; } } };
   const gl = new THREE.GLTFLoader();
   await Promise.all([
-    ...models.map(async m => { const b = await get('models/' + m + '.glb', 'arrayBuffer'); const g = await new Promise((a, r) => gl.parse(b, '', a, r)); GLB[m] = {}; GLB[m]._scene = g.scene; g.scene.traverse(o => { if (o.name) GLB[m][o.name] = o; }); tick(); }),
+    ...models.map(async m => { const bs = atob((await get('models/' + m + '.json', 'json')).glb), b8 = new Uint8Array(bs.length); for (let i = 0; i < bs.length; i++) b8[i] = bs.charCodeAt(i); const b = b8.buffer; const g = await new Promise((a, r) => gl.parse(b, '', a, r)); GLB[m] = {}; GLB[m]._scene = g.scene; g.scene.traverse(o => { if (o.name) GLB[m][o.name] = o; }); tick(); }),
     ...TEXN.map(async n => { const b = await get('tex/' + n + '.webp', 'blob'), im = new Image(), u = URL.createObjectURL(b); await new Promise((a, r) => { im.onload = a; im.onerror = r; im.src = u; }); URL.revokeObjectURL(u); const t = new THREE.Texture(im); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; if (!/_(nrm|orm|rough)$/.test(n)) t.encoding = THREE.sRGBEncoding; TX[n] = t; tick(); })
   ]);
 }

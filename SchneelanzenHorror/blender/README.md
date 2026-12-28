@@ -11,3 +11,4 @@ bl/bin/python texturen.py                # bake/*.jpg -> ../web/tex/*.webp
 ```
 Ergebnis: `../web/models/*.glb` (nur Geometrie, Materialien nach Namen) und `../web/tex/*.webp`.
 Vor `texturen.py` muss `bake/schnee_nrm.jpg` und `bake/schnee_rough.jpg` liegen (Poly Haven snow_02, 1k).
+bl/bin/python verpacken.py               # models/*.glb -> *.json (das lädt das Spiel)

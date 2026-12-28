@@ -1,4 +1,4 @@
-Texturen: Poly Haven (polyhaven.com), Lizenz CC0.
-snow_02, fabric_leather_02, metal_plate, rusty_metal_02
+Modelle, Texturen, Panorama und Blut: eigene Arbeit, headless mit Blender gebaut (Skripte in ../blender).
+schnee_nrm, schnee_rough: Poly Haven "snow_02" (polyhaven.com), Lizenz CC0.
 
 Stimmen und Geräusche (snd/): erzeugt mit ElevenLabs (elevenlabs.io), kostenloser Tarif: nur nicht-kommerziell, mit Namensnennung.

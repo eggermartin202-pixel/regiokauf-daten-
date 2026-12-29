@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset=utf-8><style>*{margin:0}</style><canvas id=c width=1600 height=1600></canvas><script>
+let g=c.getContext('2d'),sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+g.fillStyle='#10151c';g.fillRect(0,0,1600,1600);
+function blk(x,y,w,h,hue,st,k){g.fillStyle=`hsl(${hue} 38% 20%)`;g.fillRect(x,y,w,h);for(let i=x;i<x+w-2;i+=st)for(let j=y;j<y+h-2;j+=st){g.fillStyle=`hsl(${hue+R()*26-13} ${45+R()*25}% ${k+R()*22}%)`;g.fillRect(i+1,j+1,Math.min(st-2,x+w-i-2),Math.min(st-2,y+h-j-2))}g.strokeStyle='#9fb7bd55';g.lineWidth=3;g.strokeRect(x,y,w,h)}
+// 16 NPU-Kacheln
+for(let a=0;a<4;a++)for(let b=0;b<4;b++){let x=300+a*255,y=60+b*245;blk(x,y,165,220,190+a*8,11,30);blk(x+172,y,66,220,262,7,34)}
+blk(300,1060,480,240,28,24,34);blk(800,1060,240,240,45,14,34);blk(1060,1060,240,240,150,16,28);
+for(let i=0;i<13;i++){blk(60,60+i*114,200,100,210,9,24);blk(1340,60+i*114,200,100,210,9,24)}
+blk(300,1325,1000,85,300,8,26);for(let i=0;i<9;i++)blk(300+i*112,1435,100,105,[20,200,340,90][i%4],8+i%3*4,26);
+</script>

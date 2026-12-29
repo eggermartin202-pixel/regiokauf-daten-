@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset=utf-8><style>*{margin:0}</style><canvas id=c width=2048 height=2048></canvas><script>
+let g=c.getContext('2d'),sd=11;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+g.fillStyle='#0b2430';g.fillRect(0,0,2048,2048);g.lineWidth=5;
+for(let i=0;i<520;i++){let x=R()*2048,y=R()*2048,d=Math.floor(R()*8)*Math.PI/4,n=1+R()*5|0;for(let k=0;k<n;k++){g.strokeStyle='#17455a';g.beginPath();let a=x+k*12,b=y+k*12;g.moveTo(a,b);let l=60+R()*220;a+=Math.cos(d)*l;b+=Math.sin(d)*l;g.lineTo(a,b);a+=Math.cos(d+.785)*90;b+=Math.sin(d+.785)*90;g.lineTo(a,b);g.stroke();g.fillStyle='#c79a4b';g.beginPath();g.arc(a,b,6,0,7);g.fill()}}
+</script>

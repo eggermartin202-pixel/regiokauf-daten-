@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S21HED0HMushfcdkHlkdwy72jYVvE6th3JsHGLNxRFQ='; style-src 'sha256-+qBSPVznsfA9EuDOqD5pbgRgfWtthx7hYEkh2c3QrH4='; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S21HED0HMushfcdkHlkdwy72jYVvE6th3JsHGLNxRFQ='; style-src 'sha256-3WbYEvI5Pkyn+8CZ16Imh0lIkZ4BA3wlrjfciEQRJ3c='; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fotos zu PDF</title>
@@ -27,8 +27,8 @@ button:disabled{opacity:.45;cursor:default}
 .drop b{display:block;font-size:22px}
 .drop span{color:var(--soft)}
 .drop.over{border-color:var(--ink)}
-#msg{margin:14px 0;min-height:24px;white-space:pre-line;position:sticky;top:0;z-index:1;background:var(--bg)}
-#msg:not(:empty){padding:12px 0}
+#msg{margin:14px 0;min-height:24px;white-space:pre-line}
+#msg:not(:empty){padding:12px 0;position:sticky;top:0;z-index:1;background:var(--bg)}
 #msg.bad{color:var(--red);font-weight:600}
 #list{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 #list li{background:var(--sheet);border-radius:8px;padding:10px}

@@ -2,9 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S21HED0HMushfcdkHlkdwy72jYVvE6th3JsHGLNxRFQ='; style-src 'sha256-3WbYEvI5Pkyn+8CZ16Imh0lIkZ4BA3wlrjfciEQRJ3c='; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JOGBFHaP8dgyb14Q+kUd/dDhxvRac5kC8/qa7qlKFac='; style-src 'sha256-6o3LlcdPSALn1KTuqFYC1T4OEHFKAxE6WZiFn2rQpWI='; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fotos zu PDF</title>
 <style>
 :root{color-scheme:light dark;--bg:#fff;--ink:#17140a;--soft:#5d5746;--line:#c9c2ad;--field:#fff;--sheet:#f3efe2;--band:#ffc61a;--red:#c3200f}
@@ -44,8 +44,26 @@ button:disabled{opacity:.45;cursor:default}
 .opts small{display:block;font-size:14px;color:var(--soft);margin-top:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .go{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+#done{flex:1 0 100%;display:flex;gap:8px}
+#done button{flex:0 1 auto}
 #make{background:#17140a;color:#ffc61a;border-color:#17140a;padding:12px 26px;font-size:18px}
 @media(prefers-color-scheme:dark){#make{background:#ffc61a;color:#17140a}}
+button,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(pointer:coarse){.mouse{display:none}button,select,input[type=text],input[type=password]{min-height:48px}}
+@media(max-width:600px){
+:root{--side:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+.wrap{padding:20px var(--side)}
+header .wrap{padding-top:max(20px,env(safe-area-inset-top))}
+.drop{padding:26px 12px}
+#list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#list li{padding:8px}
+.tools{grid-template-columns:1fr 1fr}
+main.wrap{padding-bottom:170px}
+.go{position:fixed;z-index:2;inset:auto 0 0;margin:0;padding:12px var(--side) max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+#done button{flex:1}
+#make{flex:1;padding-inline:12px}
+}
+@media(max-width:600px) and (prefers-color-scheme:dark){:root{--bg:#000}}
 </style>
 </head>
 <body>
@@ -56,7 +74,7 @@ button:disabled{opacity:.45;cursor:default}
 <main class="wrap">
 <noscript>JavaScript ist aus. Öffne die Datei in einem normalen Browser.</noscript>
 <input id="file" type="file" multiple accept="image/jpeg,image/png,image/webp">
-<label class="drop" id="drop" for="file"><b>Fotos auswählen</b><span>oder hierher ziehen (JPG, PNG, WebP)</span></label>
+<label class="drop" id="drop" for="file"><b>Fotos auswählen</b><span><span class="mouse">oder hierher ziehen, </span>JPG, PNG oder WebP</span></label>
 <p id="msg" role="status"></p>
 <ol id="list"></ol>
 <section id="panel" hidden>
@@ -68,7 +86,7 @@ button:disabled{opacity:.45;cursor:default}
 <div class="row"><button id="show" type="button" aria-pressed="false">Anzeigen</button><button id="gen" type="button">Vorschlagen</button></div>
 <small id="pwinfo">Mindestens 12 Zeichen. Ohne das Passwort lässt sich das PDF nicht mehr öffnen.</small></div>
 </div>
-<div class="go"><button id="make" type="button">PDF erstellen</button><button id="clear" type="button">Alle Fotos entfernen</button></div>
+<div class="go"><div id="done" hidden><button id="share" type="button">PDF teilen</button><button id="open" type="button">PDF öffnen</button></div><button id="make" type="button">PDF erstellen</button><button id="clear" type="button">Alles leeren</button></div>
 </section>
 </main>
 <script>
@@ -77,7 +95,7 @@ button:disabled{opacity:.45;cursor:default}
 const MAX_BYTES = 60e6, MAX_PIXELS = 110e6, MAX_FILES = 100, MIN_PW = 12;
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
-let items = [], busy = false;
+let items = [], busy = false, saved = false;
 
 /* ---------- Prüfen: Typ und Maße aus den Bytes, bevor der Browser das Bild dekodiert ---------- */
 function inspect(b) {
@@ -106,9 +124,9 @@ function inspect(b) {
 }
 
 /* ---------- Säubern: nur die Bildpunkte überleben, alles andere wird verworfen ---------- */
-async function redraw(blob, maxSide, quality) {
+async function redraw(blob, maxSide, quality, withThumb) {
   const bmp = await createImageBitmap(blob);
-  const c = document.createElement('canvas');
+  const c = document.createElement('canvas'), t = document.createElement('canvas');
   try {
     const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
     c.width = Math.max(1, Math.round(bmp.width * s));
@@ -121,8 +139,19 @@ async function redraw(blob, maxSide, quality) {
     g.drawImage(bmp, 0, 0, c.width, c.height);
     const out = await new Promise(r => c.toBlob(r, 'image/jpeg', quality));
     if (!out || out.type !== 'image/jpeg') throw new Error('encode');
-    return { blob: out, w: c.width, h: c.height };
-  } finally { bmp.close(); c.width = c.height = 0; }
+    const res = { blob: out, w: c.width, h: c.height };
+    if (withThumb) {
+      const k = Math.min(1, 560 / Math.max(c.width, c.height));
+      t.width = Math.max(1, Math.round(c.width * k));
+      t.height = Math.max(1, Math.round(c.height * k));
+      const tg = t.getContext('2d', { alpha: false });
+      tg.imageSmoothingQuality = 'high';
+      tg.drawImage(c, 0, 0, t.width, t.height);
+      res.thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', 0.8));
+      if (!res.thumb) throw new Error('encode');
+    }
+    return res;
+  } finally { bmp.close(); c.width = c.height = t.width = t.height = 0; }
 }
 
 async function load(file) {
@@ -131,7 +160,7 @@ async function load(file) {
   const info = inspect(bytes);
   if (!info) throw new Error('ist kein JPG, PNG oder WebP. HEIC-Fotos bitte vorher als JPG speichern.');
   if (!info.w || !info.h || info.w * info.h > MAX_PIXELS) throw new Error('hat zu viele Bildpunkte oder ungültige Maße.');
-  try { return await redraw(new Blob([bytes], { type: info.type }), 4096, 0.92); }
+  try { return await redraw(new Blob([bytes], { type: info.type }), 4096, 0.92, true); }
   catch { throw new Error('ist beschädigt oder zu groß für dieses Gerät.'); }
 }
 
@@ -192,8 +221,8 @@ async function buildPdf(pages, format, password) {
   const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); pos += b.length; };
   const obj = (n, s) => { offs[n] = pos; put(`${n} 0 obj\n${s}\nendobj\n`); };
   const stream = async (n, d, data) => {
-    if (crypt) data = await crypt.stream(data);
-    offs[n] = pos; put(`${n} 0 obj\n<<${d}/Length ${data.length}>>\nstream\n`); put(data); put('\nendstream\nendobj\n');
+    if (crypt) data = new Blob([await crypt.stream(new Uint8Array(await data.arrayBuffer()))]);
+    offs[n] = pos; put(`${n} 0 obj\n<<${d}/Length ${data.size}>>\nstream\n`); parts.push(data); pos += data.size; put('\nendstream\nendobj\n');
   };
   put(crypt ? '%PDF-2.0\n' : '%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
   obj(1, '<</Type/Catalog/Pages 2 0 R>>');
@@ -201,8 +230,8 @@ async function buildPdf(pages, format, password) {
   for (const [i, p] of pages.entries()) {
     const n = 3 + i * 3, im = await p.image(), at = place(im.w, im.h, p.rot, format);
     obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${at.pw.toFixed(2)} ${at.ph.toFixed(2)}]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`);
-    await stream(n + 1, '', enc.encode(at.ops));
-    await stream(n + 2, `/Type/XObject/Subtype/Image/Width ${im.w}/Height ${im.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode`, new Uint8Array(await im.blob.arrayBuffer()));
+    await stream(n + 1, '', new Blob([at.ops]));
+    await stream(n + 2, `/Type/XObject/Subtype/Image/Width ${im.w}/Height ${im.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode`, im.blob);
   }
   if (crypt) obj(3 + pages.length * 3, crypt.dict);
   const start = pos, id = hex(rnd(16));
@@ -210,6 +239,25 @@ async function buildPdf(pages, format, password) {
   for (let i = 1; i < offs.length; i++) put(`${String(offs[i]).padStart(10, '0')} 00000 n \n`);
   put(`trailer\n<</Size ${offs.length}/Root 1 0 R/ID[${id}${id}]${crypt ? `/Encrypt ${offs.length - 1} 0 R` : ''}>>\nstartxref\n${start}\n%%EOF\n`);
   return new Blob(parts, { type: 'application/pdf' });
+}
+
+/* ---------- Speichern: im Browser als Download, in der Android-App über die Brücke ---------- */
+const app = globalThis.FotoApp;
+async function save(pdf, name) {
+  if (!app) {
+    const a = document.createElement('a'), url = URL.createObjectURL(pdf);
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return;
+  }
+  if (!app.begin(name)) throw new Error('save');
+  try {
+    for (let p = 0; p < pdf.size; p += 786432) {
+      const data = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(pdf.slice(p, p + 786432)); });
+      if (!app.chunk(data.slice(data.indexOf(',') + 1))) throw new Error('save');
+    }
+    if (!app.finish()) throw new Error('save');
+  } catch (e) { app.cancel(); throw e; }
 }
 
 /* ---------- Oberfläche ---------- */
@@ -229,7 +277,7 @@ function render() {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = sign; b.title = label; b.disabled = off;
       b.setAttribute('aria-label', `Seite ${i + 1}: ${label}`);
-      b.onclick = () => { if (busy) return; act(); render(); const l = $('list').children[Math.min(items.indexOf(it) < 0 ? i : items.indexOf(it), items.length - 1)]; [...(l?.querySelectorAll('button') || [])].find(x => x.title === label && !x.disabled)?.focus(); };
+      b.onclick = () => { if (busy) return; saved = false; act(); render(); const l = $('list').children[Math.min(items.indexOf(it) < 0 ? i : items.indexOf(it), items.length - 1)]; [...(l?.querySelectorAll('button') || [])].find(x => x.title === label && !x.disabled)?.focus(); };
       tools.append(b);
     };
     const move = d => { items.splice(i, 1); items.splice(i + d, 0, it); };
@@ -241,15 +289,17 @@ function render() {
     return li;
   }));
   $('panel').hidden = !items.length;
+  $('done').hidden = !(app && saved);
 }
 async function addFiles(files) {
   if (busy || !files.length) return;
   const errors = [];
+  saved = false;
   setBusy(true);
   for (const [i, f] of files.entries()) {
     if (items.length >= MAX_FILES) { errors.push(`Mehr als ${MAX_FILES} Fotos gehen nicht in ein PDF.`); break; }
     say(`Foto ${i + 1} von ${files.length} wird vorbereitet …`);
-    try { const im = await load(f); items.push({ ...im, rot: 0, url: URL.createObjectURL(im.blob) }); }
+    try { const im = await load(f); items.push({ ...im, rot: 0, url: URL.createObjectURL(im.thumb) }); }
     catch (e) { errors.push(`„${f.name}“ ${e instanceof DOMException ? 'konnte nicht gelesen werden.' : e.message}`); }
   }
   setBusy(false);
@@ -264,14 +314,13 @@ async function make() {
   const password = $('pw').value, small = $('size').value === 'small';
   if (password && [...password].length < MIN_PW) { say(`Das Passwort braucht mindestens ${MIN_PW} Zeichen.`, true); $('pw').focus(); return; }
   if (enc.encode(password.normalize('NFKC')).length > 127) { say('Das Passwort ist zu lang.', true); $('pw').focus(); return; }
-  setBusy(true); say('PDF wird erstellt …');
+  saved = false; setBusy(true); say('PDF wird erstellt …');
   try {
     const pdf = await buildPdf(items.map(it => ({ rot: it.rot, image: async () => small ? redraw(it.blob, 2000, 0.8) : it })), $('format').value, password);
-    const a = document.createElement('a'), url = URL.createObjectURL(pdf);
-    a.href = url; a.download = fileName(); a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    say(`PDF erstellt: ${items.length} ${items.length === 1 ? 'Seite' : 'Seiten'}, ${(pdf.size / 1e6).toLocaleString('de', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB${password ? ', mit Passwort verschlüsselt' : ', ohne Passwort'}.`);
-  } catch { say('Das PDF konnte nicht erstellt werden. Versuche es mit weniger Fotos.', true); }
+    await save(pdf, fileName());
+    saved = true;
+    say(`PDF ${app ? 'in „Downloads“ gespeichert' : 'erstellt'}: ${items.length} ${items.length === 1 ? 'Seite' : 'Seiten'}, ${(pdf.size / 1e6).toLocaleString('de', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB${password ? ', mit Passwort verschlüsselt' : ', ohne Passwort'}.`);
+  } catch { say('Das PDF konnte nicht erstellt werden. Versuche es mit weniger Fotos oder prüfe den freien Speicher.', true); }
   finally { setBusy(false); }
 }
 function reveal(on) { $('pw').type = on ? 'text' : 'password'; $('show').textContent = on ? 'Verbergen' : 'Anzeigen'; $('show').setAttribute('aria-pressed', on); }
@@ -284,7 +333,9 @@ $('show').onclick = () => reveal($('pw').type === 'password');
 /* 20 Zeichen aus 32 = 100 Bit, ohne verwechselbare Zeichen */
 $('gen').onclick = () => { $('pw').value = Array.from(rnd(20), x => 'abcdefghijkmnpqrstuvwxyz23456789'[x & 31]).join('').replace(/(.{5})(?=.)/g, '$1-'); reveal(true); };
 $('make').onclick = make;
-$('clear').onclick = () => { items.forEach(i => URL.revokeObjectURL(i.url)); items = []; $('pw').value = ''; reveal(false); say(''); render(); };
+$('share').onclick = () => { if (!app.share()) say('Keine passende App gefunden.', true); };
+$('open').onclick = () => { if (!app.open()) say('Keine passende App gefunden.', true); };
+$('clear').onclick = () => { items.forEach(i => URL.revokeObjectURL(i.url)); items = []; saved = false; $('pw').value = ''; reveal(false); say(''); render(); };
 if (!globalThis.crypto?.subtle) { for (const i of ['pw', 'show', 'gen']) $(i).closest('div').hidden = true; $('pw').parentElement.hidden = false; $('pw').hidden = true; $('pwinfo').textContent = 'Dieser Browser kann hier nicht verschlüsseln.'; }
 }
 </script>

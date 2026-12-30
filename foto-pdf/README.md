@@ -1,6 +1,7 @@
 # Fotos zu PDF
 
-Eine einzige Datei: `index.html` herunterladen, im Browser öffnen, fertig. Funktioniert ohne Internet.
+- **PC:** `index.html` herunterladen und im Browser öffnen. Funktioniert ohne Internet.
+- **Android-Handy (ab Android 10):** die App aus `android/` installieren. Sie zeigt dieselbe `index.html`.
 
 ## Was sie schützt
 
@@ -9,15 +10,25 @@ Eine einzige Datei: `index.html` herunterladen, im Browser öffnen, fertig. Funk
 - **Metadaten weg:** Jedes Foto wird aus seinen Bildpunkten neu erzeugt. GPS, Kamera und Aufnahmezeit landen nicht im PDF.
 - **Geprüfte Dateien:** Typ und Maße werden vor dem Dekodieren aus den Bytes gelesen (höchstens 60 MB, 110 Megapixel, 100 Fotos).
 - **Passwort (freiwillig):** AES-256 nach PDF 2.0 (Revision 6). Sehr alte PDF-Programme können das nicht öffnen.
-- **Keine Speicherung:** Keine Cookies, kein Browser-Speicher.
+- **Keine Speicherung:** Keine Cookies, kein dauerhafter Browser-Speicher. Bei sehr vielen Fotos kann der Browser vorübergehend auf den eigenen Zwischenspeicher ausweichen.
+
+Zusätzlich in der Android-App:
+
+- **Keine einzige Berechtigung**, auch nicht für Internet: Android selbst verhindert jeden Upload.
+- **Fotoauswahl von Android:** Ab Android 13 sieht die App nur die Fotos, die du antippst.
+- **Keine Screenshots** und keine Vorschau in der App-Übersicht, kein Backup in die Cloud.
+- Die Tastatur wird gebeten, Eingaben nicht zu lernen.
 
 ## Was sie nicht schützt
 
 - Ein PDF ohne Passwort kann jeder lesen, der die Datei bekommt.
 - Was auf dem Foto zu sehen ist (Gesichter, Adressen, Kennzeichen), bleibt sichtbar.
+- Fertige PDFs liegen unter „Downloads“ und sind dort für dich und Apps mit Dateizugriff lesbar.
 - Ein verseuchtes Gerät oder eine bösartige Browser-Erweiterung kann mitlesen.
 - Wer `index.html` austauscht, kann auch die Prüfsummen ändern. Nur aus einer Quelle laden, der du vertraust.
 
 ## Ändern
 
 Nach jeder Änderung an Skript oder Stil `python3 hashes.py` ausführen, sonst blockiert der Browser die Seite.
+
+Android-App bauen: `KEYSTORE=/pfad/schluessel.jks KEYPASS=... android/build.sh`. Der Schlüssel gehört nicht ins Repository. Mit einem neuen Schlüssel muss die alte App vor dem Update deinstalliert werden; gespeicherte PDFs bleiben dabei erhalten.

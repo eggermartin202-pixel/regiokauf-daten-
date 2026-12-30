@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S21HED0HMushfcdkHlkdwy72jYVvE6th3JsHGLNxRFQ='; style-src 'sha256-+qBSPVznsfA9EuDOqD5pbgRgfWtthx7hYEkh2c3QrH4='; img-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotos zu PDF</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17140a;--soft:#5d5746;--line:#c9c2ad;--field:#fff;--sheet:#f3efe2;--band:#ffc61a;--red:#c3200f}
+@media(prefers-color-scheme:dark){:root{--bg:#17150f;--ink:#f7f2e2;--soft:#b9b19a;--line:#544e3e;--field:#211e16;--sheet:#26231a;--red:#ff8a78}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--band);color:#17140a}
+.wrap{max-width:1040px;margin:auto;padding:28px max(16px,4vw)}
+header .wrap{display:flex;gap:24px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800}
+header p{margin:0;max-width:46ch}
+header svg{width:clamp(84px,18vw,150px);flex:none}
+button,select,input[type=text],input[type=password]{font:inherit;min-height:44px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:8px 14px;border-radius:6px}
+button{cursor:pointer;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,#file:focus-visible+label{outline:3px solid #1b63d8;outline-offset:2px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.drop{display:block;padding:36px 16px;text-align:center;background:var(--sheet);border:2px dashed var(--line);border-radius:10px;cursor:pointer}
+.drop b{display:block;font-size:22px}
+.drop span{color:var(--soft)}
+.drop.over{border-color:var(--ink)}
+#msg{margin:14px 0;min-height:24px;white-space:pre-line;position:sticky;top:0;z-index:1;background:var(--bg)}
+#msg:not(:empty){padding:12px 0}
+#msg.bad{color:var(--red);font-weight:600}
+#list{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+#list li{background:var(--sheet);border-radius:8px;padding:10px}
+.pic{aspect-ratio:1;position:relative}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.r1{transform:rotate(90deg)}.r2{transform:rotate(180deg)}.r3{transform:rotate(270deg)}
+#list p{margin:8px 0;font-size:14px;color:var(--soft)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tools button{padding:0;font-size:20px}
+.opts{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:start}
+.opts label.t{display:block;font-weight:600;margin-bottom:4px}
+.opts input,.opts select{width:100%}
+.opts small{display:block;font-size:14px;color:var(--soft);margin-top:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.go{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+#make{background:#17140a;color:#ffc61a;border-color:#17140a;padding:12px 26px;font-size:18px}
+@media(prefers-color-scheme:dark){#make{background:#ffc61a;color:#17140a}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div><h1>Fotos zu PDF</h1><p>Deine Fotos bleiben auf diesem Gerät. Standort und Kameradaten werden entfernt.</p></div>
+<svg viewBox="0 0 150 120" aria-hidden="true"><path fill="#fff" d="M62 6h58l22 22v86H62z"/><path fill="#d9d2bd" d="M120 6l22 22h-22z"/><path fill="#17140a" d="M4 32h92v70H4z"/><path fill="#8fd0ea" d="M10 38h80v58H10z"/><circle cx="70" cy="54" r="8" fill="#fff"/><path fill="#c3200f" d="M10 96V82l24-26 22 24 12-10 22 20v6z"/></svg>
+</div></header>
+<main class="wrap">
+<noscript>JavaScript ist aus. Öffne die Datei in einem normalen Browser.</noscript>
+<input id="file" type="file" multiple accept="image/jpeg,image/png,image/webp">
+<label class="drop" id="drop" for="file"><b>Fotos auswählen</b><span>oder hierher ziehen (JPG, PNG, WebP)</span></label>
+<p id="msg" role="status"></p>
+<ol id="list"></ol>
+<section id="panel" hidden>
+<div class="opts">
+<div><label class="t" for="name">Dateiname</label><input id="name" type="text" placeholder="Fotos" maxlength="80" autocomplete="off" spellcheck="false"></div>
+<div><label class="t" for="format">Seitenformat</label><select id="format"><option value="a4">A4</option><option value="fit">Wie das Foto, ohne Rand</option></select></div>
+<div><label class="t" for="size">Qualität</label><select id="size"><option value="high">Hoch</option><option value="small">Kleiner, zum Verschicken</option></select></div>
+<div><label class="t" for="pw">Passwort (freiwillig)</label><input id="pw" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+<div class="row"><button id="show" type="button" aria-pressed="false">Anzeigen</button><button id="gen" type="button">Vorschlagen</button></div>
+<small id="pwinfo">Mindestens 12 Zeichen. Ohne das Passwort lässt sich das PDF nicht mehr öffnen.</small></div>
+</div>
+<div class="go"><button id="make" type="button">PDF erstellen</button><button id="clear" type="button">Alle Fotos entfernen</button></div>
+</section>
+</main>
+<script>
+'use strict';
+{
+const MAX_BYTES = 60e6, MAX_PIXELS = 110e6, MAX_FILES = 100, MIN_PW = 12;
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+let items = [], busy = false;
+
+/* ---------- Prüfen: Typ und Maße aus den Bytes, bevor der Browser das Bild dekodiert ---------- */
+function inspect(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const tag = (o, n) => String.fromCharCode(...b.subarray(o, o + n));
+  if (b.length > 24 && v.getUint32(0) === 0x89504e47 && v.getUint32(4) === 0x0d0a1a0a && tag(12, 4) === 'IHDR')
+    return { type: 'image/png', w: v.getUint32(16), h: v.getUint32(20) };
+  if (b.length > 30 && tag(0, 4) === 'RIFF' && tag(8, 4) === 'WEBP') {
+    const type = 'image/webp', kind = tag(12, 4);
+    if (kind === 'VP8X') return { type, w: 1 + v.getUint16(24, true) + b[26] * 65536, h: 1 + v.getUint16(27, true) + b[29] * 65536 };
+    if (kind === 'VP8L') { const n = v.getUint32(21, true); return { type, w: 1 + (n & 0x3fff), h: 1 + (n >>> 14 & 0x3fff) }; }
+    if (kind === 'VP8 ') return { type, w: v.getUint16(26, true) & 0x3fff, h: v.getUint16(28, true) & 0x3fff };
+  }
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let p = 2;
+    while (p + 9 < b.length && b[p] === 0xff) {
+      const m = b[p + 1];
+      if (m === 0xff) { p++; continue; }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc)
+        return { type: 'image/jpeg', h: v.getUint16(p + 5), w: v.getUint16(p + 7) };
+      if (m === 0xda || m === 0xd9) break;
+      p += 2 + v.getUint16(p + 2);
+    }
+  }
+  return null;
+}
+
+/* ---------- Säubern: nur die Bildpunkte überleben, alles andere wird verworfen ---------- */
+async function redraw(blob, maxSide, quality) {
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement('canvas');
+  try {
+    const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    c.width = Math.max(1, Math.round(bmp.width * s));
+    c.height = Math.max(1, Math.round(bmp.height * s));
+    const g = c.getContext('2d', { alpha: false });
+    if (!g) throw new Error('canvas');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    const out = await new Promise(r => c.toBlob(r, 'image/jpeg', quality));
+    if (!out || out.type !== 'image/jpeg') throw new Error('encode');
+    return { blob: out, w: c.width, h: c.height };
+  } finally { bmp.close(); c.width = c.height = 0; }
+}
+
+async function load(file) {
+  if (file.size > MAX_BYTES) throw new Error('ist größer als 60 MB.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const info = inspect(bytes);
+  if (!info) throw new Error('ist kein JPG, PNG oder WebP. HEIC-Fotos bitte vorher als JPG speichern.');
+  if (!info.w || !info.h || info.w * info.h > MAX_PIXELS) throw new Error('hat zu viele Bildpunkte oder ungültige Maße.');
+  try { return await redraw(new Blob([bytes], { type: info.type }), 4096, 0.92); }
+  catch { throw new Error('ist beschädigt oder zu groß für dieses Gerät.'); }
+}
+
+/* ---------- PDF ---------- */
+const join = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
+const hex = b => '<' + Array.from(b, x => x.toString(16).padStart(2, '0')).join('') + '>';
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+const sha = async (n, d) => new Uint8Array(await crypto.subtle.digest('SHA-' + n, d));
+async function aes(key, iv, data, pad) {
+  const k = await crypto.subtle.importKey('raw', key, 'AES-CBC', false, ['encrypt']);
+  const out = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, k, data));
+  return pad ? out : out.subarray(0, data.length);
+}
+/* ISO 32000-2, Algorithmus 2.B */
+async function pdfHash(pw, salt, u) {
+  let k = await sha(256, join(pw, salt, u));
+  for (let i = 1; ; i++) {
+    const part = join(pw, k, u), k1 = new Uint8Array(part.length * 64);
+    for (let j = 0; j < 64; j++) k1.set(part, j * part.length);
+    const e = await aes(k.subarray(0, 16), k.subarray(16, 32), k1, false);
+    k = await sha([256, 384, 512][e.subarray(0, 16).reduce((a, x) => a + x, 0) % 3], e);
+    if (i >= 64 && e[e.length - 1] <= i - 32) return k.subarray(0, 32);
+  }
+}
+/* AES-256, Revision 6 */
+async function encryption(password) {
+  const pw = enc.encode(password.normalize('NFKC')), owner = rnd(32), key = rnd(32), none = new Uint8Array(0), zero = new Uint8Array(16);
+  const us = rnd(16), os = rnd(16);
+  const U = join(await pdfHash(pw, us.subarray(0, 8), none), us);
+  const UE = await aes(await pdfHash(pw, us.subarray(8), none), zero, key, false);
+  const O = join(await pdfHash(owner, os.subarray(0, 8), U), os);
+  const OE = await aes(await pdfHash(owner, os.subarray(8), U), zero, key, false);
+  const perms = await aes(key, zero, join(new Uint8Array([252, 255, 255, 255, 255, 255, 255, 255]), enc.encode('Tadb'), rnd(4)), false);
+  return {
+    dict: `<</Filter/Standard/V 5/R 6/Length 256/P -4/U ${hex(U)}/UE ${hex(UE)}/O ${hex(O)}/OE ${hex(OE)}/Perms ${hex(perms)}/CF<</StdCF<</CFM/AESV3/AuthEvent/DocOpen/Length 32>>>>/StmF/StdCF/StrF/StdCF>>`,
+    stream: async d => { const iv = rnd(16); return join(iv, await aes(key, iv, d, true)); }
+  };
+}
+function place(w, h, rot, format) {
+  const turned = rot % 2, iw = turned ? h : w, ih = turned ? w : h;
+  let pw, ph, dw, dh;
+  if (format === 'a4') {
+    [pw, ph] = iw > ih ? [841.89, 595.28] : [595.28, 841.89];
+    const s = Math.min((pw - 48) / iw, (ph - 48) / ih);
+    dw = iw * s; dh = ih * s;
+  } else {
+    const s = 841.89 / Math.max(iw, ih);
+    pw = dw = Math.max(3, iw * s); ph = dh = Math.max(3, ih * s);
+  }
+  const x = (pw - dw) / 2, y = (ph - dh) / 2;
+  const m = [[dw, 0, 0, dh, x, y], [0, -dh, dw, 0, x, y + dh], [-dw, 0, 0, -dh, x + dw, y + dh], [0, dh, -dw, 0, x + dw, y]][rot];
+  return { pw, ph, ops: `q ${m.map(n => n.toFixed(3)).join(' ')} cm /I Do Q` };
+}
+async function buildPdf(pages, format, password) {
+  const crypt = password ? await encryption(password) : null;
+  const parts = [], offs = [];
+  let pos = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); pos += b.length; };
+  const obj = (n, s) => { offs[n] = pos; put(`${n} 0 obj\n${s}\nendobj\n`); };
+  const stream = async (n, d, data) => {
+    if (crypt) data = await crypt.stream(data);
+    offs[n] = pos; put(`${n} 0 obj\n<<${d}/Length ${data.length}>>\nstream\n`); put(data); put('\nendstream\nendobj\n');
+  };
+  put(crypt ? '%PDF-2.0\n' : '%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  obj(1, '<</Type/Catalog/Pages 2 0 R>>');
+  obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>`);
+  for (const [i, p] of pages.entries()) {
+    const n = 3 + i * 3, im = await p.image(), at = place(im.w, im.h, p.rot, format);
+    obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${at.pw.toFixed(2)} ${at.ph.toFixed(2)}]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`);
+    await stream(n + 1, '', enc.encode(at.ops));
+    await stream(n + 2, `/Type/XObject/Subtype/Image/Width ${im.w}/Height ${im.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode`, new Uint8Array(await im.blob.arrayBuffer()));
+  }
+  if (crypt) obj(3 + pages.length * 3, crypt.dict);
+  const start = pos, id = hex(rnd(16));
+  put(`xref\n0 ${offs.length}\n0000000000 65535 f \n`);
+  for (let i = 1; i < offs.length; i++) put(`${String(offs[i]).padStart(10, '0')} 00000 n \n`);
+  put(`trailer\n<</Size ${offs.length}/Root 1 0 R/ID[${id}${id}]${crypt ? `/Encrypt ${offs.length - 1} 0 R` : ''}>>\nstartxref\n${start}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+/* ---------- Oberfläche ---------- */
+function say(text, bad) { $('msg').textContent = text; $('msg').className = bad ? 'bad' : ''; }
+function setBusy(b) {
+  busy = b;
+  document.querySelectorAll('button,input,select').forEach(e => { e.disabled = b; });
+  if (!b) render();
+}
+function render() {
+  $('list').replaceChildren(...items.map((it, i) => {
+    const li = document.createElement('li'), pic = document.createElement('div'), img = document.createElement('img'), p = document.createElement('p'), tools = document.createElement('div');
+    pic.className = 'pic'; img.src = it.url; img.alt = `Seite ${i + 1}`; img.className = 'r' + it.rot; pic.append(img);
+    p.textContent = `Seite ${i + 1} von ${items.length}`;
+    tools.className = 'tools';
+    const add = (sign, label, off, act) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = sign; b.title = label; b.disabled = off;
+      b.setAttribute('aria-label', `Seite ${i + 1}: ${label}`);
+      b.onclick = () => { if (busy) return; act(); render(); const l = $('list').children[Math.min(items.indexOf(it) < 0 ? i : items.indexOf(it), items.length - 1)]; [...(l?.querySelectorAll('button') || [])].find(x => x.title === label && !x.disabled)?.focus(); };
+      tools.append(b);
+    };
+    const move = d => { items.splice(i, 1); items.splice(i + d, 0, it); };
+    add('←', 'nach vorne', i === 0, () => move(-1));
+    add('→', 'nach hinten', i === items.length - 1, () => move(1));
+    add('↻', 'drehen', false, () => { it.rot = (it.rot + 1) % 4; });
+    add('✕', 'entfernen', false, () => { URL.revokeObjectURL(it.url); items.splice(i, 1); });
+    li.append(pic, p, tools);
+    return li;
+  }));
+  $('panel').hidden = !items.length;
+}
+async function addFiles(files) {
+  if (busy || !files.length) return;
+  const errors = [];
+  setBusy(true);
+  for (const [i, f] of files.entries()) {
+    if (items.length >= MAX_FILES) { errors.push(`Mehr als ${MAX_FILES} Fotos gehen nicht in ein PDF.`); break; }
+    say(`Foto ${i + 1} von ${files.length} wird vorbereitet …`);
+    try { const im = await load(f); items.push({ ...im, rot: 0, url: URL.createObjectURL(im.blob) }); }
+    catch (e) { errors.push(`„${f.name}“ ${e instanceof DOMException ? 'konnte nicht gelesen werden.' : e.message}`); }
+  }
+  setBusy(false);
+  say(errors.join('\n'), true);
+}
+function fileName() {
+  const n = $('name').value.normalize('NFC').replace(/[\p{C}\\/:*?"<>|]/gu, '').replace(/\.pdf$/i, '').replace(/^[.\s]+|[.\s]+$/g, '');
+  return (n || 'Fotos') + '.pdf';
+}
+async function make() {
+  if (busy || !items.length) return;
+  const password = $('pw').value, small = $('size').value === 'small';
+  if (password && [...password].length < MIN_PW) { say(`Das Passwort braucht mindestens ${MIN_PW} Zeichen.`, true); $('pw').focus(); return; }
+  if (enc.encode(password.normalize('NFKC')).length > 127) { say('Das Passwort ist zu lang.', true); $('pw').focus(); return; }
+  setBusy(true); say('PDF wird erstellt …');
+  try {
+    const pdf = await buildPdf(items.map(it => ({ rot: it.rot, image: async () => small ? redraw(it.blob, 2000, 0.8) : it })), $('format').value, password);
+    const a = document.createElement('a'), url = URL.createObjectURL(pdf);
+    a.href = url; a.download = fileName(); a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say(`PDF erstellt: ${items.length} ${items.length === 1 ? 'Seite' : 'Seiten'}, ${(pdf.size / 1e6).toLocaleString('de', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB${password ? ', mit Passwort verschlüsselt' : ', ohne Passwort'}.`);
+  } catch { say('Das PDF konnte nicht erstellt werden. Versuche es mit weniger Fotos.', true); }
+  finally { setBusy(false); }
+}
+function reveal(on) { $('pw').type = on ? 'text' : 'password'; $('show').textContent = on ? 'Verbergen' : 'Anzeigen'; $('show').setAttribute('aria-pressed', on); }
+
+$('file').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; await addFiles(f); };
+addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave', () => $('drop').classList.remove('over'));
+addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+$('show').onclick = () => reveal($('pw').type === 'password');
+/* 20 Zeichen aus 32 = 100 Bit, ohne verwechselbare Zeichen */
+$('gen').onclick = () => { $('pw').value = Array.from(rnd(20), x => 'abcdefghijkmnpqrstuvwxyz23456789'[x & 31]).join('').replace(/(.{5})(?=.)/g, '$1-'); reveal(true); };
+$('make').onclick = make;
+$('clear').onclick = () => { items.forEach(i => URL.revokeObjectURL(i.url)); items = []; $('pw').value = ''; reveal(false); say(''); render(); };
+if (!globalThis.crypto?.subtle) { for (const i of ['pw', 'show', 'gen']) $(i).closest('div').hidden = true; $('pw').parentElement.hidden = false; $('pw').hidden = true; $('pwinfo').textContent = 'Dieser Browser kann hier nicht verschlüsseln.'; }
+}
+</script>
+</body>
+</html>

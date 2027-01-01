@@ -1,0 +1,5 @@
+-keep public class local.fotozupdf.MainActivity { <init>(); }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keepattributes RuntimeVisibleAnnotations
+-repackageclasses ''
+-allowaccessmodification

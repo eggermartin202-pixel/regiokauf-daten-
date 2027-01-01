@@ -36,4 +36,4 @@ Zusätzlich in der Android-App:
 
 Nach jeder Änderung an Skript oder Stil `python3 hashes.py` ausführen, sonst blockiert der Browser die Seite.
 
-Android-App bauen: `KEYSTORE=/pfad/schluessel.jks KEYPASS=... android/build.sh`. Der Schlüssel gehört nicht ins Repository. Mit einem neuen Schlüssel muss die alte App vor dem Update deinstalliert werden; gespeicherte PDFs bleiben dabei erhalten.
+Android-App bauen: `KEYSTORE=/pfad/schluessel.jks KEYPASS=... android/build.sh`. Dabei werden Seite und Java-Code verdichtet (terser, esbuild, R8, Zopfli; nur Bauwerkzeuge, nichts davon landet in der App). Der Schlüssel gehört nicht ins Repository. Mit einem neuen Schlüssel muss die alte App vor dem Update deinstalliert werden; gespeicherte PDFs bleiben dabei erhalten.

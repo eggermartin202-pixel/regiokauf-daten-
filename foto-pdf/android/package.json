@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Nur Bauwerkzeuge, landen nicht in der App",
+  "devDependencies": { "esbuild": "0.25.10", "terser": "5.44.0" }
+}

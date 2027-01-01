@@ -1,11 +1,13 @@
 package local.fotozupdf;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,6 +20,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -33,14 +36,16 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.HashMap;
 
-/** Zeigt die mitgelieferte index.html. Die App hat keine Berechtigungen, also auch keinen Netzzugang. */
+/** Zeigt die mitgelieferte index.html. Einzige Berechtigung ist die Kamera; Netzzugang hat die App nicht. */
 public class MainActivity extends Activity {
     /** Wird nie aus dem Netz geladen: alles beantwortet Pages.shouldInterceptRequest. */
     static final String PAGE = "https://localhost/index.html";
     private static final int PICK = 1;
+    private static final int CAMERA = 2;
 
     private WebView web;
     private ValueCallback<Uri[]> picked;
+    private PermissionRequest cameraWish;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -55,6 +60,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setGeolocationEnabled(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
         CookieManager.getInstance().setAcceptCookie(false);
         web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         web.setBackgroundColor(getColor(R.color.page));
@@ -68,7 +74,36 @@ public class MainActivity extends Activity {
     /** Eine versehentliche Zurück-Geste am Displayrand soll die Fotos nicht verwerfen. */
     @Override
     public void onBackPressed() {
-        moveTaskToBack(true);
+        if (web == null) {
+            moveTaskToBack(true);
+            return;
+        }
+        // Offene Kamera oder offener Zuschnitt: erst nur das schließen
+        web.evaluateJavascript("dispatchEvent(new Event('app-back',{cancelable:true}))", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String unhandled) {
+                if (!"false".equals(unhandled)) moveTaskToBack(true);
+            }
+        });
+    }
+
+    /** Sobald die App nicht mehr sichtbar ist, geht die Kamera aus. */
+    @Override
+    protected void onStop() {
+        if (web != null) web.evaluateJavascript("dispatchEvent(new Event('app-stop'))", null);
+        super.onStop();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] names, int[] results) {
+        if (request != CAMERA || cameraWish == null) return;
+        answerCamera(cameraWish, checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
+        cameraWish = null;
+    }
+
+    private static void answerCamera(PermissionRequest r, boolean yes) {
+        if (yes) r.grant(new String[] {PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        else r.deny();
     }
 
     @Override
@@ -141,6 +176,27 @@ public class MainActivity extends Activity {
     }
 
     class Chooser extends WebChromeClient {
+        /** Nur die eigene Seite, nur das Kamerabild, nie das Mikrofon. */
+        @Override
+        public void onPermissionRequest(PermissionRequest r) {
+            String[] wants = r.getResources();
+            if (!"localhost".equals(r.getOrigin().getHost()) || wants.length != 1
+                    || !PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(wants[0])) {
+                r.deny();
+            } else if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                answerCamera(r, true);
+            } else {
+                if (cameraWish != null) cameraWish.deny();
+                cameraWish = r;
+                requestPermissions(new String[] {Manifest.permission.CAMERA}, CAMERA);
+            }
+        }
+
+        @Override
+        public void onPermissionRequestCanceled(PermissionRequest r) {
+            if (r == cameraWish) cameraWish = null;
+        }
+
         @Override
         public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams p) {
             if (picked != null) picked.onReceiveValue(null);

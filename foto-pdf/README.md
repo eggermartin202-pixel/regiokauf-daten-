@@ -1,7 +1,11 @@
-# Fotos zu PDF
+# Fotos zu PDF, mit Dokumentenscanner
 
 - **PC:** `index.html` herunterladen und im Browser öffnen. Funktioniert ohne Internet.
 - **Android-Handy (ab Android 10):** die App aus `android/` installieren. Sie zeigt dieselbe `index.html`.
+
+## Scanner
+
+„Dokument scannen“ öffnet die Kamera. Das Blatt wird live umrahmt, bei ruhiger Hand automatisch aufgenommen, zugeschnitten, entzerrt und geglättet (Wölbung und Schatten). Danach das nächste Blatt hinlegen oder „Fertig“ tippen. Ecken und Aussehen lassen sich bei jeder Seite über „Zuschneiden“ ändern, auch bei Fotos aus der Galerie. Alles wird auf dem Gerät berechnet.
 
 ## Was sie schützt
 
@@ -14,7 +18,8 @@
 
 Zusätzlich in der Android-App:
 
-- **Keine einzige Berechtigung**, auch nicht für Internet: Android selbst verhindert jeden Upload.
+- **Nur die Kamera-Berechtigung**, kein Internet: Android selbst verhindert jeden Upload. Ohne Kamera-Erlaubnis funktioniert alles außer dem Scanner.
+- **Aufnahmen landen nicht in der Galerie.** Die Kamera geht aus, sobald die App in den Hintergrund wechselt.
 - **Fotoauswahl von Android:** Ab Android 13 sieht die App nur die Fotos, die du antippst.
 - **Keine Screenshots** und keine Vorschau in der App-Übersicht, kein Backup in die Cloud.
 - Die Tastatur wird gebeten, Eingaben nicht zu lernen.
